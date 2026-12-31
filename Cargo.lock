@@ -3607,7 +3607,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rustyfy"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "image",
  "rustyfy-scene",
@@ -3628,14 +3628,14 @@ dependencies = [
 
 [[package]]
 name = "rustyfy-scene"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "rustyfy-theme",
 ]
 
 [[package]]
 name = "rustyfy-theme"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "serde",
  "serde_json",

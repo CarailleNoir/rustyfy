@@ -1,0 +1,37 @@
+{
+  "name": "Rideau rouge",
+  "author": "Rustyfy",
+  "description": "Plis de velours, scène noire et feux de la rampe",
+  "font": "Constantia",
+  "colors": {
+    "window": "#2a0308",
+    "panel": "#140607",
+    "surface": "#2b0b0f",
+    "raised": "#401318",
+    "menu": "#1c080a",
+    "selected": "#5a1a20",
+    "text": "#fff1dc",
+    "subdued": "#d5b49a",
+    "track": "#5e3230",
+    "accent": "#ffc561",
+    "on-accent": "#2a1202"
+  },
+  "text": { "title-font": "Constantia", "title-weight": 700 },
+  "shape": { "panels": 0, "covers": 3, "buttons": 16, "gap": 0, "rows": 58, "cards": 160 },
+  "layout": { "library": "left", "player": "bottom", "player-margin": 0, "player-width": 100, "gradients": false },
+  "backdrop": { "fill": ["#5c0812", "#8e1220", "#4a060e"], "angle": 180 },
+  "zones": {
+    "top": { "fill": ["#6e0c18", "#a3182a", "#5a0913"], "angle": 180, "shadow": 26, "shadow-fill": "#000000 70%" },
+    "library": { "fill": ["#8c1121", "#3d050c", "#7e0f1d", "#3a050b", "#6a0c18"], "angle": 90, "shadow": 34, "shadow-fill": "#000000 80%" },
+    "side": { "fill": ["#6a0c18", "#3a050b", "#7e0f1d", "#3d050c", "#8c1121"], "angle": 90, "shadow": 34, "shadow-fill": "#000000 80%" },
+    "page": { "fill": ["#0e0405", "#1b0908", "#4a240c"], "angle": 180 },
+    "player": { "fill": ["#864612", "#3d1a08", "#1a0806"], "angle": 180, "border": 0, "shadow": 44, "shadow-fill": "#ffb347 55%" },
+    "menu": { "fill": ["#3a0a11", "#1c0609"], "border": 1, "border-fill": "accent 60%", "shadow": 40, "shadow-fill": "#000000 70%" }
+  },
+  "parts": {
+    "all": { "fill": "#ffdfb0 10%", "hover": "#ffdfb0 20%", "active": "accent" },
+    "cards": { "fill": "#ffdfb0 0%", "hover": "#ffdfb0 12%" },
+    "play": { "fill": ["#ffe0a0", "#f0a93c"], "shadow": 22, "shadow-fill": "#ffb347 50%" },
+    "rows": { "hover": "#ffdfb0 12%", "active": "#ffdfb0 20%" }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "Porcelaine",
+  "author": "Rustyfy",
+  "description": "Émail blanc et traits de pinceau bleu cobalt",
+  "font": "Georgia",
+  "colors": {
+    "window": "#e9eef6",
+    "panel": "#fbfcfe",
+    "surface": "#eef3fb",
+    "raised": "#dce6f6",
+    "menu": "#ffffff",
+    "selected": "#c6d6f0",
+    "text": "#14307a",
+    "subdued": "#4a62a0",
+    "track": "#b9c9e6",
+    "accent": "#1c47b8",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-font": "Georgia", "title-weight": 400 },
+  "shape": { "panels": 32, "covers": 30, "buttons": 16, "gap": 16, "rows": 60, "cards": 160 },
+  "layout": { "library": "left", "player": "top", "player-margin": 14, "player-width": 84, "gradients": false },
+  "backdrop": {
+    "fill": ["#f3f6fb", "#dfe8f5"],
+    "angle": 180,
+    "lights": [
+      { "color": "#2f5fd0 60%", "x": 0, "y": 0, "size": 16 },
+      { "color": "#2f5fd0 60%", "x": 100, "y": 0, "size": 16 },
+      { "color": "#2f5fd0 55%", "x": 0, "y": 100, "size": 18 },
+      { "color": "#2f5fd0 55%", "x": 100, "y": 100, "size": 18 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["#ffffff", "#f3f7fd"], "angle": 150, "shine": 70, "border": 3, "border-fill": "#1c47b8", "shadow": 14, "shadow-fill": "#14307a 25%" },
+    "library": { "fill": ["#dbe7fa", "#c3d6f4"], "radius": 44 },
+    "player": { "fill": ["#ffffff", "#e6eefb"], "radius": 44 },
+    "menu": { "fill": "#ffffff", "radius": 20, "border": 2 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff", "hover": "#e3ecfb", "active": "accent", "border": 1, "border-fill": "accent 55%" },
+    "cards": { "fill": "#ffffff 0%", "hover": "#e3ecfb", "border": 0, "radius": 34 },
+    "tiles": { "fill": "#eef4fd", "radius": 22 },
+    "play": { "fill": ["#3f6fe0", "#143a9e"], "angle": 150, "shadow": 12 },
+    "rows": { "hover": "#1c47b8 10%", "active": "#1c47b8 18%", "radius": 16 }
+  }
+}

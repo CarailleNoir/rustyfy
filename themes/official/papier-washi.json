@@ -1,0 +1,36 @@
+{
+  "name": "Papier washi",
+  "author": "Rustyfy",
+  "description": "La pochette infuse derrière du papier de riz",
+  "font": "Corbel",
+  "colors": {
+    "window": "#f6f1e6",
+    "panel": "#faf6ec",
+    "surface": "#efe8d9",
+    "raised": "#e5dcc9",
+    "menu": "#fbf8f0",
+    "selected": "#d8ccb4",
+    "text": "#29231c",
+    "subdued": "#62584b",
+    "track": "#cbbfa8",
+    "accent": "#a8321c",
+    "on-accent": "#fff8ee"
+  },
+  "text": { "title-font": "Constantia", "title-weight": 400 },
+  "shape": { "panels": 4, "covers": 3, "buttons": 16, "gap": 14, "rows": 62, "cards": 168 },
+  "layout": { "library": "left", "player": "bottom", "player-margin": 18, "player-width": 78, "gradients": false },
+  "backdrop": { "source": "cover", "blur": 70, "saturation": 115, "dim": 55, "fill": ["#e9a58c", "#d8c3a0", "#8fa3b8"], "grain": 45 },
+  "zones": {
+    "all": { "fill": ["#fdfaf2 88%", "#f6efe0 74%"], "angle": 120, "blur": 40, "saturation": 130, "shadow": 16, "shadow-fill": "#4a3820 28%" },
+    "library": { "fill": "#fdfaf2 50%" },
+    "side": { "fill": "#fdfaf2 62%" },
+    "player": { "fill": "#fffdf7 94%", "radius": 2 },
+    "menu": { "fill": "#fbf8f0 94%", "blur": 30, "shadow": 26, "shadow-fill": "#4a3820 35%" }
+  },
+  "parts": {
+    "all": { "fill": "#fffdf6 60%", "hover": "#fffdf6 95%", "active": "#29231c" },
+    "cards": { "fill": "#fffdf6 0%", "hover": "#fffdf6 70%" },
+    "play": { "fill": "accent", "hover": "#c4432a", "radius": 22 },
+    "rows": { "hover": "#fffdf6 60%", "active": "#a8321c 16%" }
+  }
+}

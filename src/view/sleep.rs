@@ -43,7 +43,14 @@ impl View {
         self.show_sleep();
     }
 
-    fn check_sleep(&mut self) {
+    pub(super) fn sleep_later(&mut self, minutes: i32) {
+        if let (Rest::At(moment), Ok(minutes)) = (self.sleep.rest, u64::try_from(minutes)) {
+            self.sleep.rest = Rest::At(moment + Duration::from_secs(minutes * MINUTE));
+            self.show_sleep();
+        }
+    }
+
+    pub(super) fn check_sleep(&mut self) {
         let Rest::At(moment) = self.sleep.rest else {
             return;
         };
@@ -55,8 +62,10 @@ impl View {
     }
 
     pub(super) fn sleep_between_songs(&mut self) {
-        if self.sleep.rest == Rest::EndOfSong && self.playback.program == Program::Music {
-            self.fall_asleep();
+        if self.sleep.rest == Rest::EndOfSong {
+            self.sleep_after(0);
+            self.sleep.rest = Rest::At(Instant::now());
+            self.check_sleep();
         }
     }
 

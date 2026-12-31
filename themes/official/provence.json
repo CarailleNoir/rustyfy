@@ -1,0 +1,39 @@
+{
+  "name": "Provence",
+  "author": "Rustyfy",
+  "description": "Lavande, blé mûr et chaux blanche en plein soleil",
+  "font": "Trebuchet MS",
+  "colors": {
+    "window": "#f3e7cd",
+    "panel": "#fbf5e6",
+    "surface": "#f1e6cd",
+    "raised": "#e8d9b8",
+    "menu": "#fffaf0",
+    "selected": "#d9c5ea",
+    "text": "#2f1c4b",
+    "subdued": "#554170",
+    "track": "#cbb8d2",
+    "accent": "#6b3fa0",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 0, "covers": 10, "buttons": 16, "gap": 0, "rows": 60, "cards": 160 },
+  "layout": { "library": "left", "player": "bottom", "player-margin": 0, "player-width": 100, "gradients": false },
+  "backdrop": { "fill": ["#8cc4e8", "#cfe5ee", "#f8e9bf"], "angle": 180 },
+  "zones": {
+    "top": { "fill": ["#8fc9ec", "#c5e3f0"] },
+    "library": { "fill": ["#dccbf3", "#bfa6e4", "#d8c6f1", "#c2aae6", "#e2d4f6"], "angle": 62 },
+    "page": { "fill": ["#fffaf0", "#fbf0d6"] },
+    "side": { "fill": ["#eadff8", "#d2bdee"] },
+    "player": { "fill": ["#f7d477", "#efbc4a"] },
+    "menu": { "fill": "#fffaf0", "radius": 14, "shadow": 26, "shadow-fill": "#33204f 35%" }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 60%", "hover": "#ffffff", "active": "accent" },
+    "chips": { "fill": "#e9dcf6" },
+    "tiles": { "fill": "#f6e3ae", "hover": "#f7d477", "radius": 12 },
+    "cards": { "fill": "#ffffff 0%", "hover": "#efe2fa", "radius": 16 },
+    "play": { "fill": ["#8d5cc6", "#5d3391"], "shadow": 10 },
+    "rows": { "hover": "#ffffff 45%", "active": "#6b3fa0 18%" }
+  }
+}

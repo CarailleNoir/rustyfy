@@ -201,11 +201,15 @@ impl View {
         self.show_library();
     }
 
-    pub(super) fn remove_song(&mut self, row: usize) {
+    pub(super) fn remove_song(&mut self, row: usize, uri: &str) {
         let position = self.page_songs.origin(row).unwrap_or(row);
         let (Some(open), Some(song)) = (&self.page, self.page_songs.list.get(position)) else {
             return;
         };
+        if song.uri != uri || !self.owns(&open.page.entity.uri) {
+            self.notify("La playlist a changé entre-temps, réessaie");
+            return;
+        }
         self.ask(Query::RemoveFromPlaylist {
             playlist: open.page.entity.uri.clone(),
             songs: vec![(position, song.uri.clone())],

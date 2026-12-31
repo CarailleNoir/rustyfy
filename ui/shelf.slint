@@ -18,7 +18,7 @@ component Arrow inherits Plaque {
 
 export component ShelfView inherits Rectangle {
     in property <ShelfRow> shelf;
-    in property <length> cover-size: root.width < 640px ? 110px : Theme.card;
+    in property <length> cover-size: Theme.card-in(root.width);
     in property <length> inset: 40px;
     private property <length> stride: cover-size + 24px;
     private property <length> travel: max(0px, shelf.cards.length * stride + 2 * inset - root.width);

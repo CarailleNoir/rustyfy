@@ -45,13 +45,6 @@ component SearchBox inherits Plaque {
         selection-background-color: Theme.accent;
         selection-foreground-color: Theme.on-accent;
         edited => { pause.running = false; pause.running = true; }
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                self.clear-focus();
-                return accept;
-            }
-            reject
-        }
         accepted => { pause.running = false; root.submit(); }
     }
     if input.text != "": IconButton {
@@ -104,6 +97,9 @@ export component TopBar inherits Rectangle {
         finish: Theme.bubble;
         natural: Theme.round(48px);
         lit: home.has-hover;
+        accessible-role: button;
+        accessible-label: "Accueil";
+        accessible-action-default => { Actions.go-home(); }
         Icon {
             glyph: Page.kind == PageKind.home ? Icons.home-active : Icons.home;
             size: 24px;

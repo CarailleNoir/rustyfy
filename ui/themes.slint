@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Workshop, ThemeShelf, ThemeCard, CatalogueState, Swatch, Dial, Actions, Preferences } from "models.slint";
-import { Label, Chip, PillButton, Field, Icon, IconButton, Slider, ScrollArea } from "widgets.slint";
+import { Label, Chip, PillButton, Field, Icon, IconButton, Slider, ScrollArea, Plaque } from "widgets.slint";
 import { Section, Line, Choice, Options, Sheet, Note } from "sheet.slint";
 
 component Miniature inherits Rectangle {
@@ -60,27 +60,30 @@ component Miniature inherits Rectangle {
     }
 }
 
-component ThemeTile inherits Rectangle {
+component ThemeTile inherits Plaque {
     in property <ThemeCard> card;
     in property <bool> mine;
     callback worn;
     callback modified;
     callback deleted;
+    callback darkened;
 
-    border-radius: Theme.corner(max(6px, Theme.cover-radius));
-    background: area.has-hover ? Theme.tinted-hover : Theme.tinted;
-    border-width: card.active ? 2px : 0px;
-    border-color: Theme.accent;
+    finish: Theme.tile;
+    natural: Theme.corner(max(6px, Theme.cover-radius));
+    lit: area.has-hover;
+    border-width: card.active ? 2px : Theme.tile.border;
+    border-color: card.active ? Theme.accent : Theme.tile.border-fill;
     accessible-role: button;
     accessible-label: card.name;
     accessible-action-default => { root.worn(); }
 
     area := TouchArea { mouse-cursor: pointer; clicked => { root.worn(); } }
     Miniature { x: 10px; y: 10px; width: root.width - 20px; height: 104px; border-radius: 6px; card: root.card; }
-    Label { x: 12px; y: 122px; width: root.width - (mine ? 84px : 52px); height: 20px; text: card.name; strong: true; }
-    Label { x: 12px; y: 142px; width: root.width - (mine ? 84px : 52px); height: 18px; text: card.author != "" ? "par " + card.author : "sans auteur"; font-size: 12px; color: Theme.subdued; }
+    Label { x: 12px; y: 122px; width: root.width - (mine ? 116px : 84px); height: 20px; text: card.name; strong: true; }
+    Label { x: 12px; y: 142px; width: root.width - (mine ? 116px : 84px); height: 18px; text: card.author != "" ? "par " + card.author : "sans auteur"; font-size: 12px; color: Theme.subdued; }
     IconButton { x: root.width - 40px; y: 124px; glyph: Icons.pencil; name: "Modifier"; clicked => { root.modified(); } }
-    if mine: IconButton { x: root.width - 72px; y: 124px; glyph: Icons.trash; name: "Supprimer"; clicked => { root.deleted(); } }
+    IconButton { x: root.width - 72px; y: 124px; glyph: Icons.moon; active: card.nightly; name: card.nightly ? "Ne plus porter la nuit" : "Porter la nuit"; clicked => { root.darkened(); } }
+    if mine: IconButton { x: root.width - 104px; y: 124px; glyph: Icons.trash; name: "Supprimer"; clicked => { root.deleted(); } }
 }
 
 export component ThemesPage inherits Sheet {
@@ -143,10 +146,17 @@ export component ThemesPage inherits Sheet {
             height: 172px;
             card: card;
             mine: Workshop.shelf == ThemeShelf.mine;
+            darkened => { Actions.choose-night(Workshop.shelf, card.place); }
             worn => { Actions.wear-theme(Workshop.shelf, card.place); }
             modified => { Actions.modify-theme(Workshop.shelf, card.place); }
             deleted => { Actions.delete-theme(card.place); }
         }
+    }
+    if Workshop.night != "": Line {
+        label: "La nuit : " + Workshop.night;
+        detail: "De 20 h à 7 h. Le reste du temps, l'autre thème choisi.";
+        reserved: 180px;
+        PillButton { x: parent.width - self.width; y: 12px; label: "Arrêter"; clicked => { Actions.forget-night(); } }
     }
     if sifted && shown.length == 0: Label { height: 56px; text: "Aucun thème ne correspond."; color: Theme.subdued; }
     if !sifted && Workshop.shelf == ThemeShelf.community && shown.length == 0: Rectangle {

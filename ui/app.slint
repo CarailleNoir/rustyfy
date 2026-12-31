@@ -22,7 +22,7 @@ import { SetupPage } from "setup.slint";
 import { LyricsPage } from "lyrics.slint";
 import { AccountPage, ProfilePage } from "account.slint";
 import { Welcome } from "welcome.slint";
-import { Label, PillButton, Backing } from "widgets.slint";
+import { Label, PillButton, Backing, TipOverlay } from "widgets.slint";
 
 component Veil inherits Backing {
     private property <int> turn: Page.turn;
@@ -141,7 +141,12 @@ export component AppWindow inherits Window {
     private property <length> side-x: Theme.library-right ? gap : room - side-width - gap;
     changed blueprint => { Actions.redraw-scene(); }
 
-    public function release-focus() { keys.focus(); }
+    out property <bool> busy: menu-open;
+    public function release-focus() {
+        if (!menu-open) {
+            keys.focus();
+        }
+    }
 
     private property <int> sought;
     function seek-song() { sought += 1; }
@@ -168,8 +173,6 @@ export component AppWindow inherits Window {
                     Actions.toggle-immersive();
                 } else if (Session.mini) {
                     Actions.toggle-mini();
-                } else if (Session.fullscreen) {
-                    Actions.toggle-fullscreen();
                 }
                 keys.focus();
                 return accept;
@@ -216,18 +219,22 @@ export component AppWindow inherits Window {
             if (event.repeat) {
                 return reject;
             }
-            if (event.text == "k") {
+            if (event.text == "k" && !Session.mini) {
                 Actions.open-palette();
-            } else if (event.text == "f") {
-                root.seek-song();
-            } else if (event.text == "p") {
-                Actions.toggle-lyrics();
             } else if (event.text == "m") {
                 Actions.toggle-mini();
-            } else if (event.text == "n") {
-                Actions.create-playlist("");
-            } else if (event.text == ",") {
+            } else if (Session.mini) {
+                return reject;
+            } else if (event.text == "f" && !Session.immersive) {
+                root.seek-song();
+            } else if (event.text == "," && !Session.immersive) {
                 Actions.open-settings();
+            } else if (!keys.has-focus) {
+                return reject;
+            } else if (event.text == "p" && !Session.immersive) {
+                Actions.toggle-lyrics();
+            } else if (event.text == "n" && !Session.immersive) {
+                Actions.create-playlist("");
             } else if (event.text == "s") {
                 Actions.toggle-shuffle();
             } else if (event.text == "r") {
@@ -322,6 +329,7 @@ export component AppWindow inherits Window {
     if Session.immersive: ImmersiveView { width: 100%; height: 100%; }
     if Dialog.open: DialogOverlay { width: 100%; height: 100%; }
     if Menu.open: MenuOverlay { width: 100%; height: 100%; }
+    TipOverlay { width: 100%; height: 100%; }
     if Palette.open: PaletteOverlay { width: 100%; height: 100%; }
     property <bool> menu-open: Menu.open || Dialog.open || Palette.open;
     changed menu-open => {

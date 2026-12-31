@@ -59,7 +59,7 @@ export component AccountPage inherits Sheet {
 export component ProfilePage inherits Rectangle {
     private property <length> inset: root.width >= 720px ? 24px : 16px;
     private property <length> picture: root.width >= 720px ? 192px : 128px;
-    private property <length> shelf-height: root.width < 640px ? 268px : Theme.card + 158px;
+    private property <length> shelf-height: Theme.card-in(root.width) + 158px;
     private property <length> top: picture + 90px;
 
     ScrollArea {

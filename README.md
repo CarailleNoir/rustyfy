@@ -14,9 +14,14 @@ Au premier lancement, Rustyfy récupère le lecteur officiel chez Spotify (170 M
 | macOS | Écrit, pas encore testé |
 | Linux | Interface seulement, pas encore de musique ni de test |
 
-## Thèmes
+## En plus de Spotify
 
-Couleurs, formes et disposition se changent dans l'application. Les thèmes de la communauté arrivent par une [pull request](themes/README.md), contrôlée automatiquement.
+- **Thèmes** : une quarantaine fournis, un éditeur dans l'application, un [guide](themes/GUIDE.md) pour créer le tien et le [partager](themes/README.md)
+- **Ctrl + K** : tout trouver et tout lancer au clavier
+- Mini-lecteur, plein écran avec paroles, minuterie d'arrêt
+- Tri et recherche dans chaque playlist, doublons repérés
+- Titres et artistes bloqués, bilan de tes écoutes gardé sur ton PC
+- Présence Discord
 
 ## Compiler
 

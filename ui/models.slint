@@ -131,6 +131,7 @@ export struct ThemeCard {
     player-top: bool,
     scene: image,
     active: bool,
+    nightly: bool,
 }
 
 export struct Swatch {
@@ -222,6 +223,10 @@ export global Player {
 
     public pure function hosts(entry: string, name: string) -> bool {
         entry != "" && (context-uri != "" ? context-uri == entry : context != "" && context == name)
+    }
+
+    public pure function clock(ms: int) -> string {
+        ms < 0 ? "-:--" : floor(ms / 60000) + ":" + (mod(floor(ms / 1000), 60) < 10 ? "0" : "") + mod(floor(ms / 1000), 60)
     }
 }
 
@@ -329,7 +334,7 @@ export global Menu {
 
 export global Palette {
     in-out property <bool> open;
-    in-out property <string> words;
+    in property <string> hint;
     in property <[PaletteRow]> rows;
     in-out property <int> chosen;
 }
@@ -421,6 +426,7 @@ export global Workshop {
     in-out property <float> veil: 0.8;
     in-out property <string> words;
     in-out property <int> family;
+    in property <string> night;
     in property <int> total;
 }
 
@@ -428,13 +434,18 @@ export global Actions {
     callback arrange-songs();
     callback filter-themes();
     callback surprise-theme();
+    callback choose-night(ThemeShelf, int);
+    callback forget-night();
+    callback find-places(string);
     callback play-next(string);
     callback unqueue(int);
     callback block-song(string);
     callback block-artist(string);
     callback unblock(string);
+    callback lift-ban(string);
     callback open-blocked();
     callback sleep-after(int);
+    callback sleep-later(int);
     callback undo();
     callback find-twins(string);
     callback toggle-twin(int);
@@ -490,7 +501,7 @@ export global Actions {
     callback save-playlist();
     callback delete-entry(string);
     callback copy-link(string);
-    callback remove-song(int);
+    callback remove-song(int, string);
     callback open-site(string);
     callback reload-site();
     callback place-site(length, length, length, length);
@@ -533,6 +544,5 @@ export global Actions {
     callback resize-window(int);
     callback minimize();
     callback toggle-maximized();
-    callback toggle-fullscreen();
     callback close();
 }

@@ -1,6 +1,6 @@
 use std::fs;
-use std::path::PathBuf;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use rustyfy_theme::{Theme, reference};
 use slint::{Global, ModelRc, Timer, TimerMode, VecModel};
@@ -20,11 +20,24 @@ pub struct Bench {
     file: Option<PathBuf>,
     read: String,
     broken: bool,
+    touched: Option<SystemTime>,
     watch: Timer,
 }
 
 impl View {
     pub(super) fn open_bench(&mut self) {
+        if let Some(file) = self
+            .workshop
+            .bench
+            .file
+            .as_ref()
+            .filter(|file| file.is_file())
+        {
+            if !host::open(file) {
+                self.notify("Aucun programme ne veut ouvrir ce fichier");
+            }
+            return;
+        }
         let (Some(store), Some(draft)) = (&self.store, &self.workshop.draft) else {
             return;
         };
@@ -55,6 +68,11 @@ impl View {
 
     fn read_bench(&mut self) {
         let bench = &mut self.workshop.bench;
+        let touched = bench.file.as_ref().and_then(|file| moment(file));
+        if touched.is_some() && touched == bench.touched {
+            return;
+        }
+        bench.touched = touched;
         let Some(text) = bench
             .file
             .as_ref()
@@ -151,6 +169,10 @@ impl View {
             Err(error) => self.notify(&error.to_string()),
         }
     }
+}
+
+fn moment(file: &Path) -> Option<SystemTime> {
+    fs::metadata(file).ok()?.modified().ok()
 }
 
 fn chapter(chapter: &reference::Chapter) -> Chapter {

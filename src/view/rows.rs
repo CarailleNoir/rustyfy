@@ -1,5 +1,6 @@
-use std::cmp::Ordering;
+use std::cmp::Reverse;
 use std::collections::HashSet;
+use std::hash::{BuildHasher, RandomState};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -42,27 +43,6 @@ impl Arrangement {
             )
     }
 
-    fn compare(&self, one: &Song, two: &Song) -> Ordering {
-        let length = |song: &Song| {
-            song.details
-                .as_ref()
-                .map_or(0, |details| details.duration_ms)
-        };
-        let artist = |song: &Song| song.artists.first().map(|name| words::fold(name));
-        let order = match self.key {
-            SortKey::Original => Ordering::Equal,
-            SortKey::Title => words::fold(&one.name).cmp(&words::fold(&two.name)),
-            SortKey::Artist => artist(one).cmp(&artist(two)),
-            SortKey::Album => words::fold(&one.album).cmp(&words::fold(&two.album)),
-            SortKey::Duration => length(one).cmp(&length(two)),
-        };
-        if self.descending {
-            order.reverse()
-        } else {
-            order
-        }
-    }
-
     fn apply(&self, list: &[Song]) -> Vec<usize> {
         let mut shown: Vec<usize> = list
             .iter()
@@ -73,9 +53,31 @@ impl Arrangement {
         match self.key {
             SortKey::Original if self.descending => shown.reverse(),
             SortKey::Original => {}
-            _ => shown.sort_by(|&one, &two| self.compare(&list[one], &list[two])),
+            SortKey::Title => self.sort(&mut shown, |song| words::fold(&song.name), list),
+            SortKey::Artist => self.sort(
+                &mut shown,
+                |song| {
+                    let lead = song.artists.first().map(|name| words::fold(name));
+                    (lead, words::fold(&song.album))
+                },
+                list,
+            ),
+            SortKey::Album => self.sort(&mut shown, |song| words::fold(&song.album), list),
+            SortKey::Duration => self.sort(
+                &mut shown,
+                |song| song.details.as_ref().map(|details| details.duration_ms),
+                list,
+            ),
         }
         shown
+    }
+
+    fn sort<K: Ord>(&self, shown: &mut [usize], key: impl Fn(&Song) -> K, list: &[Song]) {
+        if self.descending {
+            shown.sort_by_cached_key(|&index| Reverse(key(&list[index])));
+        } else {
+            shown.sort_by_cached_key(|&index| key(&list[index]));
+        }
     }
 }
 
@@ -122,6 +124,27 @@ impl Songs {
         self.shown.get(row).copied()
     }
 
+    pub fn first_allowed(&self, songs: &[Song], anywhere: bool) -> usize {
+        let allowed: Vec<usize> = songs
+            .iter()
+            .enumerate()
+            .filter(|(_, song)| !self.bans.covers(song))
+            .map(|(index, _)| index)
+            .collect();
+        let chosen = if anywhere && !allowed.is_empty() {
+            let draw = RandomState::new().hash_one(songs.len());
+            usize::try_from(draw % allowed.len() as u64).unwrap_or_default()
+        } else {
+            0
+        };
+        allowed.get(chosen).copied().unwrap_or_default()
+    }
+
+    pub fn start(&self, anywhere: bool) -> Option<usize> {
+        let songs: Vec<Song> = self.visible().cloned().collect();
+        (!songs.is_empty()).then(|| self.first_allowed(&songs, anywhere))
+    }
+
     pub fn is_arranged(&self) -> bool {
         self.arrangement != Arrangement::default()
     }
@@ -148,7 +171,7 @@ impl Songs {
 
     pub fn describe(&mut self, details: &Details, gallery: &mut Gallery) {
         details.apply(&mut self.list);
-        if self.arrangement.key == SortKey::Duration {
+        if self.is_arranged() && self.arrangement.apply(&self.list) != self.shown {
             self.lay_out();
         }
         let described: HashSet<&str> = details

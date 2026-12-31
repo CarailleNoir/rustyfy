@@ -11,7 +11,7 @@
     "selected": "#b6d3bb",
     "text": "#12291c",
     "subdued": "#3b5746",
-    "track": "#a9c4ae",
+    "track": "#8bb096",
     "accent": "#1f7a45",
     "on-accent": "#f4fff6"
   },
@@ -45,7 +45,7 @@
   "parts": {
     "all": { "fill": "#ffffff 50%", "hover": "#ffffff 82%", "shine": 70, "border-fill": "#ffffff 80%" },
     "chips": { "active": "accent" },
-    "play": { "fill": ["#5cb85a", "accent"], "shine": 60, "shadow": 14, "shadow-fill": "accent 45%" },
+    "play": { "fill": ["#2f8f52", "#17653a"], "shine": 60, "shadow": 14, "shadow-fill": "accent 45%" },
     "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 55%", "shine": 0, "border": 0 },
     "rows": { "hover": "#ffffff 50%", "active": "accent 16%", "radius": 14 }
   }

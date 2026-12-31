@@ -16,9 +16,11 @@ export component Line inherits Rectangle {
     in property <string> detail;
     in property <length> reserved: 60px;
 
-    height: detail != "" ? 56px : 40px;
+    private property <length> tale: detail != "" ? min(36px, about.preferred-height) : 0px;
+
+    height: detail != "" ? 38px + max(18px, tale) : 40px;
     Label { x: 0; y: detail != "" ? 8px : (root.height - 20px) / 2; width: root.width - reserved; height: 20px; text: label; }
-    if detail != "": Label { x: 0; y: 28px; width: root.width - reserved; height: 18px; text: detail; font-size: 12px; color: Theme.subdued; }
+    about := Text { x: 0; y: 28px; width: root.width - reserved; height: max(18px, tale); text: detail; font-family: Theme.body; font-size: 12px; color: Theme.subdued; wrap: word-wrap; overflow: elide; }
     @children
 }
 

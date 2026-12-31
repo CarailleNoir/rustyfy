@@ -1,26 +1,56 @@
 {
   "name": "Sakura",
   "author": "Rustyfy",
-  "description": "Rose doux, coins très ronds",
+  "description": "Pétales roses au crépuscule, coins très ronds",
   "colors": {
-    "window": "#140a10",
-    "panel": "#1f111a",
-    "surface": "#2c1a26",
-    "raised": "#3a2433",
-    "menu": "#301d2a",
-    "selected": "#5a3a4e",
-    "text": "#fff0f7",
-    "subdued": "#d3a9c0",
-    "track": "#664458",
-    "accent": "#ff8fbd",
+    "window": "#1a0c16",
+    "panel": "#26121f",
+    "surface": "#38202f",
+    "raised": "#4b2c40",
+    "menu": "#2e1826",
+    "selected": "#6b415b",
+    "text": "#fff1f7",
+    "subdued": "#e0b8cd",
+    "track": "#7a5069",
+    "accent": "#ff9cc6",
     "on-accent": "#2b0a19"
   },
-  "shape": {
-    "panels": 20,
-    "covers": 14,
-    "buttons": 20,
-    "gap": 12,
-    "rows": 60,
-    "cards": 160
+  "text": { "title-weight": 800 },
+  "shape": { "panels": 28, "covers": 18, "buttons": 20, "gap": 14, "rows": 62, "cards": 160 },
+  "layout": { "player-margin": 14, "player-width": 84, "gradients": false },
+  "backdrop": {
+    "fill": ["#8e3566", "#55224f", "#25102f"],
+    "angle": 165,
+    "lights": [
+      { "color": "#e0609a 45%", "x": 4, "y": 4, "size": 22 },
+      { "color": "#ff8fbd 60%", "x": 25, "y": 0, "size": 15 },
+      { "color": "#ffd0e2 75%", "x": 76, "y": 1, "size": 10 },
+      { "color": "#ff86b4 60%", "x": 97, "y": 26, "size": 20 },
+      { "color": "#ffb7a0 55%", "x": 88, "y": 100, "size": 28 },
+      { "color": "#ff9cc6 55%", "x": 10, "y": 98, "size": 24 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["#4a1838 74%", "#230c1e 86%"],
+      "blur": 34,
+      "saturation": 170,
+      "shine": 24,
+      "shadow": 24,
+      "shadow-fill": "#1c0716 45%"
+    },
+    "player": { "fill": ["#6e2850 78%", "#431734 84%"], "radius": 44, "shadow": 30 },
+    "menu": { "fill": "menu 92%", "radius": 20, "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "accent 13%", "hover": "accent 26%" },
+    "bubbles": { "fill": "#2b1324 62%", "hover": "raised" },
+    "chips": { "active": ["#ffd3e4", "accent"] },
+    "buttons": { "active": ["#ffd3e4", "accent"] },
+    "play": { "fill": ["#ffe0ec", "accent", "#ff7fb2"], "angle": 145, "shadow": 18, "shadow-fill": "accent 40%" },
+    "tiles": { "fill": "accent 13%", "hover": "accent 26%", "radius": 18 },
+    "cards": { "fill": "accent 0%", "hover": "accent 15%", "radius": 24 },
+    "rows": { "hover": "accent 12%", "active": "accent 22%", "radius": 18 },
+    "fields": { "radius": 16 }
   }
 }

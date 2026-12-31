@@ -2,10 +2,11 @@ use slint::{Global, Image, ModelRc, SharedString, VecModel};
 
 use super::View;
 use super::history::Place;
+use crate::catalog::Query;
 use crate::covers::CoverSize;
 use crate::player::Command;
-use crate::spotify::ItemKind;
-use crate::ui::{Palette, PaletteKind, PaletteRow, SongSource};
+use crate::spotify::{ItemKind, Song};
+use crate::ui::{EntryRow, Palette, PaletteKind, PaletteRow, SongSource};
 use crate::words;
 
 const MOST: usize = 9;
@@ -24,7 +25,7 @@ struct Order {
 pub enum Choice {
     Act(Act),
     Open(String),
-    Play(usize),
+    Play(Box<Song>),
     Wear(usize),
     Search(String),
 }
@@ -144,9 +145,8 @@ const ORDERS: [Order; 22] = [
 
 impl View {
     pub(super) fn open_palette(&mut self) {
-        let palette = Palette::get(&self.window);
-        palette.set_words(SharedString::default());
         self.search_palette("");
+        Palette::get(&self.window).set_hint("Une playlist, un titre, un réglage, un thème…".into());
         self.behind_glass(|window| Palette::get(window).set_open(true));
     }
 
@@ -178,6 +178,48 @@ impl View {
             };
             found.insert(place, (Choice::Search(text.trim().to_owned()), search));
         }
+        self.lay_choices(found);
+    }
+
+    pub(super) fn find_places(&mut self, song: &str) {
+        let playlists: Vec<String> = self
+            .library
+            .iter()
+            .filter(|item| ItemKind::of(&item.uri) == ItemKind::Playlist && self.owns(&item.uri))
+            .map(|item| item.uri.clone())
+            .collect();
+        if playlists.is_empty() {
+            self.notify("Tu n’as pas encore de playlist à toi");
+            return;
+        }
+        self.notify("Je cherche dans tes playlists…");
+        self.ask(Query::Whereabouts {
+            song: song.to_owned(),
+            playlists,
+        });
+    }
+
+    pub(super) fn show_places(&mut self, song: &str, holders: &[String]) {
+        let title = self.song(song).map(|song| song.name).unwrap_or_default();
+        if holders.is_empty() {
+            self.notify(&format!("« {title} » n’est dans aucune de tes playlists"));
+            return;
+        }
+        let items: Vec<_> = self
+            .library
+            .iter()
+            .filter(|item| holders.contains(&item.uri))
+            .map(|item| self.library_row(item))
+            .collect();
+        let mut found = Vec::new();
+        self.offer_places(items, &mut found);
+        self.lay_choices(found);
+        let palette = Palette::get(&self.window);
+        palette.set_hint(format!("« {title} » est dans").into());
+        self.behind_glass(|window| Palette::get(window).set_open(true));
+    }
+
+    fn lay_choices(&mut self, found: Vec<(Choice, PaletteRow)>) {
         let (choices, rows): (Vec<_>, Vec<_>) = found.into_iter().unzip();
         self.choices = choices;
         let palette = Palette::get(&self.window);
@@ -193,6 +235,14 @@ impl View {
             .take(MOST_SONGS)
             .map(|item| self.library_row(item))
             .collect();
+        self.offer_places(places, found);
+    }
+
+    fn offer_places(
+        &mut self,
+        places: Vec<(EntryRow, Option<String>)>,
+        found: &mut Vec<(Choice, PaletteRow)>,
+    ) {
         for (row, cover) in places {
             let shown = PaletteRow {
                 kind: PaletteKind::Place,
@@ -210,14 +260,13 @@ impl View {
         let songs: Vec<_> = self
             .page_songs
             .visible()
-            .enumerate()
-            .filter(|(_, song)| {
+            .filter(|song| {
                 words::contains(&format!("{} {}", song.name, song.artists.join(" ")), folded)
             })
             .take(MOST_SONGS)
-            .map(|(row, song)| (row, song.clone()))
+            .cloned()
             .collect();
-        for (row, song) in songs {
+        for song in songs {
             let shown = PaletteRow {
                 kind: PaletteKind::Song,
                 title: song.name.as_str().into(),
@@ -225,7 +274,7 @@ impl View {
                 cover: self.gallery.image(song.cover.as_deref(), CoverSize::Row),
                 ..PaletteRow::default()
             };
-            found.push((Choice::Play(row), shown));
+            found.push((Choice::Play(Box::new(song)), shown));
         }
     }
 
@@ -245,6 +294,17 @@ impl View {
         }));
     }
 
+    fn play_found(&mut self, song: Song) {
+        let row = self
+            .page_songs
+            .visible()
+            .position(|shown| shown.uri == song.uri);
+        match row {
+            Some(row) => self.play_song(SongSource::Page, row),
+            None => self.play_alone(song),
+        }
+    }
+
     pub(super) fn run_palette(&mut self, row: i32) {
         let choice = usize::try_from(row)
             .ok()
@@ -254,7 +314,7 @@ impl View {
         match choice {
             Some(Choice::Act(act)) => act(self),
             Some(Choice::Open(uri)) => self.open(&uri),
-            Some(Choice::Play(row)) => self.play_song(SongSource::Page, row),
+            Some(Choice::Play(song)) => self.play_found(*song),
             Some(Choice::Wear(index)) => self.wear_official(index),
             Some(Choice::Search(text)) => self.go(Place::Search(text)),
             None => {}

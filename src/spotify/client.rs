@@ -357,6 +357,13 @@ impl Client {
         })
     }
 
+    pub fn withdraw(&self, rank: usize, uri: &str) -> Result<()> {
+        if self.queue()?.get(rank).is_none_or(|song| song.uri != uri) {
+            return Err(ClientError::Outdated);
+        }
+        self.send(&["queue", "remove", &rank.to_string()])
+    }
+
     pub fn seek(&self, position_ms: u64) -> Result<()> {
         self.send(&["seek", &position_ms.to_string()])
     }

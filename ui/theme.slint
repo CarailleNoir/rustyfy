@@ -89,11 +89,15 @@ export global Theme {
     out property <color> line: text.with-alpha(0.1);
     out property <color> outline: text.with-alpha(0.45);
     out property <color> accent-hover: light ? accent.darker(0.12) : accent.brighter(0.12);
-    out property <color> verified: light ? accent : #b9f8c4;
+    out property <color> verified: accent;
     out property <color> shadow: light ? #00000033 : #00000080;
 
     public pure function wash(tint: color) -> color {
         !gradients ? surface : light ? tint.mix(panel, 35%) : tint
+    }
+
+    public pure function card-in(width: length) -> length {
+        width < 640px ? 110px : card * clamp(width / 1700px, 1, 1.5)
     }
 
     public pure function corner(natural: length) -> length {

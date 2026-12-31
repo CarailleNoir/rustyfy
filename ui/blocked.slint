@@ -13,7 +13,7 @@ export component BlockedPage inherits Sheet {
             label: entry.name;
             detail: entry.artist ? "Artiste" : "Titre";
             reserved: 130px;
-            PillButton { x: parent.width - self.width; y: 12px; label: "Autoriser"; clicked => { Actions.unblock(entry.uri); } }
+            PillButton { x: parent.width - self.width; y: 12px; label: "Autoriser"; clicked => { Actions.lift-ban(entry.uri); } }
         }
     }
 }

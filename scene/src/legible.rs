@@ -1,26 +1,24 @@
 use rustyfy_theme::Theme;
 
 use crate::canvas::{Rgb, luma};
-use crate::math::{index, mix};
+use crate::math::{index, mix, whole};
 
 const MARGIN: f32 = 1.05;
+const LEVELS: usize = 1024;
+const KNEE: f32 = 0.7;
 
 pub struct Guard {
     linear: [f32; 256],
     darkest: f32,
-    brightest: f32,
+    knee: f32,
+    shares: Vec<f32>,
 }
 
 impl Guard {
     pub fn new(theme: &Theme) -> Self {
         let mut linear = [0.0; 256];
         for (level, value) in linear.iter_mut().zip(0_u8..=255) {
-            let share = f32::from(value) / 255.0;
-            *level = if share <= 0.040_45 {
-                share / 12.92
-            } else {
-                ((share + 0.055) / 1.055).powf(2.4)
-            };
+            *level = brightness(f32::from(value) / 255.0);
         }
         let (mut darkest, mut brightest) = (0.0_f32, 1.0_f32);
         for (color, contrast) in theme.needed_contrasts() {
@@ -35,7 +33,8 @@ impl Guard {
         Self {
             linear,
             darkest: darkest.min(1.0),
-            brightest: brightest.max(0.0),
+            knee: brightest * KNEE,
+            shares: shares(brightest.max(0.001)),
         }
     }
 
@@ -51,8 +50,9 @@ impl Guard {
 
     pub fn protect(&self, color: Rgb) -> Rgb {
         let light = self.light(color);
-        if light > self.brightest {
-            let share = (self.brightest / light).powf(1.0 / 2.2);
+        if light > self.knee {
+            let level = index(light * whole(LEVELS - 1));
+            let share = self.shares.get(level).copied().unwrap_or(1.0);
             color.map(|channel| channel * share)
         } else if light < self.darkest {
             let missing = (self.darkest - light) / (1.0 - light).max(0.001);
@@ -61,6 +61,37 @@ impl Guard {
             color
         }
     }
+}
+
+fn brightness(share: f32) -> f32 {
+    if share <= 0.040_45 {
+        share / 12.92
+    } else {
+        ((share + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn depth(brightness: f32) -> f32 {
+    if brightness <= 0.003_130_8 {
+        brightness * 12.92
+    } else {
+        1.055 * brightness.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+fn shares(brightest: f32) -> Vec<f32> {
+    let knee = brightest * KNEE;
+    let room = brightest - knee;
+    (0..LEVELS)
+        .map(|level| {
+            let light = whole(level) / whole(LEVELS - 1);
+            if brightest >= 1.0 || light <= knee {
+                return 1.0;
+            }
+            let calmed = knee + room * (1.0 - ((knee - light) / room).exp());
+            depth(calmed) / depth(light)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -82,6 +113,16 @@ mod tests {
             }
         }
         worst
+    }
+
+    #[test]
+    fn a_brighter_spot_stays_brighter() {
+        let guard = Guard::new(&Theme::default());
+        let lights: Vec<f32> = (0_u8..=255)
+            .step_by(15)
+            .map(|level| guard.light(guard.protect([f32::from(level); 3])))
+            .collect();
+        assert!(lights.is_sorted());
     }
 
     #[test]

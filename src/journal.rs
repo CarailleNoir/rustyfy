@@ -4,9 +4,9 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::player::{Playback, Program};
+use crate::player::{Playback, Program, milliseconds};
 use crate::spotify::{Song, SongDetails};
 
 const MOST: usize = 5000;
@@ -17,6 +17,9 @@ const DAY: u64 = 24 * HOUR;
 const HOURS: usize = 24;
 const RANKED: usize = 5;
 const SEPARATOR: &str = ", ";
+const LONGEST: Duration = Duration::from_mins(20);
+const RESTARTED: u64 = 10_000;
+const FINISHING: u64 = 5_000;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -25,7 +28,8 @@ pub struct Listen {
     pub seconds: u64,
     pub uri: String,
     pub title: String,
-    pub artists: String,
+    #[serde(deserialize_with = "names")]
+    pub artists: Vec<String>,
     pub artist_uri: Option<String>,
     pub album: String,
     pub cover: Option<String>,
@@ -51,7 +55,7 @@ impl Listen {
         Song {
             uri: self.uri.clone(),
             name: self.title.clone(),
-            artists: self.artists.split(SEPARATOR).map(str::to_owned).collect(),
+            artists: self.artists.clone(),
             album: self.album.clone(),
             cover: self.cover.clone(),
             details: Some(SongDetails {
@@ -63,9 +67,22 @@ impl Listen {
         }
     }
 
-    fn lead(&self) -> &str {
-        self.artists.split(SEPARATOR).next().unwrap_or_default()
+    pub fn lead(&self) -> &str {
+        self.artists.first().map_or("", String::as_str)
     }
+}
+
+fn names<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Names {
+        Many(Vec<String>),
+        One(String),
+    }
+    Names::deserialize(deserializer).map(|names| match names {
+        Names::Many(names) => names,
+        Names::One(names) => names.split(SEPARATOR).map(str::to_owned).collect(),
+    })
 }
 
 #[derive(Default)]
@@ -73,18 +90,24 @@ pub struct Stopwatch {
     current: Option<Listen>,
     heard: Duration,
     running: Option<Instant>,
+    place: Option<u64>,
 }
 
 impl Stopwatch {
     pub fn follow(&mut self, playback: &Playback, moment: Instant) -> Option<Listen> {
-        if let Some(since) = self.running.take() {
-            self.heard += moment.saturating_duration_since(since);
-        }
+        let elapsed = self.lapse(moment);
+        self.heard += elapsed;
         let music = playback.program == Program::Music && !playback.uri.is_empty();
-        let same = self
-            .current
-            .as_ref()
-            .is_some_and(|listen| music && listen.uri == playback.uri);
+        let reached = self.place.map(|place| place + milliseconds(elapsed));
+        self.place = playback.position_ms.filter(|_| music);
+        let again = playback.duration_ms > 0
+            && reached.is_some_and(|reached| reached + FINISHING >= playback.duration_ms)
+            && self.place.is_some_and(|place| place < RESTARTED);
+        let same = !again
+            && self
+                .current
+                .as_ref()
+                .is_some_and(|listen| music && listen.uri == playback.uri);
         let finished = if same {
             if let Some(listen) = &mut self.current {
                 let at = listen.at;
@@ -102,13 +125,24 @@ impl Stopwatch {
     }
 
     pub fn stop(&mut self) -> Option<Listen> {
-        if let Some(since) = self.running.take() {
-            self.heard += since.elapsed();
-        }
+        let elapsed = self.lapse(Instant::now());
+        self.heard += elapsed;
         let heard = std::mem::take(&mut self.heard);
         let mut listen = self.current.take()?;
         listen.seconds = heard.as_secs();
         (heard >= LEAST_HEARD).then_some(listen)
+    }
+
+    fn lapse(&mut self, moment: Instant) -> Duration {
+        let length = self.current.as_ref().map_or(0, |listen| listen.length_ms);
+        let most = match length {
+            0 => LONGEST,
+            length => Duration::from_millis(length),
+        };
+        self.running
+            .take()
+            .map(|since| moment.saturating_duration_since(since).min(most))
+            .unwrap_or_default()
     }
 }
 
@@ -164,10 +198,11 @@ impl Journal {
         self.listens.push(listen);
     }
 
-    pub fn erase(&mut self) {
+    pub fn erase(&mut self) -> io::Result<()> {
         self.listens.clear();
-        if let Some(file) = &self.file {
-            let _ = fs::remove_file(file);
+        match self.file.as_ref().map(fs::remove_file) {
+            Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
         }
     }
 
@@ -263,7 +298,7 @@ mod tests {
         Playback {
             uri: uri.to_owned(),
             title: uri.to_owned(),
-            artists: "Nova, Kaito".to_owned(),
+            artists: vec!["Nova".to_owned(), "Kaito".to_owned()],
             playing,
             ..Playback::default()
         }
@@ -286,6 +321,31 @@ mod tests {
     }
 
     #[test]
+    fn a_looping_song_counts_each_time_and_a_sleeping_computer_does_not() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let placed = |position_ms| Playback {
+            duration_ms: 100_000,
+            position_ms: Some(position_ms),
+            ..playing("a", true)
+        };
+        let mut watch = Stopwatch::default();
+        assert!(watch.follow(&placed(0), start).is_none());
+        let first = watch.follow(&placed(500), at(100));
+        assert_eq!(first.map(|listen| listen.seconds), Some(100));
+        watch.follow(&placed(60_000), at(9_000));
+        let second = watch.follow(&playing("b", true), at(9_001));
+        assert_eq!(second.map(|listen| listen.seconds), Some(101));
+    }
+
+    #[test]
+    fn older_lines_with_joined_names_are_still_read() {
+        let listen: Result<Listen, _> =
+            serde_json::from_str(r#"{"uri":"a","artists":"Nova, Kaito"}"#);
+        assert_eq!(listen.ok().map(|listen| listen.artists.len()), Some(2));
+    }
+
+    #[test]
     fn advertisements_are_never_written() {
         let start = Instant::now();
         let mut watch = Stopwatch::default();
@@ -301,13 +361,13 @@ mod tests {
     #[test]
     fn the_favourites_come_first() {
         let mut journal = Journal::default();
-        for (uri, artists) in [("a", "Nova"), ("b", "Kaito, Nova"), ("b", "Kaito")] {
+        for (uri, artists) in [("a", "Nova"), ("b", "Kaito"), ("b", "Kaito")] {
             journal.add(Listen {
                 at: now(),
                 seconds: 60,
                 uri: uri.to_owned(),
                 title: uri.to_owned(),
-                artists: artists.to_owned(),
+                artists: vec![artists.to_owned()],
                 ..Listen::default()
             });
         }

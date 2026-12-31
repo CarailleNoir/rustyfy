@@ -148,6 +148,7 @@ struct Worker<'a, N> {
     unproven: Option<Duration>,
     bans: Arc<Bans>,
     dodges: usize,
+    ended: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -196,6 +197,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             unproven: None,
             bans: Arc::default(),
             dodges: 0,
+            ended: false,
         }
     }
 
@@ -240,12 +242,17 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
 
     fn ban(&mut self, bans: Arc<Bans>) {
         self.bans = Arc::clone(&bans);
-        let Some(sequence) = &mut self.sequence else {
+        if let Some(sequence) = &mut self.sequence {
+            sequence.ban(bans);
+        }
+        if self.connection != Connection::Ready {
             return;
-        };
-        sequence.ban(bans);
-        if self.connection == Connection::Ready {
+        }
+        if self.sequence.is_some() {
             self.report(|worker| worker.match_queue().and_then(|()| worker.show_queue()));
+        }
+        if self.playback.playing && self.bans.covers_playing(&self.playback) {
+            self.report(Self::next);
         }
     }
 
@@ -358,6 +365,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             self.heard.clear();
             (self.notify)(Event::Failure(error.to_string()));
         }
+        if replace(&mut self.ended, false) {
+            (self.notify)(Event::Ended);
+        }
     }
 
     fn report(&mut self, action: impl FnOnce(&mut Self) -> ClientResult) {
@@ -401,7 +411,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::PlayQueued { songs, index } => self.play_queued(songs, index),
             Command::Enqueue(song) => self.enqueue(*song),
             Command::PlayNext(song) => self.play_next(*song),
-            Command::Unqueue(rank) => self.unqueue(rank),
+            Command::Unqueue { rank, uri } => self.unqueue(rank, &uri),
             Command::SavedChanged { uri, saved } => {
                 if self.playback.uri == uri {
                     self.playback.saved = saved;
@@ -461,6 +471,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     }
 
     fn play_list(&mut self, songs: Arc<[Song]>, index: usize, context: Context) -> ClientResult {
+        if index >= songs.len() {
+            return Ok(());
+        }
         let looping = self.playback.repeat == Repeat::Context;
         self.sequence = Sequence::new(songs, index, self.playback.shuffle, looping);
         if let Some(sequence) = &mut self.sequence {
@@ -527,16 +540,13 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.show_queue()
     }
 
-    fn unqueue(&mut self, rank: usize) -> ClientResult {
+    fn unqueue(&mut self, rank: usize, uri: &str) -> ClientResult {
         if let Some(guest) = self.guests.remove(rank) {
             self.client.dequeue(&guest.uri)?;
         } else if let Some(sequence) = &mut self.sequence {
             sequence.withdraw(rank - self.guests.len());
         } else {
-            let listed = self.client.queue()?;
-            if let Some(song) = listed.get(rank) {
-                self.client.dequeue(&song.uri)?;
-            }
+            self.client.withdraw(rank, uri)?;
         }
         self.upcoming = Upcoming::Unknown;
         self.match_queue()?;
@@ -549,6 +559,12 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             return Ok(());
         }
         if self.dodges >= MOST_DODGES {
+            if self.dodges == MOST_DODGES {
+                self.dodges += 1;
+                (self.notify)(Event::Failure(
+                    "Trop de titres bloqués à la suite, la lecture continue".to_owned(),
+                ));
+            }
             return Ok(());
         }
         self.dodges += 1;
@@ -720,7 +736,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         let playback = &mut self.playback;
         playback.uri.clone_from(&song.uri);
         playback.title.clone_from(&song.name);
-        playback.artists = song.artists.join(", ");
+        playback.artists.clone_from(&song.artists);
         playback.cover.clone_from(&song.cover);
         playback.saved = self.saved.get(&song.uri).copied().unwrap_or(song.saved);
         playback.program = Program::Music;
@@ -777,6 +793,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             return Ok(());
         }
         let first = !expecting && self.heard.is_empty() && before.uri.is_empty();
+        self.ended = !expecting && !first && before.program == Program::Music;
         self.heard.clone_from(&current.uri);
         if current.is_ad() {
             self.show_advertisement(current.is_playing);
@@ -835,6 +852,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
 
     fn meet_repeated(&mut self, current: &Current) -> ClientResult {
         self.heard.clone_from(&current.uri);
+        self.ended = true;
         let song = self.guests.pop_front().or_else(|| {
             let sequence = self.sequence.as_mut()?;
             self.queued = None;
@@ -884,6 +902,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         {
             self.clock
                 .restart(position.saturating_sub(duration), true, now);
+            self.ended = true;
             self.publish();
         }
     }
@@ -982,7 +1001,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.clock.restart(Duration::ZERO, playing, Instant::now());
         self.playback = Playback {
             title: "Publicité".to_owned(),
-            artists: "La musique reprend juste après".to_owned(),
+            artists: vec!["La musique reprend juste après".to_owned()],
             program: Program::Advertisement,
             playing,
             uri: String::new(),
@@ -1111,7 +1130,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     }
 }
 
-fn milliseconds(duration: Duration) -> u64 {
+pub fn milliseconds(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 

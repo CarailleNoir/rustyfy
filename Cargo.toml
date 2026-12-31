@@ -13,7 +13,7 @@ expect_used = "deny"
 
 [package]
 name = "rustyfy"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 description = "Client Spotify natif et léger"
 

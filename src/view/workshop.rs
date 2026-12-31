@@ -5,7 +5,7 @@ use rustyfy_theme::{
     Backdrop, Color, Colors, Edge, Ink, Inks, Layout, Light, Measure, Side, Source, Text, Theme,
     Tone, Zone,
 };
-use slint::{Global, Image, Model, ModelRc, VecModel};
+use slint::{Global, Image, Model, ModelRc, Timer, VecModel};
 
 use super::View;
 use super::bench::Bench;
@@ -199,6 +199,7 @@ pub struct Workshop {
     wardrobe: Wardrobe,
     pub(super) draft: Option<Theme>,
     pub(super) bench: Bench,
+    pub(super) dusk: Timer,
     fetched: bool,
     swatches: Rc<VecModel<Swatch>>,
     dials: Rc<VecModel<Dial>>,
@@ -210,6 +211,7 @@ impl Workshop {
         Self {
             wardrobe,
             draft: None,
+            dusk: Timer::default(),
             bench: Bench::default(),
             fetched: false,
             swatches: Rc::default(),
@@ -218,7 +220,7 @@ impl Workshop {
         }
     }
 
-    fn theme(&self, from: ThemeShelf, index: i32) -> Option<&Theme> {
+    pub(super) fn theme(&self, from: ThemeShelf, index: i32) -> Option<&Theme> {
         let themes = match from {
             ThemeShelf::Official => &self.wardrobe.official,
             ThemeShelf::Community => &self.wardrobe.community,
@@ -237,7 +239,8 @@ impl View {
         view.set_wallpapers_available(host::PICTURES_AVAILABLE && self.store.is_some());
         view.set_veil(f32::from(self.settings.veil) / 100.0);
         Dress::get(&self.window).set_veil(f32::from(self.settings.veil) / 100.0);
-        self.dress(&self.settings.theme.clone());
+        self.follow_nights();
+        self.dress(&self.worn().clone());
         self.show_themes();
         if self.settings.wallpaper
             && let Some(store) = self.store.clone()
@@ -251,7 +254,8 @@ impl View {
             return;
         }
         let view = WorkshopView::get(&self.window);
-        let worn = &self.settings.theme;
+        let worn = &self.worn().clone();
+        let night = self.settings.night.clone();
         let stage = &mut self.stage;
         let sought = words::fold(view.get_words().trim());
         let family = view.get_family();
@@ -261,6 +265,7 @@ impl View {
                 .filter(|(_, theme)| belongs(theme, family) && is_named(theme, &sought))
                 .map(|(place, theme)| ThemeCard {
                     place,
+                    nightly: night.as_ref() == Some(theme),
                     ..card(theme, worn, stage.tile(theme))
                 })
                 .collect();
@@ -293,7 +298,7 @@ impl View {
     }
 
     pub(super) fn surprise_theme(&mut self) {
-        let worn = &self.settings.theme;
+        let worn = self.worn();
         let others: Vec<usize> = (0..)
             .zip(self.official_themes())
             .filter(|(_, theme)| *theme != worn)
@@ -338,13 +343,6 @@ impl View {
         }
     }
 
-    fn wear(&mut self, theme: Theme) {
-        self.dress(&theme);
-        self.settings.theme = theme;
-        self.settings.save();
-        self.show_themes();
-    }
-
     pub(super) fn delete_theme(&mut self, index: i32) {
         if let Ok(index) = usize::try_from(index) {
             self.workshop.wardrobe.discard(index);
@@ -354,7 +352,7 @@ impl View {
 
     pub(super) fn new_theme(&mut self) {
         if self.workshop.draft.is_none() {
-            let mut theme = self.settings.theme.clone();
+            let mut theme = self.worn().clone();
             theme.name = Text::cleaned("Mon thème");
             theme.description = Text::default();
             self.sign(&mut theme);
@@ -532,7 +530,7 @@ impl View {
     pub(super) fn leave_editor(&mut self) {
         self.close_bench();
         self.workshop.draft = None;
-        self.dress(&self.settings.theme.clone());
+        self.dress(&self.worn().clone());
         if self.history.current() == &Place::Editor {
             self.go_back();
         }
@@ -723,6 +721,7 @@ fn card(theme: &Theme, worn: &Theme, scene: Image) -> ThemeCard {
     let colors = &theme.colors;
     ThemeCard {
         place: 0,
+        nightly: false,
         name: theme.name.as_str().into(),
         author: theme.author.as_str().into(),
         description: theme.description.as_str().into(),

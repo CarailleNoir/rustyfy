@@ -46,7 +46,7 @@ component SongLines inherits VerticalLayout {
 
     padding: 4px;
     MenuLine { glyph: Icons.plus; label: "Ajouter à la playlist"; nested: true; lasting: true; highlighted: choosing; clicked => { choosing = !choosing; } }
-    if Menu.position >= 0 && Page.header.owned: MenuLine { glyph: Icons.trash; label: "Supprimer de cette playlist"; clicked => { Actions.remove-song(Menu.position); } }
+    if Menu.position >= 0 && Page.header.owned: MenuLine { glyph: Icons.trash; label: "Supprimer de cette playlist"; clicked => { Actions.remove-song(Menu.position, Menu.song.uri); } }
     MenuLine {
         glyph: Menu.song.saved ? Icons.added : Icons.add;
         label: Menu.song.saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
@@ -58,6 +58,7 @@ component SongLines inherits VerticalLayout {
     Divider { }
     MenuLine { glyph: Icons.artist; label: "Accéder à l'artiste"; clicked => { Actions.open-artist-of(Menu.song.uri); } }
     MenuLine { glyph: Icons.album; label: "Accéder à l'album"; clicked => { Actions.open-album-of(Menu.song.uri); } }
+    MenuLine { glyph: Icons.search; label: "Dans quelles playlists ?"; clicked => { Actions.find-places(Menu.song.uri); } }
     MenuLine { glyph: Icons.link; label: "Copier le lien"; clicked => { Actions.copy-link(Menu.song.uri); } }
     Divider { }
     if Menu.song.blocked: MenuLine { glyph: Icons.reload; label: "Autoriser à nouveau"; clicked => { Actions.unblock(Menu.song.uri); } }
@@ -112,7 +113,7 @@ component MainLines inherits VerticalLayout {
     MenuLine { label: "Paramètres"; clicked => { Actions.open-settings(); } }
     Divider { }
     MenuLine { label: "Quitter"; clicked => { Actions.close(); } }
-    Rectangle {
+    if Session.memory != "": Rectangle {
         height: 36px;
         Label { x: 12px; text: Session.memory; color: Theme.subdued; font-size: 12px; }
     }
@@ -124,6 +125,7 @@ component SleepLines inherits VerticalLayout {
     for minutes in [15, 30, 45, 60]: MenuLine { label: "Dans " + minutes + " minutes"; clicked => { Actions.sleep-after(minutes); } }
     MenuLine { label: "À la fin du titre"; clicked => { Actions.sleep-after(-1); } }
     if Session.sleep != "": Divider { }
+    if Session.sleep != "" && Session.sleep != "Fin du titre": MenuLine { glyph: Icons.plus; label: "15 minutes de plus"; clicked => { Actions.sleep-later(15); } }
     if Session.sleep != "": MenuLine { glyph: Icons.close; label: "Annuler (" + Session.sleep + ")"; clicked => { Actions.sleep-after(0); } }
 }
 

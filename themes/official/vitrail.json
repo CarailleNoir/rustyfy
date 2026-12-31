@@ -15,7 +15,7 @@
     "accent": "#ffc83d",
     "on-accent": "#1a0e00"
   },
-  "text": { "title-font": "Constantia", "title-weight": 700 },
+  "text": { "title-font": "Cambria", "title-weight": 700 },
   "shape": { "panels": 10, "covers": 6, "buttons": 10, "gap": 6, "rows": 56, "cards": 150 },
   "layout": {
     "library": "left",

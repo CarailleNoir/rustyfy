@@ -96,7 +96,7 @@ impl View {
         let song = playback.program == Program::Music && !playback.title.is_empty();
         song.then(|| Listening {
             title: playback.title.clone(),
-            artists: playback.artists.clone(),
+            artists: playback.credits(),
             playlist: playback.context.name.clone(),
             uri: playback.uri.clone(),
             cover: playback.cover.clone(),

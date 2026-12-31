@@ -18,15 +18,15 @@
   "shape": { "panels": 28, "covers": 14, "buttons": 24, "gap": 14, "rows": 62, "cards": 160 },
   "layout": { "player-margin": 14, "player-width": 84, "gradients": false },
   "text": { "title-weight": 800, "weight": 400 },
-  "backdrop": { "fill": ["#4a3b63", "#553a55", "#54403f", "#33405e"], "angle": 115 },
+  "backdrop": { "fill": ["#4b3b6b", "#5e3c60", "#3a4775"], "angle": 115 },
   "zones": {
     "all": { "fill": "panel" },
     "player": {
-      "fill": ["#3b3552", "#453a52", "#4b3f4d"],
+      "fill": ["#3b3556", "#463a58", "#363d60"],
       "angle": 90,
       "radius": 44,
       "shadow": 26,
-      "shadow-fill": "#11111b 70%"
+      "shadow-fill": "#11111b 45%"
     },
     "menu": { "fill": "menu", "radius": 22, "shadow": 30 }
   },
@@ -37,6 +37,6 @@
     "tiles": { "fill": "surface 75%", "hover": "raised", "radius": 18 },
     "cards": { "fill": "surface 45%", "hover": "surface", "radius": 26 },
     "rows": { "hover": "surface", "active": "#cba6f7 20%", "radius": 18 },
-    "fields": { "fill": "panel 70%", "hover": "panel", "radius": 18 }
+    "fields": { "fill": "raised 60%", "hover": "raised", "radius": 18 }
   }
 }

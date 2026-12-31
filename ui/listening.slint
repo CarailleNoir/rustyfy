@@ -1,18 +1,18 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Listening, Favourite, Figure, Preferences, SongSource, Actions } from "models.slint";
-import { Label, Chip, PillButton, Cover, ScrollArea, Icon } from "widgets.slint";
+import { Label, Chip, PillButton, Cover, ScrollArea, Icon, Plaque } from "widgets.slint";
 import { Note } from "sheet.slint";
 import { SongTable } from "songs.slint";
 
-component Tile inherits Rectangle {
+component Tile inherits Plaque {
     in property <Figure> figure;
 
     height: 92px;
-    border-radius: Theme.corner(10px);
-    background: Theme.tinted;
+    finish: Theme.tile;
+    natural: Theme.corner(10px);
     Label { x: 16px; y: 18px; width: root.width - 32px; height: 32px; text: figure.value; heading: true; font-size: 24px; }
-    Label { x: 16px; y: 52px; width: root.width - 32px; height: 20px; text: figure.label; font-size: 13px; color: Theme.subdued; }
+    Label { x: 16px; y: 52px; width: root.width - 24px; height: 20px; text: figure.label; font-size: 12px; color: Theme.subdued; }
 }
 
 component Ranking inherits Rectangle {
@@ -106,7 +106,20 @@ export component ListeningPage inherits Rectangle {
             window: root.height;
         }
         Label { x: inset; y: recent-top + 44px + Listening.recent.length * Theme.row + 28px; height: 32px; width: room - 180px; text: "Compté et gardé seulement sur ce PC."; font-size: 12px; color: Theme.subdued; }
-        PillButton { x: root.width - inset - self.width; y: recent-top + 44px + Listening.recent.length * Theme.row + 28px; label: "Effacer l'historique"; clicked => { Actions.erase-listening(); } }
+        eraser := PillButton {
+            in-out property <bool> asked;
+            x: root.width - inset - self.width;
+            y: recent-top + 44px + Listening.recent.length * Theme.row + 28px;
+            label: asked ? "Tout effacer, sûr ?" : "Effacer l'historique";
+            filled: asked;
+            clicked => {
+                if (eraser.asked) {
+                    Actions.erase-listening();
+                }
+                eraser.asked = !eraser.asked;
+            }
+            Timer { interval: 4s; running: eraser.asked; triggered => { eraser.asked = false; } }
+        }
     }
     if empty: VerticalLayout {
         alignment: center;

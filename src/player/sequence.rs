@@ -16,6 +16,7 @@ pub struct Sequence {
     looping: bool,
     silent: HashSet<String>,
     bans: Arc<Bans>,
+    withdrawn: HashSet<usize>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +38,7 @@ impl Sequence {
             looping,
             silent: HashSet::new(),
             bans: Arc::default(),
+            withdrawn: HashSet::new(),
         };
         if shuffled {
             sequence.shuffle(true);
@@ -82,14 +84,17 @@ impl Sequence {
             .filter(|&position| self.is_audible(position))
             .nth(rank);
         if let Some(position) = found {
-            self.order.remove(position);
+            self.withdrawn.insert(self.order[position]);
         }
         found.is_some()
     }
 
     fn is_audible(&self, position: usize) -> bool {
-        let song = &self.songs[self.order[position]];
-        !self.silent.contains(&song.uri) && !self.bans.covers(song)
+        let index = self.order[position];
+        let song = &self.songs[index];
+        !self.withdrawn.contains(&index)
+            && !self.silent.contains(&song.uri)
+            && !self.bans.covers(song)
     }
 
     pub fn set_looping(&mut self, looping: bool) {

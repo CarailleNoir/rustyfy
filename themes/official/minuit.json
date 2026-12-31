@@ -1,18 +1,54 @@
 {
   "name": "Minuit",
   "author": "Rustyfy",
-  "description": "Bleu profond et calme",
+  "description": "Pleine lune sur un bleu profond et calme",
+  "font": "Segoe UI Variable Display",
   "colors": {
-    "window": "#05070f",
-    "panel": "#0d1220",
-    "surface": "#161d30",
-    "raised": "#202940",
-    "menu": "#1a2236",
-    "selected": "#35415f",
+    "window": "#040813",
+    "panel": "#0b1224",
+    "surface": "#151f38",
+    "raised": "#1f2c4c",
+    "menu": "#111a30",
+    "selected": "#2d3f69",
     "text": "#eef3ff",
-    "subdued": "#9fadcc",
-    "track": "#3c4866",
-    "accent": "#5b9dff",
+    "subdued": "#a8b7d8",
+    "track": "#3c4c74",
+    "accent": "#7fb2ff",
     "on-accent": "#04102a"
+  },
+  "text": { "title-weight": 600 },
+  "shape": { "panels": 18, "covers": 8, "buttons": 16, "gap": 12, "rows": 58, "cards": 160 },
+  "layout": { "player-margin": 12, "player-width": 100, "gradients": false },
+  "backdrop": {
+    "fill": ["#142a5c", "#0a1534", "#040813"],
+    "angle": 200,
+    "lights": [
+      { "color": "#eaf1ff 90%", "x": 77, "y": 2, "size": 7 },
+      { "color": "#8fb6ff 60%", "x": 77, "y": 5, "size": 26 },
+      { "color": "#2c58c4 50%", "x": 40, "y": 0, "size": 40 },
+      { "color": "#16307a 60%", "x": 8, "y": 100, "size": 44 }
+    ],
+    "grain": 10
+  },
+  "zones": {
+    "all": {
+      "fill": ["#0e1a38 72%", "#070d1e 84%"],
+      "blur": 30,
+      "saturation": 120,
+      "shine": 22,
+      "shadow": 22,
+      "shadow-fill": "#01040c 55%"
+    },
+    "player": { "fill": ["#16254c 78%", "#0a142c 84%"], "radius": 24 },
+    "menu": { "fill": "menu 92%", "radius": 14, "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "accent 10%", "hover": "accent 20%" },
+    "bubbles": { "fill": "#0c1732 70%", "hover": "raised" },
+    "chips": { "active": "#dfe9ff" },
+    "play": { "fill": ["#d6e5ff", "accent"], "shadow": 20, "shadow-fill": "accent 45%" },
+    "tiles": { "fill": "accent 9%", "hover": "accent 20%", "radius": 10 },
+    "cards": { "fill": "accent 0%", "hover": "accent 12%", "radius": 14 },
+    "rows": { "hover": "accent 10%", "active": "accent 18%", "radius": 10 }
   }
 }

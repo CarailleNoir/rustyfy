@@ -1,0 +1,36 @@
+{
+  "name": "Hublot",
+  "author": "Rustyfy",
+  "description": "Cabine claire, hublots ronds et ciel d’altitude",
+  "font": "Segoe UI Variable Display",
+  "colors": {
+    "window": "#dfe3e8",
+    "panel": "#eef1f4",
+    "surface": "#e2e6ea",
+    "raised": "#d3d9df",
+    "menu": "#f7f9fa",
+    "selected": "#c5cdd5",
+    "text": "#16222e",
+    "subdued": "#435260",
+    "track": "#b2bec9",
+    "accent": "#a93a08",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 600 },
+  "shape": { "panels": 40, "covers": 18, "buttons": 16, "gap": 18, "rows": 60, "cards": 154 },
+  "layout": { "library": "right", "player": "bottom", "player-margin": 14, "player-width": 72, "gradients": false },
+  "backdrop": { "fill": ["#e6e9ec", "#d3d8dd"], "angle": 180 },
+  "zones": {
+    "all": { "fill": ["#f6f8f9", "#e2e6e9"], "border": 4, "border-fill": "#ffffff", "shadow": 20, "shadow-fill": "#22384c 35%" },
+    "page": { "fill": ["#98caf0", "#bfdff6", "#ebf4f8", "#ffe6ca"], "angle": 180, "shine": 80 },
+    "player": { "radius": 44 },
+    "menu": { "fill": "#f7f9fa", "radius": 22, "border": 1, "border-fill": "#16222e 15%" }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 60%", "hover": "#ffffff 92%", "active": "#16222e" },
+    "chips": { "active": "accent" },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 50%", "radius": 24 },
+    "play": { "fill": ["#e8692c", "#b8420c"], "shadow": 14 },
+    "rows": { "hover": "#ffffff 50%", "active": "#ffffff 75%", "radius": 20 }
+  }
+}

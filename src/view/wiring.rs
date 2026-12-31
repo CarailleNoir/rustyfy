@@ -187,9 +187,9 @@ fn connect_playlists(view: &SharedView, actions: &Actions) {
     actions.on_delete_entry(on_text(view, View::ask_deletion));
     actions.on_copy_link(on_text(view, View::copy_link));
     let weak = Rc::downgrade(view);
-    actions.on_remove_song(move |position| {
+    actions.on_remove_song(move |position, uri| {
         if let (Some(view), Ok(position)) = (weak.upgrade(), usize::try_from(position)) {
-            view.borrow_mut().remove_song(position);
+            view.borrow_mut().remove_song(position, &uri);
         }
     });
 }
@@ -200,6 +200,7 @@ fn connect_comforts(view: &SharedView, actions: &Actions) {
     actions.on_block_song(on_text(view, View::block_song));
     actions.on_block_artist(on_text(view, View::block_artist));
     actions.on_unblock(on_text(view, View::unblock));
+    actions.on_lift_ban(on_text(view, View::lift_ban));
     actions.on_open_blocked(on(view, |view| view.go(Place::Blocked)));
     actions.on_undo(on(view, View::undo));
     actions.on_find_twins(on_text(view, View::find_twins));
@@ -214,10 +215,24 @@ fn connect_comforts(view: &SharedView, actions: &Actions) {
     actions.on_toggle_mini(on(view, View::toggle_mini));
     actions.on_filter_themes(on(view, View::show_themes));
     actions.on_surprise_theme(on(view, View::surprise_theme));
+    actions.on_forget_night(on(view, View::forget_night));
+    actions.on_find_places(on_text(view, View::find_places));
+    let weak = Rc::downgrade(view);
+    actions.on_choose_night(move |shelf, index| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().choose_night(shelf, index);
+        }
+    });
     let weak = Rc::downgrade(view);
     actions.on_sleep_after(move |minutes| {
         if let Some(view) = weak.upgrade() {
             view.borrow_mut().sleep_after(minutes);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_sleep_later(move |minutes| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().sleep_later(minutes);
         }
     });
     let weak = Rc::downgrade(view);
@@ -226,10 +241,10 @@ fn connect_comforts(view: &SharedView, actions: &Actions) {
             view.borrow_mut().toggle_twin(index);
         }
     });
-    let commands = view.borrow().commands.clone();
+    let weak = Rc::downgrade(view);
     actions.on_unqueue(move |rank| {
-        if let Ok(rank) = usize::try_from(rank) {
-            let _ = commands.send(Command::Unqueue(rank));
+        if let (Some(view), Ok(rank)) = (weak.upgrade(), usize::try_from(rank)) {
+            view.borrow_mut().unqueue(rank);
         }
     });
 }

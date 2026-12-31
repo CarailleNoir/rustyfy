@@ -44,8 +44,11 @@ pub enum Query {
     },
     PutBack {
         playlist: String,
-        position: usize,
+        songs: Vec<(usize, String)>,
+    },
+    Whereabouts {
         song: String,
+        playlists: Vec<String>,
     },
     Inspect(String),
     Update {
@@ -102,6 +105,10 @@ pub enum News {
     Removed {
         playlist: String,
         songs: Vec<(usize, String)>,
+    },
+    Whereabouts {
+        song: String,
+        playlists: Vec<String>,
     },
     HomeComplete,
     Notice(String),
@@ -226,6 +233,24 @@ struct Catalog<'a, P> {
 }
 
 impl<P: Fn(News)> Catalog<'_, P> {
+    fn locate(&self, song: String, mut playlists: Vec<String>) -> CatalogResult {
+        let mut failure = None;
+        playlists.retain(|playlist| match self.client.playlist(playlist) {
+            Ok(page) => page.songs.iter().any(|held| held.uri == song),
+            Err(error) => {
+                failure = Some(error);
+                false
+            }
+        });
+        match failure {
+            Some(error) if playlists.is_empty() => Err(error),
+            _ => {
+                (self.publish)(News::Whereabouts { song, playlists });
+                Ok(())
+            }
+        }
+    }
+
     fn answer(&mut self, query: Query) -> CatalogResult {
         match query {
             Query::Welcome => {
@@ -284,14 +309,18 @@ impl<P: Fn(News)> Catalog<'_, P> {
             }
             Query::PutBack {
                 playlist,
-                position,
-                song,
+                mut songs,
             } => {
-                self.client.put_back(&playlist, position, &song)?;
+                songs.sort_unstable();
+                let outcome = songs.iter().try_for_each(|(position, song)| {
+                    self.client.put_back(&playlist, *position, song)
+                });
                 self.tasks.push_front(Task::Refresh(playlist));
+                outcome?;
                 self.announce("Remis à sa place");
                 Ok(())
             }
+            Query::Whereabouts { song, playlists } => self.locate(song, playlists),
             Query::Inspect(uri) => {
                 let sheet = self.client.playlist_sheet(&uri)?;
                 (self.publish)(News::Inspected { uri, sheet });

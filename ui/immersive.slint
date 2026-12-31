@@ -1,21 +1,17 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Session, Player, Lyrics, LyricsState, RepeatMode, Actions } from "models.slint";
-import { IconButton, Label, PlayButton, Cover, Slider } from "widgets.slint";
+import { IconButton, Label, PlayButton, Cover, Progress } from "widgets.slint";
 import { Verses } from "lyrics.slint";
 
 export component ImmersiveView inherits Rectangle {
     private property <bool> sung: Lyrics.state == LyricsState.synced || Lyrics.state == LyricsState.plain;
     private property <bool> wide: root.width >= 1000px;
     private property <bool> split: sung && wide;
-    private property <length> picture: min(root.height - 300px, split ? root.width * 0.38 : root.width * 0.6, 720px);
+    private property <length> picture: min(root.height - 300px, split ? root.width * 0.38 : root.width * 0.6, 960px);
     private property <length> left: split ? root.width * 0.07 : (root.width - picture) / 2;
     private property <length> top: max(48px, (root.height - picture - 190px) / 2);
     private property <bool> awake: true;
-
-    pure function clock(ms: int) -> string {
-        ms < 0 ? "-:--" : floor(ms / 60000) + ":" + (mod(floor(ms / 1000), 60) < 10 ? "0" : "") + mod(floor(ms / 1000), 60)
-    }
 
     background: #0b0b0d;
     clip: true;
@@ -49,24 +45,21 @@ export component ImmersiveView inherits Rectangle {
         size: 24px;
         glyph: Player.saved ? Icons.added : Icons.add;
         name: "Titres likés";
-        rest: #ffffffb3;
+        rest: #ffffff99;
+        marked: #ffffff;
         active: Player.saved;
         clicked => { Actions.set-saved(Player.uri, !Player.saved); }
     }
 
-    Slider {
+    progress := Progress {
         x: left;
         y: top + picture + 108px;
         width: picture;
-        name: "Progression";
         rail: #ffffff40;
         fill: #ffffff;
-        enabled: Player.controllable && Player.duration > 0;
-        value: Player.duration > 0 && Player.position >= 0 ? Player.position / Player.duration : 0;
-        released(fraction) => { Actions.seek(round(fraction * Player.duration)); }
     }
-    Label { x: left; y: top + picture + 126px; width: 60px; height: 18px; text: clock(Player.position); font-size: 12px; color: #ffffffb3; }
-    Label { x: left + picture - 60px; y: top + picture + 126px; width: 60px; height: 18px; horizontal-alignment: right; text: Player.duration > 0 ? clock(Player.duration) : "-:--"; font-size: 12px; color: #ffffffb3; }
+    Label { x: left; y: top + picture + 126px; width: 60px; height: 18px; text: Player.clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position); font-size: 12px; color: #ffffffb3; }
+    Label { x: left + picture - 60px; y: top + picture + 126px; width: 60px; height: 18px; horizontal-alignment: right; text: Player.duration > 0 ? Player.clock(Player.duration) : "-:--"; font-size: 12px; color: #ffffffb3; }
     HorizontalLayout {
         x: left;
         y: top + picture + 142px;
@@ -76,11 +69,11 @@ export component ImmersiveView inherits Rectangle {
         spacing: 24px;
         opacity: root.awake ? 1 : 0.35;
         animate opacity { duration: 400ms; }
-        VerticalLayout { alignment: center; IconButton { glyph: Icons.shuffle; size: 20px; name: "Lecture aléatoire"; rest: #ffffffb3; active: Player.shuffle; dotted: true; clicked => { Actions.toggle-shuffle(); } } }
+        VerticalLayout { alignment: center; IconButton { glyph: Icons.shuffle; size: 20px; name: "Lecture aléatoire"; rest: #ffffff99; marked: #ffffff; active: Player.shuffle; dotted: true; clicked => { Actions.toggle-shuffle(); } } }
         VerticalLayout { alignment: center; IconButton { glyph: Icons.skip-back; size: 22px; name: "Précédent"; rest: #ffffff; enabled: Player.controllable; clicked => { Actions.previous(); } } }
         PlayButton { size: 48px; playing: Player.playing; enabled: Player.present; clicked => { Actions.toggle(); } }
         VerticalLayout { alignment: center; IconButton { glyph: Icons.skip-forward; size: 22px; name: "Suivant"; rest: #ffffff; enabled: Player.controllable; clicked => { Actions.next(); } } }
-        VerticalLayout { alignment: center; IconButton { glyph: Player.repeat == RepeatMode.track ? Icons.repeat-one : Icons.repeat; size: 20px; name: "Répéter"; rest: #ffffffb3; active: Player.repeat != RepeatMode.off; dotted: true; clicked => { Actions.cycle-repeat(); } } }
+        VerticalLayout { alignment: center; IconButton { glyph: Player.repeat == RepeatMode.track ? Icons.repeat-one : Icons.repeat; size: 20px; name: "Répéter"; rest: #ffffff99; marked: #ffffff; active: Player.repeat != RepeatMode.off; dotted: true; clicked => { Actions.cycle-repeat(); } } }
     }
 
     if split: Verses {
@@ -89,7 +82,7 @@ export component ImmersiveView inherits Rectangle {
         width: root.width - self.x - root.width * 0.04;
         height: root.height - 96px;
         inset: 0px;
-        letter: root.height >= 900px ? 40px : 32px;
+        letter: clamp(min(root.height * 0.044, root.width * 0.026), 30px, 64px);
     }
     if root.awake: IconButton { x: root.width - 64px; y: 24px; glyph: Icons.collapse; size: 22px; name: "Quitter le plein écran"; rest: #ffffffb3; clicked => { Actions.toggle-immersive(); } }
 }

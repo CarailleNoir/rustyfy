@@ -46,14 +46,6 @@ pub fn connect(window: &AppWindow) {
             Session::get(&window).set_maximized(maximized);
         }
     });
-    let weak = window.as_weak();
-    actions.on_toggle_fullscreen(move || {
-        if let Some(window) = weak.upgrade() {
-            let fullscreen = !window.window().is_fullscreen();
-            window.window().set_fullscreen(fullscreen);
-            Session::get(&window).set_fullscreen(fullscreen);
-        }
-    });
     follow_events(window);
     round_corners(window);
     actions.on_close(|| {
@@ -94,6 +86,7 @@ fn press(window: &AppWindow, button: MouseButton) -> EventResult {
             window.invoke_release_focus();
             return EventResult::Propagate;
         }
+        MouseButton::Back | MouseButton::Forward if window.get_busy() => {}
         MouseButton::Back => actions.invoke_go_back(),
         MouseButton::Forward => actions.invoke_go_forward(),
         _ => return EventResult::Propagate,

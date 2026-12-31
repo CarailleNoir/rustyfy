@@ -55,6 +55,12 @@ impl View {
         self.apply_bans();
     }
 
+    pub(super) fn lift_ban(&mut self, uri: &str) {
+        self.settings.blocked.retain(|ban| ban.uri != uri);
+        self.settings.save();
+        self.apply_bans();
+    }
+
     pub(super) fn apply_bans(&mut self) {
         let bans = Arc::new(Bans::new(&self.settings.blocked));
         for songs in [

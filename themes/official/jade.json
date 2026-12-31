@@ -1,0 +1,41 @@
+{
+  "name": "Jade",
+  "author": "Rustyfy",
+  "description": "Pierre polie vert impérial et sceau vermillon",
+  "colors": {
+    "window": "#04281d",
+    "panel": "#0a4a36",
+    "surface": "#0f5b43",
+    "raised": "#177055",
+    "menu": "#08402f",
+    "selected": "#1f8265",
+    "text": "#f1fbef",
+    "subdued": "#c0e2cf",
+    "track": "#2f7a60",
+    "accent": "#ff9478",
+    "on-accent": "#2c0702"
+  },
+  "text": { "title-font": "Palatino Linotype", "title-weight": 700 },
+  "shape": { "panels": 38, "covers": 22, "buttons": 16, "gap": 14, "rows": 60, "cards": 156 },
+  "layout": { "library": "right", "player": "top", "player-margin": 16, "player-width": 78, "gradients": false },
+  "backdrop": {
+    "fill": ["#052a1f", "#0b4736", "#031f16"],
+    "angle": 135,
+    "lights": [
+      { "color": "#0f7d5c 50%", "x": 50, "y": 50, "size": 40 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["#17714f", "#0b523b", "#094432", "#0f6048"], "angle": 148, "shine": 95, "shadow": 30, "shadow-fill": "#00140d 70%" },
+    "library": { "fill": ["#1a7455", "#11644a", "#0b4e3a"], "radius": 44 },
+    "page": { "fill": ["#14704f", "#0a4b37", "#083c2c"] },
+    "player": { "fill": ["#1b7a59", "#0d5841", "#0a4735"], "radius": 44 },
+    "menu": { "fill": ["#0f5a43", "#083c2c"], "radius": 22 }
+  },
+  "parts": {
+    "all": { "fill": "#d6ffe6 11%", "hover": "#d6ffe6 22%", "active": "accent", "shine": 45, "border-fill": "#d6ffe6 25%" },
+    "cards": { "fill": "#d6ffe6 0%", "hover": "#d6ffe6 14%", "shine": 0, "radius": 28 },
+    "play": { "fill": ["#ff9076", "#dc4527"], "shine": 50, "radius": 10, "shadow": 14 },
+    "rows": { "hover": "#d6ffe6 12%", "active": "#d6ffe6 20%", "radius": 18 }
+  }
+}

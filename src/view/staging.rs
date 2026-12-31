@@ -86,6 +86,10 @@ impl Stagehand {
         self.tiles = Vec::new();
     }
 
+    pub fn wears(&self, theme: &Theme) -> bool {
+        self.theme == *theme
+    }
+
     pub fn glow(&self, theme: &Theme, frame: Frame) -> Image {
         let decor = Decor {
             wallpaper: None,

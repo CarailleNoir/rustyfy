@@ -63,7 +63,7 @@ export component HomePage inherits Rectangle {
     private property <int> lines: ceil((bare ? 8 : tiles) / columns);
     private property <length> tile-width: (root.width - 80px - (columns - 1) * 8px) / columns;
     private property <length> shelves-top: 68px + lines * 56px + 24px;
-    private property <length> shelf-height: root.width < 640px ? 268px : Theme.card + 158px;
+    private property <length> shelf-height: Theme.card-in(root.width) + 158px;
     private property <int> lead: Home.mixes-awaited && !waiting && Home.filter != HomeFilter.podcasts ? 1 : 0;
     private property <int> shelf-count: lead + (Home.filter == HomeFilter.podcasts ? Home.podcasts.length : Home.music.length + (Home.filter == HomeFilter.all ? Home.podcasts.length : 0));
 
@@ -91,7 +91,7 @@ export component HomePage inherits Rectangle {
             x: 0;
             y: shelves-top + index * shelf-height;
             width: root.width;
-            cover-size: root.width < 640px ? 110px : Theme.card;
+            cover-size: Theme.card-in(root.width);
         }
         for entry[index] in Home.shortcuts: Shortcut {
             visible: Home.filter != HomeFilter.podcasts;
@@ -123,7 +123,8 @@ component Sticky inherits Rectangle {
 
     height: 64px;
     Backing { }
-    Rectangle { background: Theme.scenic ? shade.with-alpha(0.5) : shade; }
+    Rectangle { visible: !Theme.scenic; background: Theme.gradients ? shade : Theme.panel; }
+    if Theme.scenic: Rectangle { y: root.height - 1px; height: 1px; background: Theme.line; }
     TouchArea { }
     PlayButton { x: inset; playing: root.playing; clicked => { root.toggled(); } }
     Label { x: inset + 64px; width: root.width - 2 * inset - 64px; text: title; heading: true; font-size: 24px; }
@@ -161,7 +162,7 @@ export component CollectionPage inherits Rectangle {
     private property <int> song-limit: artist ? 5 : 100000;
     private property <length> songs-height: min(Page.songs.length, song-limit) * Theme.row;
     private property <length> after: songs-top + songs-height + 32px;
-    private property <length> shelf-height: root.width < 640px ? 268px : Theme.card + 158px;
+    private property <length> shelf-height: Theme.card-in(root.width) + 158px;
     private property <bool> loaded: Player.hosts(Page.header.uri, Page.header.title);
     private property <bool> current: loaded && Player.playing;
 
@@ -301,7 +302,7 @@ export component CollectionPage inherits Rectangle {
             Label { x: 8px; width: 33px; text: "#"; color: Theme.subdued; horizontal-alignment: center; }
             Column { x: 49px; label: "Titre"; key: SortKey.title; chosen => { root.arrange(SortKey.title); } }
             Column { x: 49px + 86px; label: "Artiste"; key: SortKey.artist; chosen => { root.arrange(SortKey.artist); } }
-            if parent.width >= 640px: Column { x: parent.width * 0.56; label: "Album"; key: SortKey.album; chosen => { root.arrange(SortKey.album); } }
+            if root.width - 2 * inset >= 640px: Column { x: parent.width * 0.56; label: "Album"; key: SortKey.album; chosen => { root.arrange(SortKey.album); } }
             Column { x: parent.width - 86px; width: 48px; glyph: Icons.clock; label: "Durée"; key: SortKey.duration; chosen => { root.arrange(SortKey.duration); } }
             Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
         }
@@ -316,6 +317,17 @@ export component CollectionPage inherits Rectangle {
             hint: "Chercher ici";
             text <=> Page.words;
             edited => { Actions.arrange-songs(); }
+        }
+
+        if !artist && Page.words != "" && root.width >= 700px: Label {
+            x: seeker.x - 172px;
+            y: seeker.y;
+            width: 160px;
+            height: seeker.height;
+            horizontal-alignment: right;
+            text: Page.songs.length + " sur " + Page.total;
+            color: Theme.subdued;
+            font-size: 13px;
         }
 
         SongTable {

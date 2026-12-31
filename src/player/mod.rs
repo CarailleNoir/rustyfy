@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::spotify::{Repeat, Song};
 
 pub use bans::{Ban, Bans};
-pub use worker::run;
+pub use worker::{milliseconds, run};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Moment {
@@ -36,7 +36,10 @@ pub enum Command {
     },
     Enqueue(Box<Song>),
     PlayNext(Box<Song>),
-    Unqueue(usize),
+    Unqueue {
+        rank: usize,
+        uri: String,
+    },
     Ban(Arc<Bans>),
     ShowQueue,
     Toggle,
@@ -79,6 +82,7 @@ pub enum Event {
     Playback(Box<Playback>),
     Queue(Vec<Song>),
     Upcoming(String),
+    Ended,
     Memory(usize),
     Failure(String),
     Unavailable(String),
@@ -95,7 +99,7 @@ pub enum Program {
 pub struct Playback {
     pub uri: String,
     pub title: String,
-    pub artists: String,
+    pub artists: Vec<String>,
     pub artist_uri: Option<String>,
     pub album: String,
     pub context: Context,
@@ -108,4 +112,10 @@ pub struct Playback {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub volume: Option<f32>,
+}
+
+impl Playback {
+    pub fn credits(&self) -> String {
+        self.artists.join(", ")
+    }
 }

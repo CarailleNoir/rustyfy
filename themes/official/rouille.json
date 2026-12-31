@@ -1,18 +1,57 @@
 {
   "name": "Rouille",
   "author": "Rustyfy",
-  "description": "Les couleurs du logo Rustyfy",
+  "description": "Tôle oxydée, les couleurs du logo Rustyfy",
+  "font": "Bahnschrift",
   "colors": {
-    "window": "#0d0705",
-    "panel": "#1a100c",
-    "surface": "#261812",
-    "raised": "#33211a",
-    "menu": "#2b1c16",
-    "selected": "#52372b",
-    "text": "#fff4ee",
-    "subdued": "#c9a999",
-    "track": "#5c4337",
-    "accent": "#e2703a",
+    "window": "#0f0806",
+    "panel": "#1b100b",
+    "surface": "#2a1a12",
+    "raised": "#3b251a",
+    "menu": "#23150e",
+    "selected": "#5a3826",
+    "text": "#fff2e8",
+    "subdued": "#d0ad99",
+    "track": "#634534",
+    "accent": "#ee7f45",
     "on-accent": "#1a0b04"
+  },
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 10, "covers": 6, "buttons": 8, "gap": 10, "rows": 56, "cards": 154 },
+  "layout": { "gradients": false },
+  "backdrop": {
+    "fill": ["#5c2a15", "#33180d", "#1d2422"],
+    "angle": 125,
+    "lights": [
+      { "color": "#d8632b 60%", "x": 6, "y": 4, "size": 30 },
+      { "color": "#a8431a 60%", "x": 62, "y": 0, "size": 24 },
+      { "color": "#3f7f78 45%", "x": 98, "y": 62, "size": 26 },
+      { "color": "#c2551f 50%", "x": 30, "y": 100, "size": 34 }
+    ],
+    "grain": 85
+  },
+  "zones": {
+    "all": {
+      "fill": ["#24140d 84%", "#150b07 92%"],
+      "angle": 160,
+      "blur": 14,
+      "border": 1,
+      "border-fill": "accent 26%",
+      "shadow": 14,
+      "shadow-fill": "#000000 45%"
+    },
+    "player": { "fill": ["#4a2412 78%", "#1a0d07 90%"], "border": 0, "radius": 0 },
+    "menu": { "fill": "menu 96%", "border-fill": "accent 50%", "shadow": 26 }
+  },
+  "parts": {
+    "all": { "fill": "accent 11%", "hover": "accent 24%" },
+    "chips": { "border": 1, "border-fill": "accent 35%", "active": ["#ffa066", "#e2703a"] },
+    "buttons": { "border": 1, "border-fill": "accent 45%", "active": ["#ffa066", "#e2703a"] },
+    "bubbles": { "fill": "#1b100b 70%", "hover": "raised" },
+    "play": { "fill": ["#ffab73", "#e2703a", "#b94c1c"], "angle": 145, "shadow": 16, "shadow-fill": "#000000 50%" },
+    "tiles": { "fill": ["accent 26%", "accent 8%"], "hover": ["accent 46%", "accent 18%"], "angle": 90 },
+    "cards": { "fill": "accent 0%", "hover": "accent 14%", "radius": 10 },
+    "rows": { "hover": "accent 11%", "active": ["accent 32%", "accent 8%"], "angle": 90, "radius": 6 },
+    "fields": { "border": 1, "border-fill": "accent 30%" }
   }
 }

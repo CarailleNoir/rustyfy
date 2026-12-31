@@ -19,17 +19,17 @@
   "shape": { "panels": 18, "covers": 6, "buttons": 20, "gap": 12, "rows": 58, "cards": 160 },
   "layout": { "library": "right", "gradients": false, "player-margin": 12 },
   "backdrop": {
-    "fill": ["#24164f", "#5a2070", "#a82a68", "#e8503f", "#ff9a4a"],
+    "fill": ["#24164f", "#5a2070", "#a82a68", "#e2484a", "#ff8a4c"],
     "angle": 180,
     "lights": [
-      { "color": "#ff7a4a 75%", "x": 40, "y": 88, "size": 38 },
-      { "color": "#ffc27a 95%", "x": 40, "y": 88, "size": 11 },
+      { "color": "#ff6a4a 70%", "x": 40, "y": 100, "size": 34 },
+      { "color": "#ff9a5c 85%", "x": 40, "y": 100, "size": 13 },
       { "color": "#3a1a6e 60%", "x": 100, "y": 0, "size": 40 }
     ],
     "grain": 12
   },
   "zones": {
-    "all": { "fill": ["panel 34%", "panel 22%"], "blur": 10, "saturation": 130, "shine": 45 },
+    "all": { "fill": ["panel 34%", "panel 42%"], "blur": 10, "saturation": 130, "shine": 45 },
     "player": { "fill": ["#0f2f55 82%", "#081a36 92%"], "radius": 18, "shine": 60, "blur": 12 },
     "menu": { "fill": "menu 82%", "blur": 30, "shadow": 30 }
   },

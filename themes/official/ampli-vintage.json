@@ -1,0 +1,52 @@
+{
+  "name": "Ampli vintage",
+  "author": "Rustyfy",
+  "description": "Façade alu brossé, flancs noyer, cadran ambré",
+  "font": "Tahoma",
+  "colors": {
+    "window": "#c9cacb",
+    "panel": "#d6d7d7",
+    "surface": "#c6c7c8",
+    "raised": "#b6b8b9",
+    "menu": "#e2e2e1",
+    "selected": "#a5a8aa",
+    "text": "#191a1b",
+    "subdued": "#47494b",
+    "track": "#9b9d9f",
+    "accent": "#a13a08",
+    "on-accent": "#fff4e2"
+  },
+  "text": { "title-font": "Trebuchet MS", "title-weight": 700 },
+  "shape": { "panels": 4, "covers": 3, "buttons": 12, "gap": 10, "rows": 54, "cards": 148 },
+  "layout": { "library": "left", "player": "bottom", "player-margin": 10, "player-width": 100, "gradients": false },
+  "backdrop": { "fill": ["#4a2612", "#7a4522", "#54290f", "#83502a", "#4a2612"], "angle": 4, "grain": 50 },
+  "zones": {
+    "all": {
+      "fill": ["#e6e7e7", "#cfd0d1", "#dfe0e0", "#c5c7c8"],
+      "angle": 90,
+      "shine": 60,
+      "border": 1,
+      "border-fill": "#ffffff 60%",
+      "shadow": 12,
+      "shadow-fill": "#1a0a02 70%"
+    },
+    "top": { "radius": 0, "border": 0, "shadow": 0, "fill": ["#dadbdb", "#c6c8c9"] },
+    "player": { "fill": ["#ffe3a0", "#f8bf58", "#eda23a"], "angle": 180, "border": 3, "border-fill": "#2a2623", "radius": 8, "shine": 40 },
+    "menu": { "fill": ["#ececeb", "#d9dada"], "border": 1, "border-fill": "#191a1b 35%", "shadow": 24, "shadow-fill": "#1a0a02 55%" }
+  },
+  "parts": {
+    "all": {
+      "fill": ["#f6f6f6", "#c9cbcc"],
+      "hover": ["#ffffff", "#dcdede"],
+      "active": ["#ffb84a", "#ee8f1f"],
+      "shine": 40,
+      "border": 1,
+      "border-fill": "#191a1b 35%"
+    },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 55%", "border": 0, "shine": 0 },
+    "tiles": { "fill": "#ffffff 45%", "hover": "#ffffff 85%" },
+    "fields": { "fill": "#f2f2f1" },
+    "play": { "fill": ["#f4f4f4", "#8f9395"], "hover": ["#ffffff", "#a4a8aa"], "angle": 145, "shadow": 12, "radius": 22 },
+    "rows": { "hover": "#ffffff 50%", "active": "#f8bf58 65%" }
+  }
+}

@@ -46,7 +46,7 @@ export component LibraryPanel inherits Rectangle {
     private property <length> line-height: Theme.row + 8px;
     private property <length> edge: Theme.library-border;
 
-    width: compact ? 72px : room < 1100px ? 280px : room < 1640px ? 340px : 420px;
+    width: compact ? 72px : room < 1100px ? 300px : room < 1640px ? 340px : 420px;
     border-radius: Theme.library-radius;
     background: Theme.base;
     clip: true;
@@ -60,11 +60,14 @@ export component LibraryPanel inherits Rectangle {
         finish: Theme.bubble;
         natural: Theme.round(34px);
         lit: create.has-hover;
+        accessible-role: button;
+        accessible-label: "Créer une playlist";
+        accessible-action-default => { Actions.create-playlist(""); }
         Icon { glyph: Icons.plus; tint: Theme.subdued; }
         create := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
     }
 
-    if !compact: IconButton { x: 8px; y: 18px; glyph: Icons.panel-close; size: 16px; name: "Réduire la bibliothèque"; clicked => { Library.expanded = false; } }
+    if !compact: IconButton { x: 8px; y: 18px; glyph: Icons.panel-close; size: 16px; name: "Réduire la bibliothèque"; clicked => { Library.expanded = false; if (Library.words != "") { Library.words = ""; Actions.filter-library(Library.shelf); } } }
     if !compact: Label { x: 44px; y: 20px; height: 28px; text: "Bibliothèque"; strong: true; font-size: 16px; }
     if !compact: Plaque {
         x: root.width - 108px;
@@ -74,6 +77,9 @@ export component LibraryPanel inherits Rectangle {
         finish: Theme.bubble;
         natural: Theme.round(36px);
         lit: add.has-hover;
+        accessible-role: button;
+        accessible-label: "Créer une playlist";
+        accessible-action-default => { Actions.create-playlist(""); }
         Icon { x: 16px; glyph: Icons.plus; }
         Label { x: 40px; text: "Créer"; strong: true; }
         add := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
@@ -87,8 +93,12 @@ export component LibraryPanel inherits Rectangle {
             width: 32px;
             finish: Theme.chip;
             natural: Theme.round(32px);
+            accessible-role: button;
+            accessible-label: "Tout afficher";
+            accessible-action-default => { self.clear(); }
+            function clear() { Library.shelf = Shelf.all; Actions.filter-library(Shelf.all); }
             Icon { glyph: Icons.close; }
-            TouchArea { mouse-cursor: pointer; clicked => { Library.shelf = Shelf.all; Actions.filter-library(Shelf.all); } }
+            TouchArea { mouse-cursor: pointer; clicked => { parent.clear(); } }
         }
         if Library.shelf == Shelf.all || Library.shelf == Shelf.playlists: Chip { label: "Playlists"; selected: Library.shelf == Shelf.playlists; clicked => { Library.shelf = Shelf.playlists; Actions.filter-library(Shelf.playlists); } }
         if Library.shelf == Shelf.all || Library.shelf == Shelf.albums: Chip { label: "Albums"; selected: Library.shelf == Shelf.albums; clicked => { Library.shelf = Shelf.albums; Actions.filter-library(Shelf.albums); } }
@@ -98,21 +108,21 @@ export component LibraryPanel inherits Rectangle {
     if !compact: sort := Rectangle {
         x: root.width - self.width - 12px;
         y: 112px;
-        width: 116px;
+        width: root.width < 330px ? 32px : 116px;
         height: 32px;
         accessible-role: button;
         accessible-label: "Trier la bibliothèque";
         accessible-action-default => { self.choose(); }
         function choose() { Actions.frost(); Menu.show(MenuKind.order, self.absolute-position.x - 100px, self.absolute-position.y + 36px); }
-        Label { x: 0; width: 84px; horizontal-alignment: right; text: Library.order == LibraryOrder.recent ? "Récents" : Library.order == LibraryOrder.name ? "Nom" : "Créateur"; color: order.has-hover ? Theme.text : Theme.subdued; }
-        Icon { x: 92px; glyph: Icons.list; tint: order.has-hover ? Theme.text : Theme.subdued; }
+        if root.width >= 330px: Label { x: 0; width: 84px; horizontal-alignment: right; text: Library.order == LibraryOrder.recent ? "Récents" : Library.order == LibraryOrder.name ? "Nom" : "Créateur"; color: order.has-hover ? Theme.text : Theme.subdued; }
+        Icon { x: parent.width - 24px; glyph: Icons.list; tint: order.has-hover ? Theme.text : Theme.subdued; }
         order := TouchArea { mouse-cursor: pointer; clicked => { sort.choose(); } }
     }
     seeker := Field {
         visible: !compact;
         x: 42px;
         y: 110px;
-        width: root.width - 180px;
+        width: root.width - (root.width < 330px ? 96px : 180px);
         labelled: false;
         name: "Rechercher dans la bibliothèque";
         hint: "Rechercher";

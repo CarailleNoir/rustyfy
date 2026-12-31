@@ -37,6 +37,8 @@ pub struct Settings {
     pub discord: Style,
     #[serde(deserialize_with = "tolerant")]
     pub theme: Theme,
+    #[serde(deserialize_with = "tolerant")]
+    pub night: Option<Theme>,
     pub pseudonym: String,
     pub wallpaper: bool,
     pub veil: u8,
@@ -65,6 +67,7 @@ impl Default for Settings {
             refresh_engine: true,
             discord: Style::default(),
             theme: Theme::default(),
+            night: None,
             pseudonym: String::new(),
             wallpaper: false,
             veil: DEFAULT_VEIL,

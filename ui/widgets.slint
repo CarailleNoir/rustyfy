@@ -101,6 +101,53 @@ export component Label inherits Text {
     vertical-alignment: center;
 }
 
+export global Tip {
+    out property <string> text;
+    out property <length> x;
+    out property <length> y;
+    out property <length> height;
+
+    public function show(words: string, left: length, top: length, tall: length) {
+        text = words;
+        x = left;
+        y = top;
+        height = tall;
+    }
+
+    public function hide() { text = ""; }
+
+    public function leave(words: string) {
+        if (text == words) {
+            text = "";
+        }
+    }
+}
+
+export component TipOverlay inherits Rectangle {
+    private property <bool> ripe;
+    private property <string> wanted: Tip.text;
+    private property <string> shown;
+
+    changed wanted => {
+        ripe = false;
+        shown = wanted;
+        patience.running = false;
+        patience.running = wanted != "";
+    }
+    patience := Timer { interval: 600ms; running: false; triggered => { self.running = false; root.ripe = true; } }
+    if ripe && shown != "": Rectangle {
+        x: clamp(Tip.x - self.width / 2, 8px, root.width - self.width - 8px);
+        y: Tip.y > root.height / 2 ? Tip.y - 34px : Tip.y + Tip.height + 6px;
+        width: words.preferred-width + 20px;
+        height: 28px;
+        border-radius: Theme.corner(6px);
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.menu;
+        words := Label { text: root.shown; font-size: 12px; color: Theme.text; horizontal-alignment: center; }
+    }
+}
+
 export component IconButton inherits Rectangle {
     in property <string> glyph;
     in property <length> size: 16px;
@@ -109,6 +156,7 @@ export component IconButton inherits Rectangle {
     in property <bool> enabled: true;
     in property <bool> dotted;
     in property <color> rest: Theme.subdued;
+    in property <color> marked: Theme.accent;
     out property <bool> hovered: enabled && area.has-hover;
     callback clicked;
 
@@ -117,12 +165,16 @@ export component IconButton inherits Rectangle {
     accessible-role: button;
     accessible-label: name;
     accessible-enabled: enabled;
-    accessible-action-default => { root.clicked(); }
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
 
     Icon {
         glyph: glyph;
         size: root.size;
-        tint: !enabled ? Theme.track : active ? (hovered ? Theme.accent-hover : Theme.accent) : hovered ? Theme.text : rest;
+        tint: !enabled ? Theme.subdued.with-alpha(0.4) : active ? marked : hovered ? Theme.text : rest;
     }
 
     if dotted && active && enabled: Rectangle {
@@ -130,14 +182,22 @@ export component IconButton inherits Rectangle {
         width: 4px;
         height: 4px;
         border-radius: 2px;
-        background: Theme.accent;
+        background: marked;
     }
 
     area := TouchArea {
         mouse-cursor: root.enabled ? pointer : default;
         clicked => {
+            Tip.hide();
             if (root.enabled) {
                 root.clicked();
+            }
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                Tip.show(root.name, root.absolute-position.x + root.width / 2, root.absolute-position.y, root.height);
+            } else {
+                Tip.leave(root.name);
             }
         }
     }
@@ -154,7 +214,12 @@ export component PlayButton inherits Rectangle {
     height: size;
     accessible-role: button;
     accessible-label: playing ? "Pause" : "Lecture";
-    accessible-action-default => { root.clicked(); }
+    accessible-enabled: enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
 
     if light: Rectangle {
         width: area.has-hover && enabled ? root.size * 1.04 : root.size;
@@ -335,6 +400,25 @@ export component Slider inherits Rectangle {
                 root.released(root.dragged);
             }
         }
+    }
+}
+
+export component Progress inherits Slider {
+    private property <string> grabbed;
+
+    name: "Progression";
+    enabled: Player.controllable && Player.duration > 0;
+    value: Player.present && Player.duration > 0 && Player.position >= 0 ? Player.position / Player.duration : 0;
+    changed dragging => {
+        if (self.dragging) {
+            self.grabbed = Player.uri;
+        }
+    }
+    released(fraction) => {
+        if (self.grabbed == Player.uri || self.grabbed == "") {
+            Actions.seek(round(fraction * Player.duration));
+        }
+        self.grabbed = "";
     }
 }
 
@@ -535,7 +619,7 @@ export component Field inherits Plaque {
 
     height: labelled ? 48px : 36px;
     finish: Theme.field;
-    natural: min(Theme.button-radius, 4px);
+    natural: Theme.corner(clamp(Theme.cover-radius, 4px, 14px));
     lit: area.has-hover || input.has-focus;
     border-width: 1px;
     border-color: input.has-focus ? Theme.outline : Theme.field.border > 0px ? Theme.field.border-fill : transparent;
@@ -561,12 +645,5 @@ export component Field inherits Plaque {
         selection-foreground-color: Theme.on-accent;
         edited => { root.edited(self.text); }
         accepted => { root.accepted(self.text); }
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                self.clear-focus();
-                return accept;
-            }
-            reject
-        }
     }
 }

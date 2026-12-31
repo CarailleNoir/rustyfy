@@ -12,7 +12,24 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      number: ${{ steps.read.outputs.number }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: read
+        run: |
+          number=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "rustyfy") | .version')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$number" ]; then
+            echo "Le tag $GITHUB_REF_NAME ne correspond pas à la version $number de Cargo.toml"
+            exit 1
+          fi
+
   desktop:
+    needs: version
+    continue-on-error: ${{ matrix.os != 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +66,7 @@ jobs:
           done
           iconutil -c icns icon.iconset -o "$app/Resources/icon.icns"
           cp packaging/macos.plist "$app/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "${{ needs.version.outputs.number }}" "$app/Info.plist"
           cp target/${{ matrix.target }}/release/rustyfy "$app/MacOS/rustyfy"
           codesign --force --sign - Rustyfy.app
           ditto -c -k --keepParent Rustyfy.app dist/${{ matrix.name }}.zip

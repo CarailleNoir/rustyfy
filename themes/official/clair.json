@@ -14,5 +14,8 @@
     "track": "#c4c4cc",
     "accent": "#12833f",
     "on-accent": "#ffffff"
+  },
+  "parts": {
+    "tiles": { "fill": "text 6%", "hover": "text 12%" }
   }
 }

@@ -121,6 +121,9 @@ component SongLine inherits Plaque {
         height: 32px;
         visible: root.width >= 340px ? song.saved || root.lit : false;
         Icon { glyph: song.saved ? Icons.added : Icons.add; tint: song.saved ? Theme.accent : toggle.has-hover ? Theme.text : Theme.subdued; }
+        accessible-role: button;
+        accessible-label: song.saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
+        accessible-action-default => { Actions.set-saved(song.uri, !song.saved); }
         toggle := TouchArea { mouse-cursor: pointer; clicked => { Actions.set-saved(song.uri, !song.saved); } }
     }
     Label { x: root.width - 90px; width: 44px; horizontal-alignment: right; text: song.duration; color: Theme.subdued; }
@@ -131,6 +134,9 @@ component SongLine inherits Plaque {
         height: 32px;
         visible: root.lit;
         Icon { glyph: Icons.more; tint: Theme.text; }
+        accessible-role: button;
+        accessible-label: "Plus d'options";
+        accessible-action-default => { root.open-menu(root.absolute-position.x + root.width - 200px, root.absolute-position.y + 40px); }
         dots := TouchArea { mouse-cursor: pointer; clicked => { root.open-menu(root.absolute-position.x + root.width - 200px, root.absolute-position.y + 40px); } }
     }
 }

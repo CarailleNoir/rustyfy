@@ -71,11 +71,10 @@ impl Singing {
         }
         self.duration_ms = playback.duration_ms;
         self.uri.clone_from(&playback.uri);
-        let artist = playback.artists.split(", ").next().unwrap_or_default();
         let _ = self.requests.send(Request {
             uri: playback.uri.clone(),
             title: playback.title.clone(),
-            artist: artist.to_owned(),
+            artist: playback.artists.first().cloned().unwrap_or_default(),
             duration_ms: playback.duration_ms,
         });
     }
@@ -145,7 +144,12 @@ impl View {
         let shown = Session::get(&self.window).get_immersive();
         if shown || self.history.current() == &Place::Lyrics {
             self.singing.listen(&self.window, &self.playback);
-            self.singing.timer.restart();
+            self.sing();
+            if self.playback.playing && !self.singing.starts.is_empty() {
+                self.singing.timer.restart();
+            } else {
+                self.singing.timer.stop();
+            }
         } else {
             self.singing.timer.stop();
         }
@@ -153,5 +157,6 @@ impl View {
 
     pub fn show_lyrics(&mut self, lyrics: Lyrics) {
         self.singing.show(&self.window, lyrics);
+        self.sing_along();
     }
 }

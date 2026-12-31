@@ -6,6 +6,7 @@ mod history;
 mod listening;
 mod menus;
 mod navigation;
+mod nights;
 mod palette;
 mod poses;
 mod preferences;
@@ -277,6 +278,7 @@ impl View {
                     self.ask(Query::Describe(unknown));
                 }
             }
+            Event::Ended => self.sleep_between_songs(),
             Event::Upcoming(cover) => {
                 self.gallery.piece(Some(&cover), CoverSize::Large);
             }
@@ -305,20 +307,13 @@ impl View {
             }
             News::Created(playlist) => self.open(&playlist),
             News::Removed { playlist, songs } => {
-                let count = songs.len();
-                let [(position, song)] = songs.as_slice() else {
-                    self.notify(&format!("{count} titres supprimés de la playlist"));
-                    return;
+                let message = match songs.len() {
+                    1 => "Supprimé de la playlist".to_owned(),
+                    count => format!("{count} titres supprimés de la playlist"),
                 };
-                self.offer_undo(
-                    "Supprimé de la playlist",
-                    Query::PutBack {
-                        playlist,
-                        position: *position,
-                        song: song.clone(),
-                    },
-                );
+                self.offer_undo(&message, Query::PutBack { playlist, songs });
             }
+            News::Whereabouts { song, playlists } => self.show_places(&song, &playlists),
             News::Edited { playlist, change } => self.retouch(playlist, change),
             News::Library(items) => {
                 self.library = items;
@@ -343,8 +338,8 @@ impl View {
                 context: name,
                 uri,
             } => self.order(Command::PlaySong {
+                index: self.page_songs.first_allowed(&songs, self.playback.shuffle),
                 songs,
-                index: 0,
                 context: Context { uri, name },
             }),
             News::Inspected { uri, sheet } => self.show_editing(&uri, sheet),
@@ -357,6 +352,7 @@ impl View {
             News::Results(results) => self.show_results(*results),
             News::QueueDetails(details) => {
                 self.queue.describe(&details, &mut self.gallery);
+                self.listened.describe(&details, &mut self.gallery);
             }
             News::About(artist) => self.show_artist(*artist),
             News::Saved { uri, saved } => self.mark_saved(&uri, saved),
@@ -543,6 +539,13 @@ impl View {
         }
     }
 
+    fn unqueue(&mut self, rank: usize) {
+        if let Some(song) = self.queue.list.get(rank) {
+            let uri = song.uri.clone();
+            self.order(Command::Unqueue { rank, uri });
+        }
+    }
+
     fn play_next(&mut self, uri: &str) {
         if let Some(song) = self.song(uri) {
             self.order(Command::PlayNext(Box::new(song)));
@@ -557,11 +560,11 @@ impl View {
             .filter(|open| open.page.entity.uri == uri)
             .and_then(|_| self.page_songs.list.first());
         if loaded.is_some() && self.page_songs.is_arranged() {
-            self.play_song(SongSource::Page, 0);
+            self.play_shown();
             return;
         }
         match (is_liked_songs(uri), loaded) {
-            (true, Some(_)) => self.play_song(SongSource::Page, 0),
+            (true, Some(_)) => self.play_shown(),
             (true, None) => self.ask(Query::Play(uri.to_owned())),
             (false, loaded) => {
                 let name = self.glimpse(uri).map(|entity| entity.name);
@@ -580,6 +583,13 @@ impl View {
                     first: first.map(Box::new),
                 });
             }
+        }
+    }
+
+    fn play_shown(&mut self) {
+        match self.page_songs.start(self.playback.shuffle) {
+            Some(row) => self.play_song(SongSource::Page, row),
+            None => self.notify("Rien à lire ici"),
         }
     }
 
@@ -952,7 +962,7 @@ impl View {
         let player = Player::get(&window);
         player.set_uri(playback.uri.as_str().into());
         player.set_title(playback.title.as_str().into());
-        player.set_artists(playback.artists.as_str().into());
+        player.set_artists(playback.credits().into());
         player.set_context(playback.context.name.as_str().into());
         player.set_context_uri(playback.context.uri.as_str().into());
         player.set_duration(i32::try_from(playback.duration_ms).unwrap_or_default());
@@ -979,11 +989,10 @@ impl View {
             }
         }
         let changed = playback.uri != self.playback.uri;
-        let started = !self.playback.uri.is_empty() || self.playback.program != Program::Music;
         self.playback = playback;
         self.follow_listening();
-        if changed && started {
-            self.sleep_between_songs();
+        if changed {
+            self.check_sleep();
         }
         self.show_outside();
         self.update_discord();
@@ -998,7 +1007,7 @@ impl View {
         let playback = &self.playback;
         let poster = Poster {
             title: playback.title.clone(),
-            artists: playback.artists.clone(),
+            artists: playback.credits(),
             cover: playback.cover.clone(),
             playing: playback.playing,
             controllable: playback.program == Program::Music,

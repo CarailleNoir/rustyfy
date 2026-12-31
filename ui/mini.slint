@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Player, Actions } from "models.slint";
-import { IconButton, Label, PlayButton, Cover, Slider, Backing } from "widgets.slint";
+import { IconButton, Label, PlayButton, Cover, Progress } from "widgets.slint";
 
 export component MiniPlayer inherits Rectangle {
     private property <length> picture: root.height - 24px;
@@ -32,13 +32,9 @@ export component MiniPlayer inherits Rectangle {
         IconButton { glyph: Icons.skip-forward; name: "Suivant"; enabled: Player.controllable; clicked => { Actions.next(); } }
         if Player.controllable: IconButton { glyph: Player.saved ? Icons.added : Icons.add; name: "Titres likés"; active: Player.saved; clicked => { Actions.set-saved(Player.uri, !Player.saved); } }
     }
-    Slider {
+    Progress {
         x: text-x;
         y: root.height - 24px;
         width: root.width - text-x - 16px;
-        name: "Progression";
-        enabled: Player.controllable && Player.duration > 0;
-        value: Player.duration > 0 && Player.position >= 0 ? Player.position / Player.duration : 0;
-        released(fraction) => { Actions.seek(round(fraction * Player.duration)); }
     }
 }

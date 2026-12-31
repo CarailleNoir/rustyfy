@@ -37,7 +37,7 @@ component EditPlaylist inherits Rectangle {
 component DeletePlaylist inherits Rectangle {
     height: 176px;
     Label { x: 24px; y: 20px; height: 32px; text: "Supprimer cette playlist ?"; heading: true; font-size: 24px; }
-    Label { x: 24px; y: 64px; width: root.width - 48px; height: 24px; text: "« " + Dialog.name + " » disparaîtra de ta bibliothèque."; color: Theme.subdued; }
+    Text { x: 24px; y: 62px; width: root.width - 48px; height: 44px; text: "« " + Dialog.name + " » disparaîtra de ta bibliothèque."; font-family: Theme.body; font-size: 14px; color: Theme.subdued; wrap: word-wrap; overflow: elide; }
     HorizontalLayout {
         x: root.width - self.width - 24px;
         y: 120px;

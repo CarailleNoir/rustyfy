@@ -1,0 +1,46 @@
+{
+  "name": "Jardin zen",
+  "author": "Rustyfy",
+  "description": "Sable ratissé, mousse et galet, presque rien",
+  "font": "Corbel",
+  "colors": {
+    "window": "#dcd6c8",
+    "panel": "#e3ded1",
+    "surface": "#d2ccbd",
+    "raised": "#c7c0af",
+    "menu": "#ece8dd",
+    "selected": "#bcb5a2",
+    "text": "#1f221b",
+    "subdued": "#45483c",
+    "track": "#b5ae9c",
+    "accent": "#4c6a37",
+    "on-accent": "#f7f6ee"
+  },
+  "text": { "title-font": "Candara", "title-weight": 700, "weight": 500 },
+  "shape": { "panels": 20, "covers": 8, "buttons": 16, "gap": 22, "rows": 64, "cards": 184 },
+  "layout": { "library": "right", "player": "bottom", "player-margin": 24, "player-width": 56, "gradients": false },
+  "backdrop": {
+    "fill": ["#ebe6da", "#cfc7b4", "#eae5d8", "#cbc3af", "#e5dfd1"],
+    "angle": 158,
+    "lights": [
+      { "color": "#5f7f3f 95%", "x": 100, "y": 100, "size": 28 },
+      { "color": "#7d9558 85%", "x": 80, "y": 100, "size": 14 },
+      { "color": "#6f8a4f 60%", "x": 0, "y": 100, "size": 16 },
+      { "color": "#ffffff 35%", "x": 40, "y": 0, "size": 40 }
+    ],
+    "grain": 48
+  },
+  "zones": {
+    "all": { "fill": "#ffffff 0%" },
+    "player": { "fill": ["#e0dfd8", "#c6c5bd"], "radius": 44, "shine": 30, "shadow": 30, "shadow-fill": "#3a3728 45%" },
+    "menu": { "fill": "#ece8dd", "radius": 18, "shadow": 28, "shadow-fill": "#3a3728 35%" }
+  },
+  "parts": {
+    "all": { "fill": "#2b2e27 7%", "hover": "#2b2e27 14%", "active": "accent" },
+    "chips": { "fill": "#f4f1e8 45%", "active": "#b9c79f" },
+    "cards": { "fill": "#2b2e27 0%", "hover": "#2b2e27 8%" },
+    "tiles": { "fill": "#f4f1e8 45%", "hover": "#f4f1e8 85%", "radius": 22 },
+    "play": { "fill": ["#65854b", "#43602f"], "shadow": 10 },
+    "rows": { "hover": "#2b2e27 8%", "active": "#4c6a37 20%", "radius": 22 }
+  }
+}

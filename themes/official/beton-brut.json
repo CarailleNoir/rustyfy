@@ -1,0 +1,43 @@
+{
+  "name": "Béton brut",
+  "author": "Rustyfy",
+  "description": "Coffrage gris, masses lourdes et orange chantier",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#b4b2ad",
+    "panel": "#cfcdc8",
+    "surface": "#bfbdb8",
+    "raised": "#a19f9a",
+    "menu": "#c9c7c2",
+    "selected": "#8f8d88",
+    "text": "#121212",
+    "subdued": "#3a3a39",
+    "track": "#86847f",
+    "accent": "#b43400",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-font": "Segoe UI Black", "title-weight": 900 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 20, "rows": 68, "cards": 196 },
+  "layout": { "library": "right", "player": "top", "player-margin": 0, "player-width": 100, "gradients": false },
+  "backdrop": {
+    "fill": ["#c4c2bc", "#94928d", "#83817c"],
+    "angle": 180,
+    "grain": 80,
+    "lights": [
+      { "color": "#ffffff 35%", "x": 20, "y": 0, "size": 45 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["#d8d6d1 94%", "#c6c4be 94%"], "angle": 160, "shadow": 30, "shadow-fill": "#1a1916 70%" },
+    "player": { "fill": ["#cfcdc8 95%", "#bfbdb7 95%"], "shadow": 30, "shadow-fill": "#1a1916 60%" },
+    "library": { "fill": "#c2c0ba 94%" },
+    "menu": { "fill": "#d9d7d2", "shadow": 40, "shadow-fill": "#1a1916 60%" }
+  },
+  "parts": {
+    "all": { "fill": "#121212 9%", "hover": "#121212 18%", "active": "accent" },
+    "cards": { "fill": "#121212 0%", "hover": "#121212 12%" },
+    "tiles": { "fill": "#e4e2dd", "hover": "#efede8", "shadow": 8 },
+    "play": { "fill": "#ff6a13", "hover": "#ff8a42" },
+    "rows": { "hover": "#121212 10%", "active": "#ff5a00 38%" }
+  }
+}

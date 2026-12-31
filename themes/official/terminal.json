@@ -1,32 +1,39 @@
 {
   "name": "Terminal",
   "author": "Rustyfy",
-  "description": "Noir et vert, sans arrondis",
+  "description": "Fenêtres en mosaïque, noir et vert, zéro arrondi",
+  "font": "Consolas",
   "colors": {
     "window": "#000000",
-    "panel": "#050805",
-    "surface": "#0c120c",
-    "raised": "#131c13",
-    "menu": "#0c120c",
-    "selected": "#1f3320",
-    "text": "#c9ffd2",
-    "subdued": "#6fb07c",
-    "track": "#234427",
+    "panel": "#040804",
+    "surface": "#0a120b",
+    "raised": "#12201a",
+    "menu": "#060c07",
+    "selected": "#1b3a20",
+    "text": "#d2ffd9",
+    "subdued": "#7cc48a",
+    "track": "#234a29",
     "accent": "#39ff6a",
     "on-accent": "#001a07"
   },
-  "shape": {
-    "panels": 0,
-    "covers": 0,
-    "buttons": 0,
-    "gap": 2,
-    "rows": 48,
-    "cards": 140
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 6, "rows": 48, "cards": 140 },
+  "layout": { "player-margin": 6, "player-width": 100, "gradients": false },
+  "backdrop": { "fill": "#000000" },
+  "zones": {
+    "all": { "fill": "panel", "border": 1, "border-fill": "accent 38%" },
+    "page": { "border-fill": "accent" },
+    "player": { "fill": "accent 5%", "border-fill": "accent 60%" },
+    "menu": { "fill": "menu", "border": 1, "border-fill": "accent" }
   },
-  "layout": {
-    "library": "left",
-    "player": "bottom",
-    "gradients": false
-  },
-  "font": "Consolas"
+  "parts": {
+    "all": { "fill": "accent 0%", "hover": "accent 18%", "border": 1, "border-fill": "accent 34%" },
+    "bubbles": { "border-fill": "accent 40%" },
+    "chips": { "active": "accent" },
+    "buttons": { "active": "accent", "border-fill": "accent 70%" },
+    "play": { "fill": "accent" },
+    "tiles": { "hover": "accent 20%" },
+    "cards": { "border": 0, "hover": "accent 14%" },
+    "rows": { "hover": "accent 14%", "active": "accent 26%", "radius": 0 }
+  }
 }

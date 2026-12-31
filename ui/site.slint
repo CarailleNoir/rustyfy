@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Site, Actions, Menu, Dialog } from "models.slint";
+import { Site, Session, Actions, Menu, Dialog, Palette } from "models.slint";
 import { IconButton, Label } from "widgets.slint";
 import { Bone } from "skeleton.slint";
 
@@ -9,7 +9,7 @@ export component SitePage inherits Rectangle {
     private property <length> top: frame.absolute-position.y;
     private property <length> frame-width: frame.width;
     private property <length> frame-height: frame.height;
-    private property <bool> covered: Menu.open || Dialog.open;
+    private property <bool> covered: Menu.open || Dialog.open || Palette.open || Session.immersive || Session.mini;
 
     function place() {
         Actions.place-site(left, top, covered ? 0px : frame-width, covered ? 0px : frame-height);

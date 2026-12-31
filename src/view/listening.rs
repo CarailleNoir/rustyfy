@@ -4,6 +4,7 @@ use slint::{ComponentHandle, Global, ModelRc, VecModel};
 
 use super::View;
 use super::rows::{long_duration, thousands};
+use crate::catalog::Query;
 use crate::covers::CoverSize;
 use crate::host;
 use crate::journal::{Rank, Summary};
@@ -39,14 +40,13 @@ impl View {
             (
                 rank.listen.uri.clone(),
                 rank.listen.title.clone(),
-                format!("{} • {}", rank.listen.artists, times(rank.count)),
+                format!("{} • {}", rank.listen.artists.join(", "), times(rank.count)),
             )
         }));
         view.set_artists(self.favourites(&summary.best_artists, |rank| {
-            let lead = rank.listen.artists.split(", ").next();
             (
                 rank.listen.artist_uri.clone().unwrap_or_default(),
-                lead.unwrap_or_default().to_owned(),
+                rank.listen.lead().to_owned(),
                 format!(
                     "{} • {}",
                     times(rank.count),
@@ -63,6 +63,9 @@ impl View {
         view.set_hours(ModelRc::new(hours));
         view.set_peak(peak(&summary).into());
         let recent = self.journal.recent(RECENT);
+        self.ask(Query::Describe(
+            recent.iter().map(|song| song.uri.clone()).collect(),
+        ));
         self.listened.update(recent, &mut self.gallery);
         view.set_recent(self.listened.model());
     }
@@ -91,9 +94,12 @@ impl View {
     }
 
     pub(super) fn erase_listening(&mut self) {
-        self.journal.erase();
+        let outcome = self.journal.erase();
         self.show_listening();
-        self.notify("Historique effacé");
+        match outcome {
+            Ok(()) => self.notify("Historique effacé"),
+            Err(error) => self.notify(&format!("Impossible d’effacer l’historique : {error}")),
+        }
     }
 
     pub(super) fn open_listened(&mut self, uri: &str) {

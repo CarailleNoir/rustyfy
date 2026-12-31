@@ -6,8 +6,6 @@ use super::Playback;
 use crate::spotify::{ItemKind, Song};
 use crate::words::fold;
 
-const SEPARATOR: &str = ", ";
-
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ban {
     pub uri: String,
@@ -33,16 +31,19 @@ impl Bans {
     }
 
     pub fn covers(&self, song: &Song) -> bool {
-        self.concerns(&song.uri, song.artists.iter().map(String::as_str))
+        self.concerns(&song.uri, &song.artists)
     }
 
     pub fn covers_playing(&self, playback: &Playback) -> bool {
-        self.concerns(&playback.uri, playback.artists.split(SEPARATOR))
+        self.concerns(&playback.uri, &playback.artists)
     }
 
-    fn concerns<'a>(&self, uri: &str, mut artists: impl Iterator<Item = &'a str>) -> bool {
+    fn concerns(&self, uri: &str, artists: &[String]) -> bool {
         self.uris.contains(uri)
-            || (!self.artists.is_empty() && artists.any(|name| self.artists.contains(&fold(name))))
+            || (!self.artists.is_empty()
+                && artists
+                    .iter()
+                    .any(|name| self.artists.contains(&fold(name))))
     }
 }
 
@@ -71,5 +72,11 @@ mod tests {
         assert!(bans.covers(&song("spotify:track:x", &["Autre", "ZOE"])));
         assert!(bans.covers(&song("spotify:track:t", &["Autre"])));
         assert!(!bans.covers(&song("spotify:track:x", &["Refrain"])));
+        let playing = Playback {
+            artists: vec!["Tyler, The Creator".to_owned()],
+            ..Playback::default()
+        };
+        let bans = Bans::new(&[ban("spotify:artist:b", "Tyler, The Creator")]);
+        assert!(bans.covers_playing(&playing));
     }
 }
