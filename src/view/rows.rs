@@ -1,6 +1,8 @@
 use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::hash::{BuildHasher, RandomState};
+use std::mem::replace;
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -88,6 +90,7 @@ pub struct Songs {
     arrangement: Arrangement,
     bans: Arc<Bans>,
     first: usize,
+    hung: Range<usize>,
     rows: Rc<VecModel<SongRow>>,
 }
 
@@ -213,25 +216,28 @@ impl Songs {
         }
     }
 
-    fn unveil(&self, gallery: &mut Gallery) {
+    fn unveil(&mut self, gallery: &mut Gallery) {
         let kept = self.first.saturating_sub(KEPT_AROUND)..self.first + WINDOW + KEPT_AROUND;
-        let shown = self.first..self.first + WINDOW;
-        for (index, song) in self.visible().enumerate() {
+        let former = replace(&mut self.hung, kept.clone());
+        for index in former.filter(|index| !kept.contains(index)) {
+            if let Some(mut row) = self.rows.row_data(index)
+                && row.cover.size().width > 0
+            {
+                row.cover = Image::default();
+                self.rows.set_row_data(index, row);
+            }
+        }
+        for index in self.first..(self.first + WINDOW).min(self.shown.len()) {
             let Some(mut row) = self.rows.row_data(index) else {
                 continue;
             };
-            let hung = row.cover.size().width > 0;
-            if hung && !kept.contains(&index) {
-                row.cover = Image::default();
-            } else if !hung && shown.contains(&index) {
+            if row.cover.size().width == 0 {
+                let song = &self.list[self.shown[index]];
                 row.cover = gallery.image(song.cover.as_deref(), CoverSize::Row);
-                if row.cover.size().width == 0 {
-                    continue;
+                if row.cover.size().width > 0 {
+                    self.rows.set_row_data(index, row);
                 }
-            } else {
-                continue;
             }
-            self.rows.set_row_data(index, row);
         }
     }
 

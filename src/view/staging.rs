@@ -118,15 +118,22 @@ impl View {
             .replace(now)
             .is_some_and(|before| now.duration_since(before) < BURST);
         if burst {
-            self.stage.rest.start(TimerMode::SingleShot, REST, || {
-                with_view(View::redraw_scene);
-            });
+            self.redraw_soon();
         } else {
             self.redraw_scene();
         }
     }
 
+    pub(super) fn redraw_soon(&mut self) {
+        self.stage.rest.start(TimerMode::SingleShot, REST, || {
+            with_view(View::redraw_scene);
+        });
+    }
+
     pub(super) fn redraw_scene(&mut self) {
+        if Session::get(&self.window).get_mini() {
+            return;
+        }
         let view = Dress::get(&self.window);
         let theme = &self.stage.theme;
         view.set_scenic(theme.is_scenic());

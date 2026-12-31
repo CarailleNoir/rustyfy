@@ -101,6 +101,7 @@ impl View {
             });
         } else {
             session.set_mini(false);
+            self.redraw_soon();
             self.pose.corner = Some(window.window().position());
             if let Some(former) = self.pose.former.take() {
                 let spread = std::mem::take(&mut self.pose.spread);
