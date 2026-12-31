@@ -12,7 +12,7 @@
     "text": "#f1fbef",
     "subdued": "#c0e2cf",
     "track": "#2f7a60",
-    "accent": "#ff9478",
+    "accent": "#ffab94",
     "on-accent": "#2c0702"
   },
   "text": { "title-font": "Palatino Linotype", "title-weight": 700 },
@@ -26,15 +26,15 @@
     ]
   },
   "zones": {
-    "all": { "fill": ["#17714f", "#0b523b", "#094432", "#0f6048"], "angle": 148, "shine": 95, "shadow": 30, "shadow-fill": "#00140d 70%" },
-    "library": { "fill": ["#1a7455", "#11644a", "#0b4e3a"], "radius": 44 },
-    "page": { "fill": ["#14704f", "#0a4b37", "#083c2c"] },
-    "player": { "fill": ["#1b7a59", "#0d5841", "#0a4735"], "radius": 44 },
+    "all": { "fill": ["#125c42", "#0b4d38", "#094030", "#0e5640"], "angle": 148, "shine": 95, "shadow": 30, "shadow-fill": "#00140d 70%" },
+    "library": { "fill": ["#14634a", "#0f5741", "#0b4a37"], "radius": 44 },
+    "page": { "fill": ["#115c42", "#0a4735", "#083a2b"] },
+    "player": { "fill": ["#14654b", "#0d533d", "#0a4433"], "radius": 44 },
     "menu": { "fill": ["#0f5a43", "#083c2c"], "radius": 22 }
   },
   "parts": {
     "all": { "fill": "#d6ffe6 11%", "hover": "#d6ffe6 22%", "active": "accent", "shine": 45, "border-fill": "#d6ffe6 25%" },
-    "cards": { "fill": "#d6ffe6 0%", "hover": "#d6ffe6 14%", "shine": 0, "radius": 28 },
+    "cards": { "fill": "#d6ffe6 0%", "hover": "#d6ffe6 14%", "shine": 0, "border": 0, "radius": 28 },
     "play": { "fill": ["#ff9076", "#dc4527"], "shine": 50, "radius": 10, "shadow": 14 },
     "rows": { "hover": "#d6ffe6 12%", "active": "#d6ffe6 20%", "radius": 18 }
   }

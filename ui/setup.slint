@@ -4,26 +4,34 @@ import { PillButton } from "widgets.slint";
 import { Section, Choice, Sheet, Note } from "sheet.slint";
 import { UpdateChoice, LyricsChoice, CatalogueChoice, StartupChoice } from "settings.slint";
 
-export component SetupPage inherits Sheet {
-    widest: 640px;
-    title: "Bienvenue dans Rustyfy";
-    TouchArea { width: 0px; height: 0px; }
-    Section {
-        title: "Tu choisis ce que l'application a le droit de faire";
-        UpdateChoice { }
-        LyricsChoice { }
-        CatalogueChoice { }
-        Choice {
-            label: "Afficher ma musique sur Discord";
-            detail: "Tout se règle ensuite dans le menu Discord.";
-            on: Discord.enabled;
-            toggled => { Discord.enabled = !Discord.enabled; Actions.save-discord(); }
+export component SetupPage inherits Rectangle {
+    private property <length> foot: 80px;
+
+    TouchArea { }
+    page := Sheet {
+        y: 0;
+        height: root.height - foot;
+        widest: 640px;
+        title: "Bienvenue dans Rustyfy";
+        Section {
+            title: "Tu choisis ce que l'application a le droit de faire";
+            UpdateChoice { }
+            LyricsChoice { }
+            CatalogueChoice { }
+            Choice {
+                label: "Afficher ma musique sur Discord";
+                detail: "Tout se règle ensuite dans le menu Discord.";
+                on: Discord.enabled;
+                toggled => { Discord.enabled = !Discord.enabled; Actions.save-discord(); }
+            }
+            if Preferences.startup-available: StartupChoice { }
         }
-        if Preferences.startup-available: StartupChoice { }
+        Note { text: "Rustyfy ne garde aucun journal et n'envoie aucune statistique. Tout se change plus tard dans les paramètres."; }
     }
     Rectangle {
-        height: 88px;
-        PillButton { x: 0; y: 28px; filled: true; label: "Commencer"; clicked => { Actions.finish-setup(); } }
+        y: root.height - foot;
+        height: foot;
+        Rectangle { y: 0; height: 1px; background: Theme.line; }
+        PillButton { x: (parent.width - page.column) / 2; y: 24px; filled: true; label: "Commencer"; clicked => { Actions.finish-setup(); } }
     }
-    Note { text: "Rustyfy ne garde aucun journal et n'envoie aucune statistique. Tout se change plus tard dans les paramètres."; }
 }

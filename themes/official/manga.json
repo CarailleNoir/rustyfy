@@ -12,7 +12,7 @@
     "text": "#000000",
     "subdued": "#4c4c4c",
     "track": "#bdbdbd",
-    "accent": "#e3001b",
+    "accent": "#d6001a",
     "on-accent": "#ffffff"
   },
   "text": { "title-weight": 900, "weight": 500 },
@@ -27,8 +27,8 @@
   "backdrop": { "fill": ["#ffffff", "#b8b8b8", "#6e6e6e"], "angle": 180, "grain": 100 },
   "zones": {
     "all": { "fill": "#ffffff", "border": 3, "border-fill": "text" },
-    "library": { "fill": ["#ffffff", "#c4c4c4"] },
-    "side": { "fill": ["#ffffff", "#ffffff", "#c4c4c4"] },
+    "library": { "fill": ["#ffffff", "#d8d8d8"] },
+    "side": { "fill": ["#ffffff", "#ffffff", "#d8d8d8"] },
     "player": { "fill": "#ffffff" },
     "menu": { "border": 3 }
   },

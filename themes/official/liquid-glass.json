@@ -10,8 +10,8 @@
     "menu": "#1d202b",
     "selected": "#454b5e",
     "text": "#ffffff",
-    "subdued": "#c9cddb",
-    "track": "#5b6072",
+    "subdued": "#dde1ec",
+    "track": "#a5adc6",
     "accent": "#ffffff",
     "on-accent": "#14161f"
   },
@@ -28,7 +28,7 @@
     ],
     "blur": 42,
     "saturation": 125,
-    "dim": 34
+    "dim": 52
   },
   "zones": {
     "all": {
