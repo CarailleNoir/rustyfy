@@ -1,0 +1,50 @@
+{
+  "name": "Café du coin",
+  "author": "Rustyfy",
+  "description": "Crème, bois clair et ardoise du jour",
+  "font": "Constantia",
+  "colors": {
+    "window": "#d8b88f",
+    "panel": "#fbf4e8",
+    "surface": "#f1e4cf",
+    "raised": "#e6d3b6",
+    "menu": "#fffaf1",
+    "selected": "#dcc4a1",
+    "text": "#2e1c12",
+    "subdued": "#75563f",
+    "track": "#cdb18c",
+    "accent": "#a4491f",
+    "on-accent": "#fff6e9"
+  },
+  "shape": { "panels": 6, "covers": 4, "buttons": 8, "gap": 12, "rows": 58, "cards": 156 },
+  "layout": { "player": "top", "gradients": false },
+  "text": { "title-font": "Georgia", "title-weight": 700 },
+  "backdrop": {
+    "fill": ["#e8cda6", "#d3ae80", "#c39a6b"],
+    "angle": 165,
+    "lights": [
+      { "color": "#fff0cf 75%", "x": 24, "y": 0, "size": 26 },
+      { "color": "#fff0cf 60%", "x": 72, "y": 0, "size": 24 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["panel", "#f6ead7"], "shadow": 18, "shadow-fill": "#5a3517 34%" },
+    "player": { "fill": ["#f7e7cc", "#efd8b4"] },
+    "menu": { "fill": "menu", "border": 1, "border-fill": "text 14%", "shadow": 24 }
+  },
+  "parts": {
+    "all": { "fill": "surface", "hover": "raised" },
+    "bubbles": { "fill": "panel", "hover": "surface" },
+    "chips": {
+      "fill": "text 0%",
+      "hover": "text 8%",
+      "active": "text",
+      "border": 1,
+      "border-fill": "text 30%"
+    },
+    "play": { "fill": ["#c4622c", "accent"] },
+    "tiles": { "fill": "#ffffff 80%", "hover": "surface", "border": 1, "border-fill": "text 12%" },
+    "cards": { "fill": "text 0%", "hover": "surface" },
+    "rows": { "hover": "accent 9%", "active": "accent 16%" }
+  }
+}

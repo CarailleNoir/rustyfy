@@ -1,0 +1,55 @@
+{
+  "name": "Liquid Glass",
+  "author": "Rustyfy",
+  "description": "Du verre qui flotte sur la pochette",
+  "colors": {
+    "window": "#0a0b10",
+    "panel": "#14161f",
+    "surface": "#262a36",
+    "raised": "#353a49",
+    "menu": "#1d202b",
+    "selected": "#454b5e",
+    "text": "#ffffff",
+    "subdued": "#c9cddb",
+    "track": "#5b6072",
+    "accent": "#ffffff",
+    "on-accent": "#14161f"
+  },
+  "shape": { "panels": 26, "covers": 12, "buttons": 16, "gap": 12, "rows": 58, "cards": 154 },
+  "layout": { "library": "left", "player": "bottom", "player-margin": 12, "player-width": 92, "gradients": false },
+  "text": { "title-weight": 800 },
+  "backdrop": {
+    "source": "cover",
+    "fill": ["#1b2a6b", "#7a2f8f", "#e0603f"],
+    "angle": 150,
+    "lights": [
+      { "color": "cover 55%", "x": 12, "y": 8, "size": 45 },
+      { "color": "#ffffff 14%", "x": 88, "y": 4, "size": 40 }
+    ],
+    "blur": 42,
+    "saturation": 125,
+    "dim": 34
+  },
+  "zones": {
+    "all": {
+      "fill": ["#ffffff 13%", "#ffffff 5%"],
+      "angle": 160,
+      "blur": 26,
+      "saturation": 130,
+      "refraction": 75,
+      "shine": 85,
+      "shadow": 34,
+      "shadow-fill": "#000000 45%"
+    },
+    "player": { "fill": ["#ffffff 20%", "#ffffff 9%"], "radius": 44, "refraction": 100, "shadow": 40 },
+    "menu": { "fill": "#1b1e29 46%", "blur": 36, "radius": 20 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 12%", "hover": "#ffffff 22%", "shine": 60, "border-fill": "#ffffff 22%" },
+    "chips": { "active": "#ffffff 92%" },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 14%", "shine": 0, "border": 0, "radius": 20 },
+    "play": { "fill": ["#ffffff", "#e6e9f5"], "shadow": 16 },
+    "rows": { "hover": "#ffffff 14%", "active": "#ffffff 18%", "radius": 12 },
+    "fields": { "radius": 12 }
+  }
+}

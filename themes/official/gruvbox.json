@@ -1,0 +1,39 @@
+{
+  "name": "Gruvbox",
+  "author": "Rustyfy",
+  "description": "Palette Gruvbox, rétro, carré, bandes chaudes",
+  "font": "Cascadia Mono",
+  "colors": {
+    "window": "#1d2021",
+    "panel": "#282828",
+    "surface": "#3c3836",
+    "raised": "#504945",
+    "menu": "#32302f",
+    "selected": "#665c54",
+    "text": "#fbf1c7",
+    "subdued": "#bdae93",
+    "track": "#665c54",
+    "accent": "#fabd2f",
+    "on-accent": "#282828"
+  },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 4, "rows": 50, "cards": 144 },
+  "layout": { "player-margin": 4, "player-width": 100, "gradients": false },
+  "text": { "title-weight": 700 },
+  "backdrop": { "fill": ["#fb4934", "#fe8019", "#fabd2f", "#b8bb26", "#8ec07c"], "angle": 90 },
+  "zones": {
+    "all": { "fill": "panel" },
+    "top": { "fill": "window" },
+    "player": { "fill": "window" },
+    "menu": { "fill": "menu", "border": 2, "border-fill": "#fe8019" }
+  },
+  "parts": {
+    "all": { "fill": "surface", "hover": "raised" },
+    "chips": { "active": "#fe8019" },
+    "buttons": { "fill": "text 0%", "border": 2, "border-fill": "#a89984" },
+    "play": { "fill": "accent", "hover": "#fe8019" },
+    "tiles": { "fill": "surface", "hover": "raised" },
+    "cards": { "fill": "text 0%", "hover": "surface" },
+    "rows": { "hover": "surface", "active": "raised" },
+    "fields": { "border": 2, "border-fill": "#665c54" }
+  }
+}

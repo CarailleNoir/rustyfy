@@ -1,0 +1,62 @@
+{
+  "name": "Interface 2099",
+  "author": "Rustyfy",
+  "description": "Écran de bord jaune et cyan, tout en angles",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#04060c",
+    "panel": "#080d18",
+    "surface": "#101a2b",
+    "raised": "#17263d",
+    "menu": "#0a1120",
+    "selected": "#1d3350",
+    "text": "#e6fbff",
+    "subdued": "#7fb4c4",
+    "track": "#1f3a4c",
+    "accent": "#fcee0a",
+    "on-accent": "#04060c"
+  },
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 8, "rows": 50, "cards": 140 },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 8,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#04060c", "#0a1226", "#1a0820"],
+    "angle": 120,
+    "lights": [
+      { "color": "#ff1f6b 60%", "x": 0, "y": 0, "size": 40 },
+      { "color": "#00e5ff 55%", "x": 100, "y": 20, "size": 42 },
+      { "color": "#ff1f6b 45%", "x": 40, "y": 100, "size": 40 }
+    ],
+    "grain": 14
+  },
+  "zones": {
+    "all": { "fill": ["#0b1a2c 78%", "#060a14 90%"], "border": 1, "border-fill": "#00e5ff 90%" },
+    "side": { "fill": ["#3a0a26 80%", "#12060f 90%"], "border-fill": "#ff2e78" },
+    "player": {
+      "fill": ["#2a0820 92%", "#070b16 94%", "#062430 92%"],
+      "angle": 90,
+      "border": 2,
+      "border-fill": "accent"
+    },
+    "menu": { "fill": "menu 96%", "border-fill": "accent" }
+  },
+  "parts": {
+    "all": {
+      "fill": "#00e5ff 8%",
+      "hover": "#00e5ff 22%",
+      "active": "accent",
+      "border": 1,
+      "border-fill": "#00e5ff 65%"
+    },
+    "tiles": { "fill": ["#00e5ff 22%", "#00e5ff 3%"], "angle": 90 },
+    "cards": { "fill": "#00e5ff 0%", "hover": "#ff1f6b 22%", "border": 0, "radius": 0 },
+    "rows": { "hover": "#00e5ff 14%", "active": "#ff1f6b 26%" },
+    "play": { "fill": "accent", "hover": "#00e5ff" }
+  }
+}

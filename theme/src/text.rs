@@ -1,7 +1,7 @@
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-const PUNCTUATION: &str = " '’-_.,!?&()+";
+const PUNCTUATION: &str = " '’-_.,:;!?&()+«»";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Text<const LONGEST: usize>(String);

@@ -1,0 +1,50 @@
+{
+  "name": "Vieille bibliothèque",
+  "author": "Rustyfy",
+  "description": "Cuir vert, laiton et acajou",
+  "font": "Palatino Linotype",
+  "colors": {
+    "window": "#24120c",
+    "panel": "#12281f",
+    "surface": "#1c3a2d",
+    "raised": "#28503e",
+    "menu": "#182f25",
+    "selected": "#3a6650",
+    "text": "#f6ead0",
+    "subdued": "#c3b48f",
+    "track": "#5c6b4c",
+    "accent": "#d6aa52",
+    "on-accent": "#23160a"
+  },
+  "shape": { "panels": 4, "covers": 1, "buttons": 4, "gap": 12, "rows": 58, "cards": 152 },
+  "layout": { "gradients": false },
+  "text": { "title-font": "Palatino Linotype", "title-weight": 700 },
+  "backdrop": {
+    "fill": ["#3d1f13", "#2a140c", "#4a2616", "#2a140c", "#1d0e08"],
+    "angle": 95,
+    "lights": [
+      { "color": "#ffc46b 40%", "x": 50, "y": 0, "size": 34 },
+      { "color": "#ffb050 18%", "x": 0, "y": 100, "size": 30 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["#1a3b2d", "#10261d", "#0c1d16"],
+      "angle": 155,
+      "border": 2,
+      "border-fill": "accent 60%",
+      "shadow": 22,
+      "shadow-fill": "#000000 60%"
+    },
+    "player": { "fill": ["#4d2918", "#2f170d"], "border": 0, "radius": 0 },
+    "menu": { "fill": "menu", "border": 2, "border-fill": "accent 70%" }
+  },
+  "parts": {
+    "all": { "fill": "accent 10%", "hover": "accent 20%", "border": 1, "border-fill": "accent 38%" },
+    "bubbles": { "fill": "#1a0c06 62%", "hover": "#1a0c06 86%" },
+    "chips": { "active": "accent" },
+    "play": { "fill": ["#f3d58d", "accent", "#a87a2c"], "angle": 145 },
+    "cards": { "fill": "text 0%", "hover": "accent 14%", "border": 0 },
+    "rows": { "hover": "accent 12%", "active": "accent 22%" }
+  }
+}

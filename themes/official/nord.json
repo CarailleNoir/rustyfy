@@ -1,0 +1,53 @@
+{
+  "name": "Nord",
+  "author": "Rustyfy",
+  "description": "Palette Nord, givre et aurore boréale",
+  "colors": {
+    "window": "#2e3440",
+    "panel": "#3b4252",
+    "surface": "#434c5e",
+    "raised": "#4c566a",
+    "menu": "#3b4252",
+    "selected": "#4c566a",
+    "text": "#eceff4",
+    "subdued": "#b9c4d6",
+    "track": "#616e88",
+    "accent": "#88c0d0",
+    "on-accent": "#2e3440"
+  },
+  "shape": { "panels": 6, "covers": 3, "buttons": 6, "gap": 10, "rows": 54, "cards": 150 },
+  "layout": { "gradients": false },
+  "text": { "title-weight": 600 },
+  "backdrop": {
+    "fill": ["#2b303b", "window", "#3a4557"],
+    "angle": 180,
+    "lights": [
+      { "color": "#a3be8c 85%", "x": 14, "y": 8, "size": 17 },
+      { "color": "#8fbcbb 85%", "x": 34, "y": 16, "size": 18 },
+      { "color": "#88c0d0 65%", "x": 54, "y": 6, "size": 17 },
+      { "color": "#b48ead 90%", "x": 76, "y": 14, "size": 18 },
+      { "color": "#bf616a 45%", "x": 97, "y": 4, "size": 14 },
+      { "color": "#5e81ac 40%", "x": 50, "y": 100, "size": 50 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["window 58%", "window 80%", "window 88%"],
+      "blur": 28,
+      "saturation": 120,
+      "border": 1,
+      "border-fill": "text 11%"
+    },
+    "player": { "fill": "window 70%", "radius": 0 },
+    "menu": { "fill": "menu 94%", "shadow": 24 }
+  },
+  "parts": {
+    "all": { "fill": "text 7%", "hover": "text 13%" },
+    "bubbles": { "fill": "window 62%", "hover": "raised" },
+    "chips": { "active": "accent" },
+    "play": { "fill": ["#8fbcbb", "accent", "#81a1c1"], "angle": 135 },
+    "tiles": { "fill": "#81a1c1 16%", "hover": "#81a1c1 30%" },
+    "rows": { "hover": "#81a1c1 16%", "active": "#81a1c1 26%" },
+    "cards": { "fill": "text 0%", "hover": "#81a1c1 16%" }
+  }
+}

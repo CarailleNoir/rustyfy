@@ -1,0 +1,37 @@
+{
+  "name": "Avant-garde",
+  "author": "Rustyfy",
+  "description": "Affiche constructiviste, rouge, noire et crème",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#14110f",
+    "panel": "#b8261a",
+    "surface": "#8f1b12",
+    "raised": "#a32116",
+    "menu": "#1d1815",
+    "selected": "#6f130c",
+    "text": "#fff3dc",
+    "subdued": "#f6d3ba",
+    "track": "#8d3a2d",
+    "accent": "#ffd35c",
+    "on-accent": "#14110f"
+  },
+  "text": { "title-weight": 900, "weight": 400 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 0, "rows": 58, "cards": 160 },
+  "layout": { "library": "right", "player": "bottom", "gradients": false },
+  "zones": {
+    "library": { "fill": "window" },
+    "page": { "fill": "panel" },
+    "side": { "fill": "#2a2320" },
+    "player": { "fill": "window" },
+    "menu": { "fill": "menu", "border": 3, "border-fill": "panel", "radius": 0 }
+  },
+  "parts": {
+    "all": { "fill": "text 12%", "hover": "text 20%", "active": "text" },
+    "bubbles": { "fill": "panel", "hover": "#8f1b12" },
+    "tiles": { "fill": "window", "hover": "#3a302b" },
+    "cards": { "fill": "window 0%", "hover": "window", "radius": 0 },
+    "rows": { "hover": "text 14%", "active": "text 20%" },
+    "play": { "fill": "text", "hover": "window" }
+  }
+}

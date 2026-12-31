@@ -1,0 +1,53 @@
+{
+  "name": "Plan d’architecte",
+  "author": "Rustyfy",
+  "description": "Traits blancs sur papier bleu, au millimètre",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#0a2a5e",
+    "panel": "#0e356f",
+    "surface": "#174486",
+    "raised": "#22529a",
+    "menu": "#0f3a7a",
+    "selected": "#2c61ad",
+    "text": "#f2f8ff",
+    "subdued": "#a9c6ea",
+    "track": "#3f6aa8",
+    "accent": "#ffd94a",
+    "on-accent": "#0a2a5e"
+  },
+  "text": { "title-weight": 400, "weight": 300 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 16, "rows": 52, "cards": 148 },
+  "layout": {
+    "library": "left",
+    "player": "top",
+    "player-margin": 16,
+    "player-width": 70,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#0d3472", "#092556"],
+    "angle": 150,
+    "lights": [
+      { "color": "#3f86d8 40%", "x": 50, "y": 20, "size": 60 }
+    ],
+    "grain": 30
+  },
+  "zones": {
+    "all": { "fill": "#ffffff 3%", "border": 1, "border-fill": "text 70%" },
+    "player": { "border-fill": "accent 80%" },
+    "menu": { "fill": "menu", "border-fill": "text" }
+  },
+  "parts": {
+    "all": {
+      "fill": "text 0%",
+      "hover": "text 14%",
+      "active": "text",
+      "border": 1,
+      "border-fill": "text 60%"
+    },
+    "cards": { "border-fill": "text 26%", "radius": 0 },
+    "play": { "fill": "window", "hover": "text 20%", "border": 2, "border-fill": "accent" },
+    "rows": { "hover": "text 10%", "active": "text 16%" }
+  }
+}

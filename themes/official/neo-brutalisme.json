@@ -1,0 +1,43 @@
+{
+  "name": "Néo-brutalisme",
+  "author": "Rustyfy",
+  "description": "Aplats vifs, gros contours noirs, zéro arrondi",
+  "colors": {
+    "window": "#ffd23f",
+    "panel": "#fffbf0",
+    "surface": "#ffffff",
+    "raised": "#ffe88a",
+    "menu": "#ffffff",
+    "selected": "#ffb3d1",
+    "text": "#0a0a0a",
+    "subdued": "#3d3a33",
+    "track": "#b9b2a0",
+    "accent": "#d63a00",
+    "on-accent": "#0a0a0a"
+  },
+  "text": { "title-weight": 900, "weight": 500 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 14, "rows": 58, "cards": 150 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 14,
+    "player-width": 100,
+    "gradients": false
+  },
+  "zones": {
+    "all": { "border": 4, "border-fill": "text" },
+    "library": { "fill": "#ff9ecb" },
+    "page": { "fill": "panel" },
+    "side": { "fill": "#7ad7ff" },
+    "player": { "fill": "#8ce99a" },
+    "menu": { "fill": "menu", "border": 4 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff", "hover": "window", "active": "text", "border": 2, "border-fill": "text" },
+    "tiles": { "fill": "#c9b6ff", "hover": "window" },
+    "cards": { "fill": "#ffffff", "hover": "window", "border": 2, "radius": 0 },
+    "play": { "fill": "#ff7a4d", "hover": "window", "border": 3, "border-fill": "text" },
+    "rows": { "hover": "window", "active": "#ffffff" },
+    "chips": { "active": "text" }
+  }
+}

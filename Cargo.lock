@@ -3610,6 +3610,7 @@ name = "rustyfy"
 version = "0.5.0"
 dependencies = [
  "image",
+ "rustyfy-scene",
  "rustyfy-theme",
  "serde",
  "serde_json",
@@ -3623,6 +3624,13 @@ dependencies = [
  "winresource",
  "wuff",
  "zip",
+]
+
+[[package]]
+name = "rustyfy-scene"
+version = "0.5.0"
+dependencies = [
+ "rustyfy-theme",
 ]
 
 [[package]]

@@ -1,0 +1,60 @@
+{
+  "name": "Tokyo Night",
+  "author": "Rustyfy",
+  "description": "Palette Tokyo Night, néons derrière la vitre",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#16161e",
+    "panel": "#1a1b26",
+    "surface": "#24283b",
+    "raised": "#2f3549",
+    "menu": "#1f2335",
+    "selected": "#3b4261",
+    "text": "#dbe1ff",
+    "subdued": "#a9b1d6",
+    "track": "#565f89",
+    "accent": "#7aa2f7",
+    "on-accent": "#16161e"
+  },
+  "shape": { "panels": 10, "covers": 6, "buttons": 8, "gap": 10, "rows": 54, "cards": 156 },
+  "layout": { "player": "top", "gradients": false },
+  "text": { "title-weight": 600 },
+  "backdrop": {
+    "fill": ["#13131a", "#1a1b26", "#202544"],
+    "lights": [
+      { "color": "#f7768e 78%", "x": 6, "y": 88, "size": 11 },
+      { "color": "#ff9e64 78%", "x": 20, "y": 98, "size": 9 },
+      { "color": "#bb9af7 78%", "x": 33, "y": 84, "size": 12 },
+      { "color": "#7dcfff 78%", "x": 47, "y": 96, "size": 10 },
+      { "color": "#7aa2f7 78%", "x": 60, "y": 86, "size": 13 },
+      { "color": "#73daca 78%", "x": 73, "y": 98, "size": 10 },
+      { "color": "#bb9af7 78%", "x": 86, "y": 86, "size": 12 },
+      { "color": "#f7768e 55%", "x": 98, "y": 97, "size": 11 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["panel 90%", "panel 76%", "panel 56%"],
+      "blur": 8,
+      "saturation": 170,
+      "border": 1,
+      "border-fill": "accent 22%"
+    },
+    "player": { "fill": "#16161e 80%", "radius": 0 },
+    "menu": { "fill": "menu 96%", "border-fill": "#bb9af7 50%", "shadow": 26 }
+  },
+  "parts": {
+    "all": { "fill": "accent 12%", "hover": "accent 24%" },
+    "chips": {
+      "fill": "#bb9af7 8%",
+      "hover": "#bb9af7 22%",
+      "active": "#bb9af7",
+      "border": 1,
+      "border-fill": "#bb9af7 60%"
+    },
+    "play": { "fill": ["#7dcfff", "accent"], "shadow": 18, "shadow-fill": "accent 55%" },
+    "tiles": { "border": 1, "border-fill": "accent 28%" },
+    "rows": { "hover": "accent 14%", "active": "accent 22%", "radius": 6 },
+    "cards": { "fill": "text 0%", "hover": "accent 14%" }
+  }
+}

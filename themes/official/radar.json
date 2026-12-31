@@ -1,0 +1,54 @@
+{
+  "name": "Radar",
+  "author": "Rustyfy",
+  "description": "Salle de contrôle ambrée, écran à phosphore",
+  "font": "Cascadia Mono",
+  "colors": {
+    "window": "#070400",
+    "panel": "#0d0800",
+    "surface": "#1a1002",
+    "raised": "#271903",
+    "menu": "#120b00",
+    "selected": "#3a2605",
+    "text": "#ffd07a",
+    "subdued": "#cf9634",
+    "track": "#3d2807",
+    "accent": "#ffa200",
+    "on-accent": "#140b00"
+  },
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 6, "rows": 48, "cards": 132 },
+  "layout": {
+    "library": "right",
+    "player": "top",
+    "player-margin": 6,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": "#070400",
+    "lights": [
+      { "color": "#ffa200 30%", "x": 56, "y": 62, "size": 14 },
+      { "color": "#ffa200 20%", "x": 56, "y": 62, "size": 32 },
+      { "color": "#ff7a00 20%", "x": 56, "y": 62, "size": 58 }
+    ],
+    "grain": 38
+  },
+  "zones": {
+    "all": { "fill": "#0b0600 44%", "border": 1, "border-fill": "accent 40%" },
+    "player": { "fill": "accent 12%", "border-fill": "accent" },
+    "menu": { "fill": "menu", "border-fill": "accent" }
+  },
+  "parts": {
+    "all": {
+      "fill": "accent 6%",
+      "hover": "accent 20%",
+      "active": "accent",
+      "border": 1,
+      "border-fill": "accent 45%"
+    },
+    "cards": { "fill": "accent 0%", "border-fill": "accent 18%", "radius": 0 },
+    "rows": { "hover": "accent 14%", "active": "accent 24%" },
+    "play": { "fill": "accent", "hover": "text" }
+  }
+}

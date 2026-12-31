@@ -1,0 +1,3259 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "author": {
+      "description": "Ton pseudo. De base : vide",
+      "maxLength": 32,
+      "type": "string"
+    },
+    "backdrop": {
+      "additionalProperties": false,
+      "description": "Ce qu’on voit derrière tout, à travers les zones de verre.",
+      "properties": {
+        "angle": {
+          "description": "Direction du dégradé : 180 = de haut en bas, 90 = vers la droite (0 à 360). De base : 180",
+          "maximum": 360,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "blur": {
+          "description": "Flou de la pochette (0 à 100). De base : 60",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "dim": {
+          "description": "Voile de la couleur window par-dessus le décor (0 à 100). De base : 0",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            {
+              "items": {
+                "examples": [
+                  "window",
+                  "panel",
+                  "surface",
+                  "raised",
+                  "menu",
+                  "selected",
+                  "text",
+                  "subdued",
+                  "track",
+                  "accent",
+                  "on-accent",
+                  "cover"
+                ],
+                "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                "type": "string"
+              },
+              "maxItems": 5,
+              "minItems": 1,
+              "type": "array"
+            }
+          ],
+          "description": "Une couleur, ou un dégradé de 2 à 5 couleurs. De base : window"
+        },
+        "grain": {
+          "description": "Grain de pellicule (0 à 100). De base : 0",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lights": {
+          "description": "Jusqu’à 8 taches de lumière douces posées sur le décor. De base : aucune",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "color": {
+                "description": "Couleur de la lumière. De base : obligatoire",
+                "examples": [
+                  "window",
+                  "panel",
+                  "surface",
+                  "raised",
+                  "menu",
+                  "selected",
+                  "text",
+                  "subdued",
+                  "track",
+                  "accent",
+                  "on-accent",
+                  "cover"
+                ],
+                "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                "type": "string"
+              },
+              "size": {
+                "description": "Rayon, en % de la largeur de la fenêtre (5 à 150). De base : obligatoire",
+                "maximum": 150,
+                "minimum": 5,
+                "type": "integer"
+              },
+              "x": {
+                "description": "Position : 0 = gauche, 100 = droite (0 à 100). De base : obligatoire",
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "y": {
+                "description": "Position : 0 = haut, 100 = bas (0 à 100). De base : obligatoire",
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "color",
+              "x",
+              "y",
+              "size"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "saturation": {
+          "description": "Couleurs de la pochette : 0 = gris, 200 = très vives (0 à 250). De base : 100",
+          "maximum": 250,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "description": "colors = fill et lights, cover = la pochette du titre en cours, floutée, qui change à chaque titre. De base : colors",
+          "enum": [
+            "colors",
+            "cover"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "colors": {
+      "additionalProperties": false,
+      "description": "La palette. Ces noms servent aussi partout ailleurs : écrire accent 40% dans une zone suit la couleur principale.",
+      "properties": {
+        "accent": {
+          "description": "Bouton lecture, éléments actifs. De base : #1ed760",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "menu": {
+          "description": "Clic droit et boîtes de dialogue. De base : #282828",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "on-accent": {
+          "description": "Icône posée sur la couleur principale. De base : #000000",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "panel": {
+          "description": "Bibliothèque, page, côté droit. De base : #121212",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "raised": {
+          "description": "Surfaces au survol. De base : #2a2a2a",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "selected": {
+          "description": "Playlist ouverte, sous la souris. De base : #474747",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "subdued": {
+          "description": "Artistes, durées, détails. De base : #b3b3b3",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "surface": {
+          "description": "Recherche, boutons ronds. De base : #1f1f1f",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "text": {
+          "description": "Titres et boutons. De base : #ffffff",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "track": {
+          "description": "Barres de volume et de progression vides. De base : #4d4d4d",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "window": {
+          "description": "Tout au fond, derrière les panneaux. De base : #000000",
+          "format": "color",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "description": {
+      "description": "Le thème en une phrase. De base : vide",
+      "maxLength": 100,
+      "type": "string"
+    },
+    "font": {
+      "description": "Police de tous les textes, elle doit être installée sur le PC. De base : celle de Spotify",
+      "maxLength": 48,
+      "type": "string"
+    },
+    "layout": {
+      "additionalProperties": false,
+      "description": "Où vont les grands blocs.",
+      "properties": {
+        "gradients": {
+          "description": "Le haut des pages prend la couleur de la pochette. De base : true",
+          "type": "boolean"
+        },
+        "library": {
+          "description": "Côté de la bibliothèque. De base : left",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "player": {
+          "description": "Place de la barre de lecture. De base : bottom",
+          "enum": [
+            "bottom",
+            "top"
+          ]
+        },
+        "player-margin": {
+          "description": "Détache la barre de lecture du bord : elle flotte (0 à 40). De base : 0",
+          "maximum": 40,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "player-width": {
+          "description": "Largeur de la barre de lecture, en % de la fenêtre (50 à 100). De base : 100",
+          "maximum": 100,
+          "minimum": 50,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": {
+      "description": "Nom du thème. De base : obligatoire",
+      "maxLength": 32,
+      "type": "string"
+    },
+    "parts": {
+      "additionalProperties": false,
+      "description": "Les petits éléments. all s’applique à tous, sauf play et rows qui se règlent à part.",
+      "properties": {
+        "all": {
+          "additionalProperties": false,
+          "description": "Commun à tous les éléments",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "bubbles": {
+          "additionalProperties": false,
+          "description": "Accueil, recherche, Créer, compte",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "buttons": {
+          "additionalProperties": false,
+          "description": "Boutons avec du texte",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "cards": {
+          "additionalProperties": false,
+          "description": "Albums et playlists en grille",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "chips": {
+          "additionalProperties": false,
+          "description": "Filtres : Tout, Musique, Podcasts",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "fields": {
+          "additionalProperties": false,
+          "description": "Champs à remplir",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "play": {
+          "additionalProperties": false,
+          "description": "Bouton lecture des pages",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "rows": {
+          "additionalProperties": false,
+          "description": "Lignes de titres et de la bibliothèque",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "tiles": {
+          "additionalProperties": false,
+          "description": "Raccourcis en haut de l’accueil",
+          "properties": {
+            "active": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond quand il est choisi. De base : selon l’élément"
+            },
+            "angle": {
+              "description": "Direction du dégradé (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 45%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond. De base : selon l’élément"
+            },
+            "hover": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Fond sous la souris. De base : fill un peu plus fort"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : selon shape",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre, pour des fonds pleins (0 à 40). De base : 0",
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 30%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet en haut, avec un contour clair (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "shape": {
+      "additionalProperties": false,
+      "description": "Les tailles, en pixels.",
+      "properties": {
+        "buttons": {
+          "description": "Arrondi des boutons : 0 = carré, 16 et plus = rond (0 à 24). De base : 16",
+          "maximum": 24,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cards": {
+          "description": "Taille des pochettes (120 à 200). De base : 154",
+          "maximum": 200,
+          "minimum": 120,
+          "type": "integer"
+        },
+        "covers": {
+          "description": "Arrondi des pochettes (0 à 40). De base : 4",
+          "maximum": 40,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "gap": {
+          "description": "Espace entre les panneaux (0 à 32). De base : 8",
+          "maximum": 32,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "panels": {
+          "description": "Arrondi des panneaux (0 à 40). De base : 8",
+          "maximum": 40,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rows": {
+          "description": "Hauteur des lignes (48 à 72). De base : 56",
+          "maximum": 72,
+          "minimum": 48,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "text": {
+      "additionalProperties": false,
+      "description": "Le caractère des lettres.",
+      "properties": {
+        "title-font": {
+          "description": "Police des grands titres. De base : comme font",
+          "maxLength": 48,
+          "type": "string"
+        },
+        "title-weight": {
+          "description": "Épaisseur des grands titres (400 à 900). De base : 700",
+          "maximum": 900,
+          "minimum": 400,
+          "type": "integer"
+        },
+        "weight": {
+          "description": "Épaisseur des textes simples (300 à 700). De base : 400",
+          "maximum": 700,
+          "minimum": 300,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "zones": {
+      "additionalProperties": false,
+      "description": "Les grands blocs. Mets les réglages communs dans all, puis seulement les différences dans chaque zone. top et player restent transparents tant que tu ne leur donnes rien.",
+      "properties": {
+        "all": {
+          "additionalProperties": false,
+          "description": "Commun à toutes les zones",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "library": {
+          "additionalProperties": false,
+          "description": "Bibliothèque",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "menu": {
+          "additionalProperties": false,
+          "description": "Clic droit et boîtes de dialogue",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "page": {
+          "additionalProperties": false,
+          "description": "Page au centre",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "player": {
+          "additionalProperties": false,
+          "description": "Barre de lecture",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "side": {
+          "additionalProperties": false,
+          "description": "Panneau de droite",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "top": {
+          "additionalProperties": false,
+          "description": "Barre du haut",
+          "properties": {
+            "angle": {
+              "description": "Direction du dégradé de fill (0 à 360). De base : 180",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "blur": {
+              "description": "Flou de ce qu’il y a derrière (0 à 80). De base : 0",
+              "maximum": 80,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border": {
+              "description": "Épaisseur du contour (0 à 4). De base : 0",
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "border-fill": {
+              "description": "Couleur du contour. De base : text 15%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "examples": [
+                    "window",
+                    "panel",
+                    "surface",
+                    "raised",
+                    "menu",
+                    "selected",
+                    "text",
+                    "subdued",
+                    "track",
+                    "accent",
+                    "on-accent",
+                    "cover"
+                  ],
+                  "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "examples": [
+                      "window",
+                      "panel",
+                      "surface",
+                      "raised",
+                      "menu",
+                      "selected",
+                      "text",
+                      "subdued",
+                      "track",
+                      "accent",
+                      "on-accent",
+                      "cover"
+                    ],
+                    "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Teinte posée sur le verre. Avec un petit %, on voit à travers. De base : panel"
+            },
+            "radius": {
+              "description": "Arrondi (0 à 44). De base : shape.panels",
+              "maximum": 44,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refraction": {
+              "description": "Déforme le décor sur les bords, comme une loupe (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "saturation": {
+              "description": "Couleurs derrière le verre, 180 = effet Apple (0 à 250). De base : 100",
+              "maximum": 250,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow": {
+              "description": "Taille de l’ombre autour (0 à 60). De base : 0",
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shadow-fill": {
+              "description": "Couleur de l’ombre. De base : #000000 40%",
+              "examples": [
+                "window",
+                "panel",
+                "surface",
+                "raised",
+                "menu",
+                "selected",
+                "text",
+                "subdued",
+                "track",
+                "accent",
+                "on-accent",
+                "cover"
+              ],
+              "pattern": "^(#[0-9a-fA-F]{6}|window|panel|surface|raised|menu|selected|text|subdued|track|accent|on-accent|cover)( (100|[0-9]{1,2})%)?$",
+              "type": "string"
+            },
+            "shine": {
+              "description": "Reflet de lumière sur le contour (0 à 100). De base : 0",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "Thème Rustyfy",
+  "type": "object"
+}

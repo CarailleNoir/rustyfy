@@ -1,0 +1,52 @@
+{
+  "name": "Forêt après la pluie",
+  "author": "Rustyfy",
+  "description": "Brume claire, feuilles mouillées, gouttes de verre",
+  "colors": {
+    "window": "#cfe0d3",
+    "panel": "#eef5ee",
+    "surface": "#dcebdd",
+    "raised": "#c8dfcb",
+    "menu": "#f5faf4",
+    "selected": "#b6d3bb",
+    "text": "#12291c",
+    "subdued": "#3b5746",
+    "track": "#a9c4ae",
+    "accent": "#1f7a45",
+    "on-accent": "#f4fff6"
+  },
+  "shape": { "panels": 22, "covers": 14, "buttons": 20, "gap": 12, "rows": 58, "cards": 156 },
+  "layout": { "player-margin": 12, "player-width": 76, "gradients": false },
+  "text": { "title-weight": 700 },
+  "backdrop": {
+    "fill": ["#e9f1ea", "#bcd6c3", "#7fb08d", "#4f8a63"],
+    "angle": 180,
+    "lights": [
+      { "color": "#fdfbe0 90%", "x": 78, "y": 0, "size": 30 },
+      { "color": "#d9f29a 60%", "x": 20, "y": 45, "size": 26 },
+      { "color": "#3f8f5e 60%", "x": 0, "y": 90, "size": 30 },
+      { "color": "#8fd0c4 55%", "x": 60, "y": 75, "size": 28 },
+      { "color": "#2f7a50 50%", "x": 100, "y": 95, "size": 28 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["#ffffff 66%", "#eef8ef 50%"],
+      "blur": 18,
+      "saturation": 135,
+      "refraction": 70,
+      "shine": 80,
+      "shadow": 18,
+      "shadow-fill": "#123b22 26%"
+    },
+    "player": { "fill": ["#ffffff 76%", "#e4f4e2 58%"], "radius": 44, "refraction": 100, "shine": 95 },
+    "menu": { "fill": "menu 90%", "radius": 18 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 50%", "hover": "#ffffff 82%", "shine": 70, "border-fill": "#ffffff 80%" },
+    "chips": { "active": "accent" },
+    "play": { "fill": ["#5cb85a", "accent"], "shine": 60, "shadow": 14, "shadow-fill": "accent 45%" },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 55%", "shine": 0, "border": 0 },
+    "rows": { "hover": "#ffffff 50%", "active": "accent 16%", "radius": 14 }
+  }
+}

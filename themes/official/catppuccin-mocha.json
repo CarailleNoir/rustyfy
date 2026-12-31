@@ -1,0 +1,42 @@
+{
+  "name": "Catppuccin Mocha",
+  "author": "Rustyfy",
+  "description": "Palette Catppuccin, pastel, rond et moelleux",
+  "colors": {
+    "window": "#11111b",
+    "panel": "#1e1e2e",
+    "surface": "#313244",
+    "raised": "#45475a",
+    "menu": "#313244",
+    "selected": "#585b70",
+    "text": "#cdd6f4",
+    "subdued": "#a6adc8",
+    "track": "#585b70",
+    "accent": "#cba6f7",
+    "on-accent": "#1e1e2e"
+  },
+  "shape": { "panels": 28, "covers": 14, "buttons": 24, "gap": 14, "rows": 62, "cards": 160 },
+  "layout": { "player-margin": 14, "player-width": 84, "gradients": false },
+  "text": { "title-weight": 800, "weight": 400 },
+  "backdrop": { "fill": ["#4a3b63", "#553a55", "#54403f", "#33405e"], "angle": 115 },
+  "zones": {
+    "all": { "fill": "panel" },
+    "player": {
+      "fill": ["#3b3552", "#453a52", "#4b3f4d"],
+      "angle": 90,
+      "radius": 44,
+      "shadow": 26,
+      "shadow-fill": "#11111b 70%"
+    },
+    "menu": { "fill": "menu", "radius": 22, "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "surface", "hover": "raised" },
+    "chips": { "active": "#f5c2e7" },
+    "play": { "fill": ["accent", "#f5c2e7", "#fab387"], "angle": 135 },
+    "tiles": { "fill": "surface 75%", "hover": "raised", "radius": 18 },
+    "cards": { "fill": "surface 45%", "hover": "surface", "radius": 26 },
+    "rows": { "hover": "surface", "active": "#cba6f7 20%", "radius": 18 },
+    "fields": { "fill": "panel 70%", "hover": "panel", "radius": 18 }
+  }
+}

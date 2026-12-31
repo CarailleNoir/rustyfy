@@ -1,0 +1,54 @@
+{
+  "name": "Matin d’hiver",
+  "author": "Rustyfy",
+  "description": "Neige, givre et premier soleil rose",
+  "font": "Segoe UI Variable Display",
+  "colors": {
+    "window": "#dfe8f2",
+    "panel": "#f7fafd",
+    "surface": "#e8eff7",
+    "raised": "#d8e4f0",
+    "menu": "#fbfdff",
+    "selected": "#c9d9ea",
+    "text": "#16263a",
+    "subdued": "#4f647c",
+    "track": "#b7c8da",
+    "accent": "#2a66b0",
+    "on-accent": "#ffffff"
+  },
+  "shape": { "panels": 16, "covers": 10, "buttons": 12, "gap": 16, "rows": 60, "cards": 162 },
+  "layout": { "player-margin": 16, "player-width": 100, "gradients": false },
+  "text": { "title-weight": 500 },
+  "backdrop": {
+    "fill": ["#bcd3ec", "#dbe6f3", "#f3dfdc", "#c6d6e8"],
+    "angle": 170,
+    "lights": [
+      { "color": "#ffc3ad 85%", "x": 92, "y": 30, "size": 32 },
+      { "color": "#fff1dc 95%", "x": 96, "y": 26, "size": 12 },
+      { "color": "#a9c8ea 70%", "x": 0, "y": 0, "size": 42 },
+      { "color": "#a9c4e2 70%", "x": 40, "y": 100, "size": 40 }
+    ]
+  },
+  "zones": {
+    "player": { "fill": "#ffffff 62%" },
+    "all": {
+      "fill": ["#ffffff 78%", "#ffffff 58%"],
+      "blur": 32,
+      "saturation": 130,
+      "border": 1,
+      "border-fill": "#ffffff 90%",
+      "shadow": 24,
+      "shadow-fill": "#3f638f 28%"
+    },
+    "menu": { "fill": "menu 95%", "shadow": 30, "shadow-fill": "#2c4a70 30%" }
+  },
+  "parts": {
+    "all": { "fill": "#6f9bcb 14%", "hover": "#6f9bcb 26%" },
+    "bubbles": { "fill": "#ffffff 75%", "hover": "#ffffff" },
+    "chips": { "active": "text" },
+    "play": { "fill": ["#5a9be0", "accent"], "shadow": 14, "shadow-fill": "accent 35%" },
+    "tiles": { "fill": "#ffffff 85%", "hover": "#ffffff", "shadow": 8, "shadow-fill": "#4a6f9c 16%" },
+    "cards": { "fill": "text 0%", "hover": "#ffffff 90%" },
+    "rows": { "hover": "#6f9bcb 14%", "active": "accent 14%", "radius": 10 }
+  }
+}

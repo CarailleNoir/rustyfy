@@ -1,0 +1,53 @@
+{
+  "name": "Verre blanc",
+  "author": "Rustyfy",
+  "description": "Verre dépoli blanc dans la lumière du matin",
+  "colors": {
+    "window": "#e9eef7",
+    "panel": "#f7f9fd",
+    "surface": "#ffffff",
+    "raised": "#e3e9f4",
+    "menu": "#fbfcff",
+    "selected": "#cdd8ec",
+    "text": "#141a2b",
+    "subdued": "#46506a",
+    "track": "#a9b4cb",
+    "accent": "#1f5eff",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 800 },
+  "shape": { "panels": 28, "covers": 14, "buttons": 20, "gap": 14, "rows": 60, "cards": 158 },
+  "layout": { "player-margin": 14, "player-width": 88, "gradients": false },
+  "backdrop": {
+    "fill": ["#a9c8ff", "#dfe6ff", "#ffd9c7"],
+    "angle": 155,
+    "lights": [
+      { "color": "#ffffff 90%", "x": 30, "y": 0, "size": 40 },
+      { "color": "#6fa3ff 75%", "x": 2, "y": 78, "size": 42 },
+      { "color": "#ff9f8a 65%", "x": 96, "y": 92, "size": 46 },
+      { "color": "#b9a2ff 60%", "x": 92, "y": 12, "size": 36 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["#ffffff 62%", "#ffffff 34%"],
+      "angle": 160,
+      "blur": 28,
+      "saturation": 150,
+      "refraction": 60,
+      "shine": 100,
+      "shadow": 32,
+      "shadow-fill": "#3a5590 26%"
+    },
+    "player": { "fill": ["#ffffff 78%", "#ffffff 48%"], "radius": 44, "refraction": 90, "shadow": 40 },
+    "menu": { "fill": "#ffffff 74%", "blur": 40, "radius": 22 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 55%", "hover": "#ffffff 88%", "border": 1, "border-fill": "#ffffff 85%", "shadow": 8, "shadow-fill": "#3a5590 14%" },
+    "chips": { "active": "text" },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 60%", "border": 0, "shadow": 0, "radius": 22 },
+    "play": { "fill": ["#5b8bff", "accent"], "shadow": 18, "shadow-fill": "accent 45%" },
+    "rows": { "hover": "#ffffff 55%", "active": "#ffffff 80%", "radius": 14 },
+    "fields": { "radius": 14 }
+  }
+}

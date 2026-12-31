@@ -1,0 +1,36 @@
+{
+  "name": "Capsule",
+  "author": "Rustyfy",
+  "description": "La pochette en grand, un petit lecteur flottant",
+  "colors": {
+    "window": "#08080a",
+    "panel": "#101014",
+    "surface": "#222228",
+    "raised": "#303038",
+    "menu": "#18181d",
+    "selected": "#44444e",
+    "text": "#ffffff",
+    "subdued": "#c4c4cc",
+    "track": "#5c5c66",
+    "accent": "#ffffff",
+    "on-accent": "#0c0c10"
+  },
+  "text": { "title-weight": 900 },
+  "shape": { "panels": 20, "covers": 12, "buttons": 20, "gap": 0, "rows": 60, "cards": 168 },
+  "layout": { "player-margin": 18, "player-width": 60, "gradients": false },
+  "backdrop": { "source": "cover", "fill": ["#26262e", "#101014"], "blur": 14, "saturation": 140, "dim": 60 },
+  "zones": {
+    "all": { "fill": "window 0%" },
+    "player": { "fill": ["cover 60%", "#08080a 50%"], "angle": 120, "blur": 30, "saturation": 180, "refraction": 100, "shine": 90, "shadow": 44, "shadow-fill": "#000000 60%", "radius": 44 },
+    "menu": { "fill": "menu 70%", "blur": 40, "radius": 20, "shine": 40, "shadow": 36 },
+    "library": { "fill": ["window 0%", "window 40%", "window 40%", "window 0%"] }
+  },
+  "parts": {
+    "all": { "fill": "text 10%", "hover": "text 20%" },
+    "chips": { "active": "text" },
+    "tiles": { "fill": ["cover 45%", "text 8%"], "hover": ["cover 75%", "text 18%"], "angle": 90, "radius": 14 },
+    "cards": { "fill": "text 0%", "hover": "text 12%", "radius": 20 },
+    "play": { "shadow": 26, "shadow-fill": "cover 70%" },
+    "rows": { "hover": "text 10%", "active": ["cover 60%", "text 8%"], "angle": 90, "radius": 14 }
+  }
+}

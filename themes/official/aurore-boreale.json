@@ -1,0 +1,50 @@
+{
+  "name": "Aurore boréale",
+  "author": "Rustyfy",
+  "description": "Rideaux verts et violets dans la nuit polaire",
+  "colors": {
+    "window": "#040914",
+    "panel": "#081221",
+    "surface": "#10233a",
+    "raised": "#19334d",
+    "menu": "#0b1a2c",
+    "selected": "#24506a",
+    "text": "#effff8",
+    "subdued": "#a6cbc6",
+    "track": "#3a5c68",
+    "accent": "#5dffb0",
+    "on-accent": "#02180f"
+  },
+  "text": { "title-font": "Segoe UI Variable Display", "title-weight": 600 },
+  "shape": { "panels": 16, "covers": 8, "buttons": 20, "gap": 10, "rows": 58, "cards": 160 },
+  "layout": { "gradients": false },
+  "backdrop": {
+    "fill": ["#071a2e", "#062a35", "#050f22", "#03060f"],
+    "angle": 180,
+    "lights": [
+      { "color": "#1fd98a 80%", "x": 6, "y": 20, "size": 24 },
+      { "color": "#18b894 75%", "x": 26, "y": 36, "size": 22 },
+      { "color": "#22e09a 80%", "x": 44, "y": 16, "size": 22 },
+      { "color": "#22a8c0 75%", "x": 62, "y": 32, "size": 22 },
+      { "color": "#7a48f0 85%", "x": 80, "y": 12, "size": 28 },
+      { "color": "#d63cc0 65%", "x": 99, "y": 38, "size": 24 },
+      { "color": "#1c6a86 60%", "x": 50, "y": 100, "size": 46 }
+    ],
+    "grain": 14
+  },
+  "zones": {
+    "all": { "fill": ["window 22%", "window 72%"], "blur": 14, "saturation": 130, "border": 1, "border-fill": "accent 16%" },
+    "player": { "fill": ["window 40%", "window 80%"], "radius": 0, "border": 0 },
+    "menu": { "fill": "menu 78%", "blur": 34, "border-fill": "accent 30%", "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "accent 9%", "hover": "accent 20%", "border": 1, "border-fill": "accent 22%" },
+    "chips": { "active": "accent" },
+    "buttons": { "active": "accent" },
+    "cards": { "fill": "accent 0%", "hover": "accent 12%", "border": 0 },
+    "tiles": { "fill": ["accent 20%", "#8a5bff 20%"], "hover": ["accent 34%", "#8a5bff 34%"], "angle": 90, "border": 0 },
+    "play": { "fill": ["#8dffd0", "#2fe0b8"], "shadow": 22, "shadow-fill": "accent 45%" },
+    "rows": { "hover": "accent 10%", "active": "accent 16%", "radius": 8 },
+    "bubbles": { "fill": "window 46%", "hover": "window 66%" }
+  }
+}

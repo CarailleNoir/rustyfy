@@ -1,0 +1,47 @@
+{
+  "name": "Cerisaie de nuit",
+  "author": "Rustyfy",
+  "description": "Cerises mûres sous la lune, feuilles sombres",
+  "font": "Corbel",
+  "colors": {
+    "window": "#0a1418",
+    "panel": "#0f1d20",
+    "surface": "#1a2d2e",
+    "raised": "#264040",
+    "menu": "#14262a",
+    "selected": "#34524f",
+    "text": "#fdeeea",
+    "subdued": "#b5c4bd",
+    "track": "#46605d",
+    "accent": "#ff4a63",
+    "on-accent": "#2a0209"
+  },
+  "shape": { "panels": 18, "covers": 20, "buttons": 24, "gap": 8, "rows": 60, "cards": 150 },
+  "layout": { "player-margin": 0, "gradients": false },
+  "text": { "title-weight": 700 },
+  "backdrop": {
+    "fill": ["#13283a", "#0c1a20", "#0b1f17"],
+    "angle": 170,
+    "lights": [
+      { "color": "#dfeaf2 60%", "x": 88, "y": 2, "size": 8 },
+      { "color": "#8fb4cc 35%", "x": 88, "y": 2, "size": 34 },
+      { "color": "#c3123a 70%", "x": 0, "y": 72, "size": 30 },
+      { "color": "#e01f43 45%", "x": 0, "y": 96, "size": 16 },
+      { "color": "#a80d3a 60%", "x": 100, "y": 96, "size": 26 },
+      { "color": "#2f7a48 60%", "x": 48, "y": 88, "size": 34 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["#0f2024 50%", "#0b1716 62%"], "blur": 4, "saturation": 130 },
+    "player": { "fill": ["#3c0d1c 85%", "#162021 85%"], "angle": 90, "radius": 0 },
+    "menu": { "fill": "menu 97%", "border": 1, "border-fill": "#7fb58a 30%", "shadow": 28 }
+  },
+  "parts": {
+    "all": { "fill": "#7fb58a 14%", "hover": "#7fb58a 26%" },
+    "chips": { "active": "#9fd38a" },
+    "play": { "fill": ["#ff7f8c", "#ee3350", "#cf1c3e"], "angle": 150 },
+    "tiles": { "radius": 24 },
+    "cards": { "fill": "text 0%", "hover": "#7fb58a 16%", "radius": 26 },
+    "rows": { "hover": "#7fb58a 14%", "active": "accent 22%", "radius": 30 }
+  }
+}

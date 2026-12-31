@@ -1,0 +1,52 @@
+{
+  "name": "Nébuleuse",
+  "author": "Rustyfy",
+  "description": "Nuages de gaz, poussière d’étoiles",
+  "font": "Segoe UI Variable Display",
+  "colors": {
+    "window": "#05040d",
+    "panel": "#0c0a1c",
+    "surface": "#1a1733",
+    "raised": "#292450",
+    "menu": "#14112a",
+    "selected": "#3d3670",
+    "text": "#f4f0ff",
+    "subdued": "#b9b2da",
+    "track": "#514a80",
+    "accent": "#ff9df0",
+    "on-accent": "#1d0426"
+  },
+  "shape": { "panels": 20, "covers": 10, "buttons": 16, "gap": 16, "rows": 58, "cards": 176 },
+  "layout": { "library": "right", "player-margin": 16, "player-width": 68, "gradients": false },
+  "text": { "title-weight": 400 },
+  "backdrop": {
+    "fill": ["#04030c", "#0a0720", "#05040d"],
+    "angle": 130,
+    "lights": [
+      { "color": "#d12f9a 70%", "x": 26, "y": 34, "size": 24 },
+      { "color": "#5a35e0 75%", "x": 48, "y": 58, "size": 32 },
+      { "color": "#1fa5d8 60%", "x": 76, "y": 30, "size": 24 },
+      { "color": "#ff8a4c 55%", "x": 16, "y": 62, "size": 14 },
+      { "color": "#ff9df0 30%", "x": 36, "y": 70, "size": 18 },
+      { "color": "#1b3fb8 60%", "x": 96, "y": 90, "size": 30 }
+    ],
+    "grain": 22
+  },
+  "zones": {
+    "all": { "fill": "window 34%", "blur": 4, "shine": 26 },
+    "player": { "fill": "#0c0a1c 62%", "blur": 24, "radius": 36, "shadow": 30, "shadow-fill": "#d12f9a 26%" },
+    "menu": { "fill": "menu 90%", "blur": 30, "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 9%", "hover": "#ffffff 18%" },
+    "chips": { "active": ["#ff9df0", "#9db4ff"], "angle": 90 },
+    "play": {
+      "fill": ["#ffb38a", "accent", "#8f8bff"],
+      "angle": 135,
+      "shadow": 20,
+      "shadow-fill": "accent 45%"
+    },
+    "cards": { "fill": "text 0%", "hover": "#ffffff 12%" },
+    "rows": { "hover": "#ffffff 10%", "active": "accent 20%", "radius": 12 }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "Gazette",
+  "author": "Rustyfy",
+  "description": "Encre sur papier, titres de une, filets fins",
+  "font": "Georgia",
+  "colors": {
+    "window": "#e9e2d0",
+    "panel": "#f7f2e6",
+    "surface": "#ece5d4",
+    "raised": "#e0d7c1",
+    "menu": "#fbf7ee",
+    "selected": "#d8cdb3",
+    "text": "#1b1814",
+    "subdued": "#5d554a",
+    "track": "#bdb29b",
+    "accent": "#1f3f73",
+    "on-accent": "#fbf7ee"
+  },
+  "text": { "title-font": "Georgia", "title-weight": 900 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 0, "rows": 54, "cards": 146 },
+  "layout": { "library": "left", "player": "top", "gradients": false },
+  "backdrop": { "fill": ["#efe8d7", "#e4dcc7"], "grain": 26 },
+  "zones": {
+    "all": { "fill": "panel 60%", "border": 1, "border-fill": "text 55%" },
+    "page": { "fill": "panel" },
+    "player": { "fill": "panel", "border-fill": "text" },
+    "menu": { "fill": "menu", "border": 1, "border-fill": "text", "shadow": 10 }
+  },
+  "parts": {
+    "all": {
+      "fill": "text 0%",
+      "hover": "text 9%",
+      "active": "text",
+      "border": 1,
+      "border-fill": "text 50%"
+    },
+    "cards": { "border": 0, "hover": "text 8%", "radius": 0 },
+    "tiles": { "fill": "text 0%", "border-fill": "text 30%" },
+    "play": { "fill": "text", "hover": "accent" },
+    "rows": { "hover": "text 7%", "active": "text 12%" },
+    "fields": { "fill": "#ffffff 60%" }
+  }
+}

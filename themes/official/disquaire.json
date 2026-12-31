@@ -1,0 +1,62 @@
+{
+  "name": "Disquaire",
+  "author": "Rustyfy",
+  "description": "Bois verni, papier crème et étiquettes de vinyles",
+  "colors": {
+    "window": "#cf9a5e",
+    "panel": "#f8efdc",
+    "surface": "#efe1c6",
+    "raised": "#e6d3b0",
+    "menu": "#fbf4e6",
+    "selected": "#dcc296",
+    "text": "#2b1a10",
+    "subdued": "#5f4431",
+    "track": "#cdb68f",
+    "accent": "#b5381f",
+    "on-accent": "#fff6e6"
+  },
+  "text": { "title-font": "Constantia", "title-weight": 700 },
+  "shape": { "panels": 6, "covers": 2, "buttons": 16, "gap": 16, "rows": 58, "cards": 160 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 16,
+    "player-width": 86,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#cf9a5e", "#dbab70", "#c48a4c", "#d6a366", "#b97c40"],
+    "angle": 96,
+    "lights": [
+      { "color": "#ffe2ab 55%", "x": 50, "y": 0, "size": 50 },
+      { "color": "#8a4a1c 60%", "x": 50, "y": 100, "size": 55 }
+    ],
+    "grain": 55
+  },
+  "zones": {
+    "all": { "fill": ["#fbf4e4", "#f3e6cb"], "shadow": 24, "shadow-fill": "#3a1806 60%" },
+    "library": { "fill": ["#ecd9b4", "#e2caa0"] },
+    "player": { "fill": ["#f6e4bf", "#ead09f"] },
+    "menu": { "fill": "menu" }
+  },
+  "parts": {
+    "all": {
+      "fill": "#fffaf0 82%",
+      "hover": "#ffffff",
+      "active": "accent",
+      "border": 1,
+      "border-fill": "#8a5a32 35%"
+    },
+    "cards": {
+      "fill": "#fffdf7",
+      "hover": "#ffffff",
+      "border": 0,
+      "shadow": 10,
+      "shadow-fill": "#5a2f12 32%",
+      "radius": 3
+    },
+    "play": { "fill": ["#c9472b", "#a32d16"], "shadow": 12, "shadow-fill": "#5a1a0a 45%" },
+    "tiles": { "radius": 3 },
+    "rows": { "hover": "#d99a4e 24%", "active": "#d99a4e 38%" }
+  }
+}

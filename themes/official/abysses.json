@@ -1,0 +1,47 @@
+{
+  "name": "Abysses",
+  "author": "Rustyfy",
+  "description": "De la surface jusqu’au fond de l’océan",
+  "colors": {
+    "window": "#010a16",
+    "panel": "#04182b",
+    "surface": "#0a2f4a",
+    "raised": "#11425f",
+    "menu": "#062338",
+    "selected": "#1a5a7a",
+    "text": "#eafaff",
+    "subdued": "#9cc7da",
+    "track": "#2c5a72",
+    "accent": "#38e8ff",
+    "on-accent": "#00222c"
+  },
+  "text": { "title-weight": 600 },
+  "shape": { "panels": 0, "covers": 20, "buttons": 20, "gap": 0, "rows": 60, "cards": 164 },
+  "layout": { "library": "right", "gradients": false },
+  "backdrop": {
+    "fill": ["#0b7090", "#0a5784", "#063a63", "#031c38", "#010913"],
+    "angle": 180,
+    "lights": [
+      { "color": "#3fc4e4 38%", "x": 36, "y": 0, "size": 26 },
+      { "color": "#19ffd9 42%", "x": 90, "y": 84, "size": 14 },
+      { "color": "#2f7bff 50%", "x": 8, "y": 90, "size": 22 },
+      { "color": "#a45bff 30%", "x": 46, "y": 92, "size": 16 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": "panel 0%" },
+    "library": { "fill": ["panel 0%", "panel 60%"] },
+    "side": { "fill": ["panel 0%", "panel 60%"] },
+    "player": { "fill": "#010913 70%" },
+    "menu": { "fill": "menu 80%", "blur": 30, "radius": 18, "shine": 40, "shadow": 34 }
+  },
+  "parts": {
+    "all": { "fill": "#d8f8ff 10%", "hover": "#d8f8ff 20%", "radius": 44 },
+    "chips": { "active": "accent" },
+    "cards": { "fill": "#d8f8ff 0%", "hover": "#d8f8ff 12%", "radius": 26 },
+    "play": { "fill": ["#a5f7ff", "accent", "#1590d8"], "shadow": 26, "shadow-fill": "accent 50%" },
+    "rows": { "hover": "accent 12%", "active": "accent 18%", "radius": 20 },
+    "fields": { "radius": 16 },
+    "bubbles": { "fill": "window 42%", "hover": "window 62%" }
+  }
+}

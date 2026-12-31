@@ -1,0 +1,64 @@
+{
+  "name": "Noir et or",
+  "author": "Rustyfy",
+  "description": "Art déco, filets dorés et velours noir",
+  "font": "Palatino Linotype",
+  "colors": {
+    "window": "#060607",
+    "panel": "#0c0c0e",
+    "surface": "#17161a",
+    "raised": "#24211f",
+    "menu": "#0f0f11",
+    "selected": "#38301f",
+    "text": "#f8efd9",
+    "subdued": "#bfae8a",
+    "track": "#463b25",
+    "accent": "#e2b458",
+    "on-accent": "#1a1204"
+  },
+  "text": { "title-font": "Palatino Linotype", "title-weight": 400 },
+  "shape": { "panels": 2, "covers": 2, "buttons": 4, "gap": 14, "rows": 58, "cards": 156 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 14,
+    "player-width": 76,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#1c150a", "#060607", "#1c150a"],
+    "angle": 90,
+    "lights": [
+      { "color": "#e2b458 42%", "x": 50, "y": 0, "size": 30 },
+      { "color": "#b57a26 50%", "x": 50, "y": 100, "size": 38 }
+    ],
+    "grain": 12
+  },
+  "zones": {
+    "all": {
+      "fill": ["#111114 96%", "#08080a 98%"],
+      "border": 1,
+      "border-fill": "accent 85%",
+      "shadow": 18,
+      "shadow-fill": "#000000 70%"
+    },
+    "player": { "border": 2, "border-fill": "accent" },
+    "menu": { "border": 2, "border-fill": "accent" }
+  },
+  "parts": {
+    "all": {
+      "fill": "accent 5%",
+      "hover": "accent 18%",
+      "active": ["#f3d78f", "#c18f37"],
+      "border": 1,
+      "border-fill": "accent 50%"
+    },
+    "cards": { "fill": "accent 0%", "border-fill": "accent 28%" },
+    "play": {
+      "fill": ["#f8e3a6", "#d9ae55", "#a87527"],
+      "hover": ["#fff0c4", "#e6bf6c", "#b9862f"],
+      "angle": 150
+    },
+    "rows": { "hover": "accent 12%", "active": "accent 20%" }
+  }
+}

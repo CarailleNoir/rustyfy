@@ -1,0 +1,46 @@
+{
+  "name": "Écran vert",
+  "author": "Rustyfy",
+  "description": "Quatre verts et de gros pixels, comme en 1989",
+  "font": "Consolas",
+  "colors": {
+    "window": "#8fa833",
+    "panel": "#a9bf45",
+    "surface": "#97ae37",
+    "raised": "#89a02e",
+    "menu": "#b3c84f",
+    "selected": "#7a9226",
+    "text": "#12240f",
+    "subdued": "#2d4619",
+    "track": "#6f8a28",
+    "accent": "#17330f",
+    "on-accent": "#c3d765"
+  },
+  "text": { "title-weight": 900, "weight": 600 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 12, "rows": 52, "cards": 136 },
+  "layout": {
+    "library": "right",
+    "player": "top",
+    "player-margin": 12,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": { "fill": ["#8fa833", "#7d952a"], "grain": 22 },
+  "zones": {
+    "all": { "fill": "panel", "border": 4, "border-fill": "text" },
+    "player": { "fill": "#b9ce57" },
+    "menu": { "fill": "menu", "border": 4 }
+  },
+  "parts": {
+    "all": {
+      "fill": "#c3d765 55%",
+      "hover": "#c3d765",
+      "active": "text",
+      "border": 2,
+      "border-fill": "text"
+    },
+    "cards": { "fill": "text 0%", "border": 0, "hover": "#c3d765", "radius": 0 },
+    "rows": { "hover": "#c3d765 70%", "active": "text 22%" },
+    "play": { "fill": "text", "hover": "subdued" }
+  }
+}

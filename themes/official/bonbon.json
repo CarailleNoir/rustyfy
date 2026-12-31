@@ -1,0 +1,64 @@
+{
+  "name": "Bonbon",
+  "author": "Rustyfy",
+  "description": "Pastels sucrés et formes toutes rondes",
+  "font": "Trebuchet MS",
+  "colors": {
+    "window": "#ffd9ea",
+    "panel": "#fff6fb",
+    "surface": "#ffe6f1",
+    "raised": "#ffd3e6",
+    "menu": "#fffafd",
+    "selected": "#ffc0db",
+    "text": "#4a2145",
+    "subdued": "#85567c",
+    "track": "#f0c3dc",
+    "accent": "#e8408c",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 900, "weight": 400 },
+  "shape": { "panels": 36, "covers": 22, "buttons": 24, "gap": 14, "rows": 62, "cards": 150 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 14,
+    "player-width": 88,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#ffd1e6", "#e6d6ff", "#c9f0ff"],
+    "angle": 130,
+    "lights": [
+      { "color": "#fff3a8 90%", "x": 92, "y": 8, "size": 34 },
+      { "color": "#b8ffd9 90%", "x": 6, "y": 96, "size": 38 },
+      { "color": "#ffb0d5 90%", "x": 50, "y": 50, "size": 34 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff 74%",
+      "border": 3,
+      "border-fill": "#ffffff",
+      "shadow": 18,
+      "shadow-fill": "#d977b0 28%"
+    },
+    "library": { "fill": "#d9fbe9 88%" },
+    "side": { "fill": "#e4dcff 88%" },
+    "player": { "fill": "#fff6c9 92%", "radius": 44 },
+    "menu": { "fill": "menu", "radius": 26 }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 90%",
+      "hover": "#ffc9e1",
+      "active": "accent",
+      "shadow": 6,
+      "shadow-fill": "#d977b0 26%"
+    },
+    "tiles": { "fill": "#ffe0ee", "hover": "#ffc9e1", "radius": 20 },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff", "shadow": 0, "radius": 30 },
+    "play": { "fill": ["#f4609f", "#d82f7c"], "shadow": 14, "shadow-fill": "#e8408c 45%" },
+    "rows": { "hover": "#ffc9e1 60%", "active": "#ffc9e1", "radius": 20 },
+    "bubbles": { "fill": "#ffffff" }
+  }
+}

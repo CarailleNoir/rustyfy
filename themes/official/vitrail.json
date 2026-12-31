@@ -1,0 +1,42 @@
+{
+  "name": "Vitrail",
+  "author": "Rustyfy",
+  "description": "Rubis, saphir et émeraude sertis de plomb",
+  "colors": {
+    "window": "#07070a",
+    "panel": "#1a1030",
+    "surface": "#2b2045",
+    "raised": "#3a2d5a",
+    "menu": "#1a1030",
+    "selected": "#4a3a70",
+    "text": "#fff8ea",
+    "subdued": "#d8cde0",
+    "track": "#5a4e72",
+    "accent": "#ffc83d",
+    "on-accent": "#1a0e00"
+  },
+  "text": { "title-font": "Constantia", "title-weight": 700 },
+  "shape": { "panels": 10, "covers": 6, "buttons": 10, "gap": 6, "rows": 56, "cards": 150 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 6,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": { "fill": ["#0a0a0f", "#050507"] },
+  "zones": {
+    "all": { "border": 1, "border-fill": "#ffffff 34%", "shine": 45 },
+    "library": { "fill": ["#0f6b4a", "#063d33"] },
+    "page": { "fill": ["#1c3fa0", "#2a1a70", "#3c1160"], "angle": 150 },
+    "side": { "fill": ["#a01840", "#5c0c3a"], "angle": 200 },
+    "player": { "fill": ["#a85400", "#a03010", "#7c1236"], "angle": 90 },
+    "menu": { "fill": ["#1c3fa0", "#2a1a70"] }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 14%", "hover": "#ffffff 26%", "active": "accent", "shine": 50 },
+    "cards": { "fill": "#ffffff 0%", "shine": 0, "border": 0 },
+    "play": { "fill": ["#ffe58a", "#ffb020"], "shine": 60 },
+    "rows": { "hover": "#ffffff 14%", "active": "accent 28%" }
+  }
+}

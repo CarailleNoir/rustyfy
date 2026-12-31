@@ -1,0 +1,48 @@
+{
+  "name": "Bulle de savon",
+  "author": "Rustyfy",
+  "description": "Des reflets irisés, tout en rondeurs",
+  "colors": {
+    "window": "#0c0b14",
+    "panel": "#15131f",
+    "surface": "#262336",
+    "raised": "#353149",
+    "menu": "#1d1a2a",
+    "selected": "#4d4768",
+    "text": "#ffffff",
+    "subdued": "#cdc8e0",
+    "track": "#5b5574",
+    "accent": "#ffd9f4",
+    "on-accent": "#2b1030"
+  },
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 40, "covers": 24, "buttons": 24, "gap": 14, "rows": 62, "cards": 158 },
+  "layout": { "player-margin": 14, "player-width": 82, "gradients": false },
+  "backdrop": {
+    "fill": ["#0c0b14", "#14121f"],
+    "lights": [
+      { "color": "#ff5fc0 75%", "x": 2, "y": 22, "size": 24 },
+      { "color": "#7a5cff 75%", "x": 24, "y": 92, "size": 26 },
+      { "color": "#2fe6d0 60%", "x": 46, "y": 10, "size": 20 },
+      { "color": "#ff6fae 65%", "x": 56, "y": 64, "size": 20 },
+      { "color": "#4aa8ff 75%", "x": 78, "y": 92, "size": 26 },
+      { "color": "#b06bff 75%", "x": 94, "y": 18, "size": 26 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["#ff8ad6 18%", "#8fb8ff 12%", "#a58bff 8%", "#7de8ff 14%", "#ffa8c8 18%"], "angle": 135, "blur": 34, "saturation": 170, "refraction": 100, "shine": 100 },
+    "player": { "fill": ["#ff8ad6 22%", "#a58bff 20%", "#7dd8ff 20%", "#7dffd6 20%"], "angle": 90, "radius": 44 },
+    "menu": { "fill": "menu 66%", "blur": 40, "radius": 28, "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "#ffffff 12%", "hover": "#ffffff 24%", "shine": 80, "radius": 44 },
+    "chips": { "active": ["#ffc4ec", "#c9d4ff", "#c2ffe9"], "angle": 90 },
+    "buttons": { "active": ["#ffc4ec", "#c9d4ff", "#c2ffe9"], "angle": 90 },
+    "tiles": { "fill": ["#ff8ad6 22%", "#8fb8ff 18%", "#7dffd6 20%"], "hover": ["#ff8ad6 40%", "#8fb8ff 34%", "#7dffd6 38%"], "angle": 90 },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 14%", "shine": 0, "border": 0, "radius": 32 },
+    "play": { "fill": ["#ffb8ea", "#c4ccff", "#b0ffe4", "#fff0b0"], "angle": 135, "shine": 80, "shadow": 20, "shadow-fill": "#c79bff 45%" },
+    "rows": { "hover": "#ffffff 12%", "active": ["#ff8ad6 28%", "#8fb8ff 24%", "#7dffd6 20%"], "angle": 90, "radius": 26 },
+    "fields": { "radius": 20 },
+    "bubbles": { "fill": "window 52%", "hover": "window 74%" }
+  }
+}

@@ -1,0 +1,11 @@
+[package]
+name = "rustyfy-scene"
+version = "0.5.0"
+edition = "2024"
+description = "Décor et verre des thèmes Rustyfy"
+
+[dependencies]
+rustyfy-theme = { path = "../theme" }
+
+[lints]
+workspace = true

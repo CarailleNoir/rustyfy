@@ -1,5 +1,5 @@
 [workspace]
-members = ["theme"]
+members = ["theme", "scene"]
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
@@ -18,6 +18,7 @@ edition = "2024"
 description = "Client Spotify natif et léger"
 
 [dependencies]
+rustyfy-scene = { path = "scene" }
 rustyfy-theme = { path = "theme" }
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
@@ -66,6 +67,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Registry",
     "Win32_System_StationsAndDesktops",
     "Win32_System_Threading",
+    "Win32_System_Time",
     "Win32_UI_Controls_Dialogs",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
@@ -91,3 +93,9 @@ inherits = "release"
 lto = "off"
 codegen-units = 16
 incremental = true
+
+[profile.release.package.rustyfy-scene]
+opt-level = 3
+
+[profile.quick.package.rustyfy-scene]
+opt-level = 3

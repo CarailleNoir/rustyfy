@@ -1,0 +1,41 @@
+{
+  "name": "Verre fumé",
+  "author": "Rustyfy",
+  "description": "Verre presque noir, un seul rai de lumière",
+  "colors": {
+    "window": "#050505",
+    "panel": "#0b0b0b",
+    "surface": "#171615",
+    "raised": "#242220",
+    "menu": "#121110",
+    "selected": "#35322e",
+    "text": "#f3efe8",
+    "subdued": "#a39d92",
+    "track": "#3a3732",
+    "accent": "#e9d9b6",
+    "on-accent": "#1a150a"
+  },
+  "text": { "title-font": "Segoe UI Variable Display", "title-weight": 400, "weight": 400 },
+  "shape": { "panels": 6, "covers": 2, "buttons": 24, "gap": 6, "rows": 60, "cards": 172 },
+  "layout": { "player-margin": 6, "gradients": false },
+  "backdrop": {
+    "fill": ["#0d0c0b", "#050505"],
+    "lights": [
+      { "color": "#f0c8a4 50%", "x": 60, "y": 0, "size": 26 },
+      { "color": "#80503c 40%", "x": 36, "y": 34, "size": 44 }
+    ],
+    "grain": 36
+  },
+  "zones": {
+    "all": { "fill": ["#000000 28%", "#000000 64%"], "blur": 30, "shine": 45, "refraction": 40 },
+    "menu": { "fill": "#0d0c0b 84%", "blur": 40, "shadow": 40, "shadow-fill": "#000000 70%" }
+  },
+  "parts": {
+    "all": { "fill": "text 5%", "hover": "text 12%" },
+    "chips": { "fill": "text 0%", "active": "accent", "border": 1, "border-fill": "text 18%" },
+    "cards": { "fill": "text 0%", "hover": "text 7%", "radius": 4 },
+    "tiles": { "fill": "text 4%", "hover": "text 11%", "border": 1, "border-fill": "text 8%" },
+    "rows": { "hover": "text 6%", "active": "accent 14%", "radius": 2 },
+    "bubbles": { "fill": "window 40%", "hover": "window 65%" }
+  }
+}

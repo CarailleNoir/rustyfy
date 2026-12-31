@@ -1,0 +1,48 @@
+{
+  "name": "Magma",
+  "author": "Rustyfy",
+  "description": "Roche noire fendue par la lave",
+  "colors": {
+    "window": "#0b0403",
+    "panel": "#140907",
+    "surface": "#24110c",
+    "raised": "#391a10",
+    "menu": "#1c0d09",
+    "selected": "#5e2712",
+    "text": "#fff3e6",
+    "subdued": "#d6ab92",
+    "track": "#5a2c1c",
+    "accent": "#ff7a1a",
+    "on-accent": "#1e0700"
+  },
+  "font": "Bahnschrift",
+  "text": { "title-weight": 700 },
+  "shape": { "panels": 4, "covers": 2, "buttons": 4, "gap": 10, "rows": 54, "cards": 156 },
+  "layout": { "gradients": false },
+  "backdrop": {
+    "fill": ["#2a0703", "#7a1503", "#e24a05", "#ffb021"],
+    "angle": 180,
+    "lights": [
+      { "color": "#fff08a 90%", "x": 20, "y": 100, "size": 26 },
+      { "color": "#ff2d00 80%", "x": 62, "y": 70, "size": 30 },
+      { "color": "#ffd23d 85%", "x": 78, "y": 100, "size": 22 },
+      { "color": "#ff5a00 80%", "x": 4, "y": 40, "size": 18 },
+      { "color": "#d81e00 70%", "x": 98, "y": 24, "size": 22 }
+    ],
+    "grain": 40
+  },
+  "zones": {
+    "all": { "fill": ["#120705 94%", "#1a0906 86%"], "blur": 6, "border": 1, "border-fill": "#ff9a3d 55%", "shadow": 16, "shadow-fill": "#ffb84d 40%" },
+    "player": { "fill": ["#4a0d02 82%", "#160402 92%"], "border": 0, "radius": 0 },
+    "menu": { "fill": "menu 96%", "border-fill": "accent 70%", "shadow": 28, "shadow-fill": "#ff4a00 35%" }
+  },
+  "parts": {
+    "all": { "fill": "accent 10%", "hover": "accent 24%", "border": 1, "border-fill": "accent 30%" },
+    "chips": { "active": ["#ffb021", "#ff5a0a"] },
+    "buttons": { "active": ["#ffb021", "#ff5a0a"] },
+    "cards": { "fill": "accent 0%", "hover": "accent 14%", "border": 0, "radius": 4 },
+    "tiles": { "fill": ["#ff4a00 34%", "#ff4a00 6%"], "hover": ["#ff7a1a 60%", "#ff4a00 18%"], "angle": 90, "border": 0 },
+    "play": { "fill": ["#ffd452", "#ff7a1a", "#e8320a"], "shadow": 24, "shadow-fill": "#ff5a00 60%" },
+    "rows": { "hover": "accent 12%", "active": ["accent 34%", "accent 4%"], "angle": 90, "radius": 2 }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Couchant",
+  "author": "Rustyfy",
+  "description": "Le soleil se pose sur la mer",
+  "colors": {
+    "window": "#1a0e2a",
+    "panel": "#2a1535",
+    "surface": "#4a2448",
+    "raised": "#643153",
+    "menu": "#331a3c",
+    "selected": "#814059",
+    "text": "#fff6ea",
+    "subdued": "#f0cdbf",
+    "track": "#8a5a6c",
+    "accent": "#ffc46b",
+    "on-accent": "#3a1408"
+  },
+  "text": { "title-font": "Georgia", "title-weight": 700 },
+  "shape": { "panels": 18, "covers": 6, "buttons": 20, "gap": 12, "rows": 58, "cards": 160 },
+  "layout": { "library": "right", "gradients": false, "player-margin": 12 },
+  "backdrop": {
+    "fill": ["#24164f", "#5a2070", "#a82a68", "#e8503f", "#ff9a4a"],
+    "angle": 180,
+    "lights": [
+      { "color": "#ff7a4a 75%", "x": 40, "y": 88, "size": 38 },
+      { "color": "#ffc27a 95%", "x": 40, "y": 88, "size": 11 },
+      { "color": "#3a1a6e 60%", "x": 100, "y": 0, "size": 40 }
+    ],
+    "grain": 12
+  },
+  "zones": {
+    "all": { "fill": ["panel 34%", "panel 22%"], "blur": 10, "saturation": 130, "shine": 45 },
+    "player": { "fill": ["#0f2f55 82%", "#081a36 92%"], "radius": 18, "shine": 60, "blur": 12 },
+    "menu": { "fill": "menu 82%", "blur": 30, "shadow": 30 }
+  },
+  "parts": {
+    "all": { "fill": "#ffd9b0 14%", "hover": "#ffd9b0 28%" },
+    "chips": { "active": "accent" },
+    "buttons": { "active": "accent" },
+    "cards": { "fill": "accent 0%", "hover": "#ffd9b0 16%", "radius": 12 },
+    "play": { "fill": ["#ffe6a3", "#ff9a4d"], "shadow": 22, "shadow-fill": "#ff9a3d 55%" },
+    "rows": { "hover": "#ffd9b0 14%", "active": "#ffd9b0 24%", "radius": 10 }
+  }
+}

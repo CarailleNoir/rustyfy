@@ -1,0 +1,39 @@
+{
+  "name": "Noir absolu",
+  "author": "Rustyfy",
+  "description": "Du noir, du vide, et seulement la musique",
+  "font": "Segoe UI Variable Display",
+  "colors": {
+    "window": "#000000",
+    "panel": "#000000",
+    "surface": "#0d0d0d",
+    "raised": "#181818",
+    "menu": "#0a0a0a",
+    "selected": "#222222",
+    "text": "#ffffff",
+    "subdued": "#a3a3a3",
+    "track": "#2b2b2b",
+    "accent": "#ffffff",
+    "on-accent": "#000000"
+  },
+  "text": { "title-weight": 400, "weight": 350 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 16, "gap": 26, "rows": 60, "cards": 176 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 16,
+    "player-width": 62,
+    "gradients": false
+  },
+  "zones": {
+    "player": { "fill": "window" },
+    "menu": { "fill": "menu", "border": 1, "border-fill": "text 14%", "radius": 4 }
+  },
+  "parts": {
+    "all": { "fill": "text 0%", "hover": "text 10%", "active": "text" },
+    "cards": { "hover": "text 6%", "radius": 0 },
+    "rows": { "hover": "text 6%", "active": "text 9%" },
+    "play": { "fill": "text", "hover": "subdued" },
+    "fields": { "border": 1, "border-fill": "text 20%" }
+  }
+}

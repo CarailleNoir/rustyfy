@@ -1,0 +1,67 @@
+{
+  "name": "Synthwave 84",
+  "author": "Rustyfy",
+  "description": "Coucher de soleil rétro sur autoroute violette",
+  "font": "Trebuchet MS",
+  "colors": {
+    "window": "#160a33",
+    "panel": "#1f0f45",
+    "surface": "#33185f",
+    "raised": "#472277",
+    "menu": "#24114e",
+    "selected": "#5b2c91",
+    "text": "#fff1fb",
+    "subdued": "#d3b0e6",
+    "track": "#5a3a86",
+    "accent": "#3df0ee",
+    "on-accent": "#1c0730"
+  },
+  "text": { "title-weight": 900 },
+  "shape": { "panels": 14, "covers": 6, "buttons": 16, "gap": 10, "rows": 56, "cards": 154 },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 14,
+    "player-width": 84,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#12083a", "#3a0f6b", "#a81f86", "#ff5a6e", "#ffb347"],
+    "angle": 180,
+    "lights": [
+      { "color": "#ffe066", "x": 36, "y": 88, "size": 20 },
+      { "color": "#ff2e93 60%", "x": 50, "y": 80, "size": 46 },
+      { "color": "#2de2e6 28%", "x": 0, "y": 0, "size": 34 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["#170a3e 92%", "#260e56 82%", "#5c1470 64%"],
+      "border": 1,
+      "border-fill": "#ff7ad1 45%",
+      "shadow": 26,
+      "shadow-fill": "#ff2e93 35%"
+    },
+    "player": {
+      "fill": ["#1c0a40 88%", "#1c0a40 80%"],
+      "radius": 38,
+      "border-fill": "accent 80%",
+      "shadow-fill": "#2de2e6 40%"
+    },
+    "menu": { "fill": ["#2a1160", "#3d1468"], "border-fill": "#2de2e6 60%" }
+  },
+  "parts": {
+    "all": { "fill": "#ff7ad1 12%", "hover": "#ff7ad1 26%", "border": 1, "border-fill": "#ff7ad1 35%" },
+    "chips": { "active": ["#2de2e6", "#9af7f0"], "angle": 90 },
+    "buttons": { "active": ["#2de2e6", "#9af7f0"], "angle": 90 },
+    "play": {
+      "fill": ["#ffe066", "#ff8a4c", "#ff3d9a"],
+      "hover": ["#fff0a0", "#ff9f66", "#ff5fb0"],
+      "shadow": 20,
+      "shadow-fill": "#ff3d9a 60%"
+    },
+    "cards": { "fill": "#ff7ad1 0%", "border": 0, "radius": 10 },
+    "tiles": { "fill": ["#2de2e6 20%", "#ff5fb7 24%"], "angle": 90 },
+    "rows": { "hover": "#2de2e6 14%", "active": "#ff5fb7 24%" }
+  }
+}

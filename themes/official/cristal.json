@@ -1,0 +1,57 @@
+{
+  "name": "Cristal",
+  "author": "Rustyfy",
+  "description": "Un bloc de glace taillé, qui casse la lumière",
+  "colors": {
+    "window": "#0a2036",
+    "panel": "#12304c",
+    "surface": "#1d4668",
+    "raised": "#2a5b80",
+    "menu": "#153652",
+    "selected": "#3a7299",
+    "text": "#ffffff",
+    "subdued": "#cfe6f5",
+    "track": "#5688a8",
+    "accent": "#d6f4ff",
+    "on-accent": "#0a2a40"
+  },
+  "text": { "title-weight": 500, "weight": 400, "title-font": "Segoe UI Variable Display" },
+  "shape": { "panels": 18, "covers": 3, "buttons": 6, "gap": 16, "rows": 58, "cards": 156 },
+  "layout": { "player-margin": 16, "player-width": 100, "gradients": false },
+  "backdrop": {
+    "fill": ["#0b2c4e", "#1f7fc0", "#0a3560", "#2fa4e0", "#08294a"],
+    "angle": 125,
+    "lights": [
+      { "color": "#8ab8ff 85%", "x": 66, "y": 52, "size": 13 },
+      { "color": "#5aa8ff 80%", "x": 20, "y": 30, "size": 14 },
+      { "color": "#a08cff 75%", "x": 97, "y": 60, "size": 16 },
+      { "color": "#062036 70%", "x": 0, "y": 100, "size": 26 },
+      { "color": "#7fc4ff 65%", "x": 45, "y": 88, "size": 16 }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": ["#d8f0ff 24%", "#d8f0ff 2%", "#d8f0ff 16%", "#d8f0ff 0%", "#d8f0ff 20%"],
+      "angle": 125,
+      "blur": 3,
+      "saturation": 115,
+      "refraction": 100,
+      "shine": 100,
+      "border": 1,
+      "border-fill": "#ffffff 40%",
+      "shadow": 26,
+      "shadow-fill": "#04182c 50%",
+      "radius": 18
+    },
+    "menu": { "fill": "menu 60%", "blur": 26, "radius": 10 },
+    "player": { "radius": 24 }
+  },
+  "parts": {
+    "all": { "fill": ["#ffffff 26%", "#ffffff 8%"], "hover": ["#ffffff 44%", "#ffffff 20%"], "angle": 125, "shine": 70 },
+    "chips": { "active": "accent" },
+    "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 16%", "shine": 0, "border": 0, "radius": 8 },
+    "play": { "fill": ["#ffffff", "#a9e0fa"], "angle": 125, "shadow": 18, "shadow-fill": "#ffffff 40%" },
+    "rows": { "hover": "#ffffff 14%", "active": "#ffffff 22%", "radius": 6 },
+    "bubbles": { "fill": ["window 62%", "window 36%"], "hover": ["window 80%", "window 58%"] }
+  }
+}

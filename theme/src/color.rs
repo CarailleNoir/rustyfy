@@ -21,6 +21,17 @@ impl Color {
         [red, green, blue]
     }
 
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    pub fn over(self, under: Self, share: f32) -> Self {
+        let mut mixed = under.channels();
+        for (channel, own) in mixed.iter_mut().zip(self.channels()) {
+            let level = f32::from(*channel).mul_add(1.0 - share, f32::from(own) * share);
+            *channel = level.round() as u8;
+        }
+        Self::from(mixed)
+    }
+
     pub fn luminance(self) -> f32 {
         let [red, green, blue] = self.channels().map(|channel| {
             let level = f32::from(channel) / 255.0;

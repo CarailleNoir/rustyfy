@@ -1,0 +1,46 @@
+{
+  "name": "Désert",
+  "author": "Rustyfy",
+  "description": "Dunes, ciel turquoise et soleil rasant",
+  "font": "Trebuchet MS",
+  "colors": {
+    "window": "#f0c793",
+    "panel": "#fdf1dd",
+    "surface": "#f7e0bf",
+    "raised": "#f0cfa2",
+    "menu": "#fff6e6",
+    "selected": "#e9bf8a",
+    "text": "#3d1a10",
+    "subdued": "#7f4a33",
+    "track": "#dcae7c",
+    "accent": "#b83a14",
+    "on-accent": "#fff4e2"
+  },
+  "shape": { "panels": 34, "covers": 8, "buttons": 20, "gap": 8, "rows": 56, "cards": 164 },
+  "layout": { "library": "right", "gradients": false },
+  "text": { "title-weight": 700 },
+  "backdrop": {
+    "fill": ["#8fd0cc", "#cfe0c4", "#fbd79a", "#f0a35c", "#d9713a"],
+    "angle": 180,
+    "lights": [
+      { "color": "#fff7d6 95%", "x": 70, "y": 14, "size": 14 },
+      { "color": "#ffe0a0 60%", "x": 70, "y": 14, "size": 40 },
+      { "color": "#c4532a 65%", "x": 15, "y": 100, "size": 34 },
+      { "color": "#e98f4c 70%", "x": 60, "y": 100, "size": 36 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["panel 84%", "#fbdfb4 78%"], "blur": 20 },
+    "player": { "fill": "#fbdcb0 72%", "radius": 0 },
+    "menu": { "fill": "menu", "radius": 18, "shadow": 26, "shadow-fill": "#7a2c10 35%" }
+  },
+  "parts": {
+    "all": { "fill": "#e08a4a 20%", "hover": "#e08a4a 36%" },
+    "bubbles": { "fill": "#fff6e6 70%", "hover": "#fff6e6" },
+    "chips": { "active": "#0f6f70" },
+    "play": { "fill": ["#e8702a", "accent"] },
+    "tiles": { "fill": "#fffaf0 70%", "hover": "#ffffff", "radius": 16 },
+    "cards": { "fill": "text 0%", "hover": "#e08a4a 22%", "radius": 16 },
+    "rows": { "hover": "#e08a4a 20%", "active": "#0f6f70 18%", "radius": 28 }
+  }
+}

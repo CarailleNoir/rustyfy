@@ -1,0 +1,50 @@
+{
+  "name": "Dracula",
+  "author": "Rustyfy",
+  "description": "Palette Dracula, violet, rose et lune pleine",
+  "colors": {
+    "window": "#21222c",
+    "panel": "#282a36",
+    "surface": "#343746",
+    "raised": "#44475a",
+    "menu": "#343746",
+    "selected": "#565a75",
+    "text": "#f8f8f2",
+    "subdued": "#adb5d9",
+    "track": "#565d84",
+    "accent": "#bd93f9",
+    "on-accent": "#21182f"
+  },
+  "shape": { "panels": 12, "covers": 2, "buttons": 4, "gap": 12, "rows": 56, "cards": 158 },
+  "layout": { "library": "right", "player-margin": 12, "player-width": 100 },
+  "text": { "title-weight": 800 },
+  "backdrop": {
+    "fill": ["#191a21", "#21222c", "#2b2140"],
+    "angle": 160,
+    "lights": [
+      { "color": "#f8f8f2 95%", "x": 74, "y": 3, "size": 5 },
+      { "color": "#bd93f9 60%", "x": 74, "y": 2, "size": 26 },
+      { "color": "#ff79c6 30%", "x": 100, "y": 60, "size": 34 },
+      { "color": "#ff5555 16%", "x": 0, "y": 100, "size": 34 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": ["panel 80%", "panel 90%"], "border": 1, "border-fill": "accent 34%" },
+    "player": {
+      "fill": ["#3a2d55", "#4a2947"],
+      "angle": 90,
+      "border-fill": "#ff79c6 55%",
+      "shadow": 26,
+      "shadow-fill": "#bd93f9 30%"
+    },
+    "menu": { "fill": "menu", "border-fill": "accent 55%", "shadow": 30, "shadow-fill": "#000000 60%" }
+  },
+  "parts": {
+    "all": { "fill": "#6272a4 26%", "hover": "#6272a4 44%" },
+    "chips": { "fill": "accent 14%", "hover": "accent 28%", "active": "#ff79c6" },
+    "play": { "fill": ["#ff79c6", "accent"], "angle": 135, "radius": 12 },
+    "tiles": { "border": 1, "border-fill": "accent 24%" },
+    "rows": { "hover": "#6272a4 28%", "active": "accent 24%", "radius": 4 },
+    "cards": { "fill": "text 0%", "hover": "#6272a4 30%" }
+  }
+}

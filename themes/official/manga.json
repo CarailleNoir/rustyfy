@@ -1,0 +1,47 @@
+{
+  "name": "Manga",
+  "author": "Rustyfy",
+  "description": "Cases noires, trame grise et une seule couleur",
+  "colors": {
+    "window": "#ffffff",
+    "panel": "#ffffff",
+    "surface": "#f0f0f0",
+    "raised": "#e2e2e2",
+    "menu": "#ffffff",
+    "selected": "#d2d2d2",
+    "text": "#000000",
+    "subdued": "#4c4c4c",
+    "track": "#bdbdbd",
+    "accent": "#e3001b",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 900, "weight": 500 },
+  "shape": { "panels": 0, "covers": 2, "buttons": 0, "gap": 10, "rows": 56, "cards": 152 },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 10,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": { "fill": ["#ffffff", "#b8b8b8", "#6e6e6e"], "angle": 180, "grain": 100 },
+  "zones": {
+    "all": { "fill": "#ffffff", "border": 3, "border-fill": "text" },
+    "library": { "fill": ["#ffffff", "#c4c4c4"] },
+    "side": { "fill": ["#ffffff", "#ffffff", "#c4c4c4"] },
+    "player": { "fill": "#ffffff" },
+    "menu": { "border": 3 }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff",
+      "hover": "text 14%",
+      "active": "accent",
+      "border": 2,
+      "border-fill": "text"
+    },
+    "cards": { "fill": "#ffffff 0%", "border": 0, "radius": 0 },
+    "play": { "fill": "accent", "hover": "#ff4a5e", "border": 3, "border-fill": "text" },
+    "rows": { "hover": "text 10%", "active": "accent 22%" }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Néon",
+  "author": "Rustyfy",
+  "description": "Enseignes roses et bleues sous la pluie",
+  "colors": {
+    "window": "#07040f",
+    "panel": "#0d0819",
+    "surface": "#1a1030",
+    "raised": "#2a1a4a",
+    "menu": "#130b24",
+    "selected": "#43246e",
+    "text": "#fdf4ff",
+    "subdued": "#bda9dd",
+    "track": "#46306c",
+    "accent": "#ff3fb4",
+    "on-accent": "#1c0012"
+  },
+  "font": "Bahnschrift",
+  "text": { "title-weight": 600, "weight": 400 },
+  "shape": { "panels": 14, "covers": 10, "buttons": 10, "gap": 18, "rows": 56, "cards": 154 },
+  "layout": { "player": "top", "player-margin": 16, "player-width": 100, "gradients": false },
+  "backdrop": {
+    "fill": ["#0b0520", "#07040f", "#0a0418"],
+    "lights": [
+      { "color": "#ff2aa0 40%", "x": 0, "y": 100, "size": 34 },
+      { "color": "#22d8ff 34%", "x": 100, "y": 100, "size": 38 },
+      { "color": "#7a2bff 45%", "x": 50, "y": 30, "size": 46 }
+    ],
+    "grain": 30
+  },
+  "zones": {
+    "all": { "fill": "panel 78%", "blur": 20, "border": 2, "shadow": 24 },
+    "library": { "border-fill": "#ffd23f", "shadow-fill": "#ffb020 45%" },
+    "page": { "border-fill": "accent", "shadow-fill": "accent 50%" },
+    "side": { "border-fill": "#2fe0ff", "shadow-fill": "#2fe0ff 45%" },
+    "player": { "border-fill": "#8f5bff", "shadow-fill": "#8f5bff 55%", "radius": 22 },
+    "menu": { "fill": "menu 94%", "border": 1, "border-fill": "#2fe0ff", "shadow-fill": "#2fe0ff 35%" }
+  },
+  "parts": {
+    "all": { "fill": "accent 6%", "hover": "accent 24%", "border": 1, "border-fill": "accent 70%" },
+    "bubbles": { "fill": "#2fe0ff 6%", "hover": "#2fe0ff 24%", "border-fill": "#2fe0ff 70%" },
+    "chips": { "active": "accent" },
+    "buttons": { "active": "#2fe0ff" },
+    "cards": { "fill": "accent 0%", "hover": "accent 16%", "border": 0 },
+    "tiles": { "fill": "#2fe0ff 7%", "hover": "#2fe0ff 22%", "border-fill": "#2fe0ff 45%" },
+    "play": { "shadow": 28, "shadow-fill": "accent 70%" },
+    "rows": { "hover": "#2fe0ff 12%", "active": "accent 26%", "radius": 8 }
+  }
+}
