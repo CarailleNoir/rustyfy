@@ -1,0 +1,162 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { SongRow, SongSource, Player, Actions, Menu } from "models.slint";
+import { Icon, IconButton, Label, Cover, Badge } from "widgets.slint";
+
+component SongLine inherits Rectangle {
+    in property <SongRow> song;
+    in property <int> number;
+    in property <bool> wide;
+    in property <bool> bare;
+    in property <bool> artwork: true;
+    in property <bool> roomy;
+    callback play;
+    private property <bool> current: Player.uri != "" && song.uri == Player.uri;
+    private property <bool> lit: area.has-hover || start.has-hover || singer.has-hover || record.has-hover || save.hovered || more.hovered;
+    private property <length> text-x: bare ? 0px : 49px;
+    private property <length> picture: roomy ? 48px : 40px;
+    private property <length> title-x: text-x + (artwork ? picture + 13px : 0px);
+    private property <length> album-x: root.width * 0.56;
+    private property <length> title-width: (wide ? album-x - 24px : root.width - 132px) - title-x;
+
+    height: roomy ? 64px : Theme.row;
+    border-radius: 4px;
+    background: lit ? Theme.tinted : transparent;
+    accessible-role: button;
+    accessible-label: song.title + ", " + song.artists;
+    accessible-action-default => { root.play(); }
+
+    function open-menu(x: length, y: length) {
+        Menu.song = song;
+        Menu.x = x;
+        Menu.y = y;
+        Menu.open = true;
+    }
+
+    bounce := Timer {
+        interval: 450ms;
+        running: false;
+        triggered => { self.running = false; }
+    }
+
+    area := TouchArea {
+        double-clicked => { root.play(); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.open-menu(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+
+    if !bare: Rectangle {
+        x: 8px;
+        width: 33px;
+        if !lit && !(current && Player.playing): Label { text: number; font-size: 16px; color: current ? Theme.accent : Theme.subdued; horizontal-alignment: center; width: 100%; }
+        if !lit && current && Player.playing: Icon { glyph: Icons.equalizer; tint: Theme.accent; }
+        if lit: Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; size: 14px; tint: Theme.text; }
+    }
+    start := TouchArea {
+        x: bare ? 1px : 8px;
+        width: bare ? picture : 33px;
+        mouse-cursor: pointer;
+        clicked => {
+            if (bounce.running) {
+                return;
+            }
+            if (current) {
+                Actions.toggle();
+            } else {
+                bounce.running = true;
+                root.play();
+            }
+        }
+    }
+
+    if artwork: Cover { x: text-x + 1px; width: picture; height: picture; source: song.cover; }
+    if artwork && bare && lit: Rectangle {
+        x: text-x + 1px;
+        width: picture;
+        height: picture;
+        border-radius: 4px;
+        background: #00000080;
+        Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; tint: Theme.text; }
+    }
+    Label { x: title-x; y: roomy ? 11px : 7px; height: 22px; width: title-width; text: song.title; font-size: 16px; color: current ? Theme.accent : Theme.text; }
+    if song.explicit: Badge { x: title-x; y: roomy ? 36px : 31px; }
+    performer := Label {
+        x: title-x + (song.explicit ? 20px : 0px);
+        y: roomy ? 34px : 29px;
+        height: 20px;
+        width: title-width - (song.explicit ? 20px : 0px);
+        text: (roomy ? "Titre • " : "") + song.artists;
+        color: lit ? Theme.text : Theme.subdued;
+    }
+    singer := TouchArea {
+        x: title-x + (song.explicit ? 20px : 0px);
+        y: roomy ? 34px : 29px;
+        width: min(performer.preferred-width, performer.width);
+        height: 20px;
+        mouse-cursor: pointer;
+        clicked => { Actions.open-artist-of(song.uri); }
+    }
+    if wide: Label { x: album-x; width: root.width - album-x - 140px; text: song.album; color: lit ? Theme.text : Theme.subdued; }
+    record := TouchArea {
+        x: album-x;
+        width: root.width - album-x - 140px;
+        height: 24px;
+        visible: wide;
+        mouse-cursor: pointer;
+        clicked => { Actions.open-album-of(song.uri); }
+    }
+
+    save := Rectangle {
+        out property <bool> hovered: toggle.has-hover;
+        x: root.width - 124px;
+        width: 32px;
+        height: 32px;
+        visible: song.saved || lit;
+        Icon { glyph: song.saved ? Icons.added : Icons.add; tint: song.saved ? Theme.accent : toggle.has-hover ? Theme.text : Theme.subdued; }
+        toggle := TouchArea { mouse-cursor: pointer; clicked => { Actions.set-saved(song.uri, !song.saved); } }
+    }
+    Label { x: root.width - 90px; width: 44px; horizontal-alignment: right; text: song.duration; color: Theme.subdued; }
+    more := Rectangle {
+        out property <bool> hovered: dots.has-hover;
+        x: root.width - 40px;
+        width: 32px;
+        height: 32px;
+        visible: lit;
+        Icon { glyph: Icons.more; tint: Theme.text; }
+        dots := TouchArea { mouse-cursor: pointer; clicked => { root.open-menu(root.absolute-position.x + root.width - 200px, root.absolute-position.y + 40px); } }
+    }
+}
+
+export component SongTable inherits Rectangle {
+    in property <[SongRow]> songs;
+    in property <SongSource> source;
+    in property <length> scrolled;
+    in property <length> window;
+    in property <bool> artwork: true;
+    in property <bool> bare;
+    in property <bool> roomy;
+    private property <length> pitch: roomy ? 64px : Theme.row;
+    in property <int> limit: 100000;
+    private property <int> total: min(songs.length, limit);
+    private property <int> first: clamp(floor(scrolled / pitch) - 1, 0, max(0, total - 1));
+    private property <int> shown: clamp(ceil(window / pitch) + 3, 0, max(0, total - first));
+
+    height: total * pitch;
+
+    changed first => { Actions.songs-visible(source, first); }
+
+    for slot in shown: SongLine {
+        y: (first + slot) * pitch;
+        width: root.width;
+        song: songs[first + slot];
+        number: first + slot + 1;
+        wide: root.width >= 640px && !root.roomy;
+        artwork: root.artwork;
+        bare: root.bare;
+        roomy: root.roomy;
+        play => { Actions.play-song(source, first + slot); }
+    }
+}

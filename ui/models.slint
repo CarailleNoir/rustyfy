@@ -1,0 +1,221 @@
+export enum Stage { starting, installing, ready, login, opened, failed }
+export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings }
+export enum LyricsState { missing, loading, plain, synced }
+export enum SidePanel { hidden, playing, queue }
+export enum RepeatMode { off, context, track }
+export enum Shelf { all, playlists, albums, artists }
+export enum HomeFilter { all, music, podcasts }
+export enum SearchFilter { all, songs, artists, albums, playlists }
+export enum SongSource { page, search, queue }
+
+export struct EntryRow {
+    uri: string,
+    title: string,
+    subtitle: string,
+    untitled: bool,
+    cover: image,
+    round: bool,
+    pinned: bool,
+    liked: bool,
+}
+
+export struct SongRow {
+    uri: string,
+    title: string,
+    artists: string,
+    album: string,
+    duration: string,
+    explicit: bool,
+    saved: bool,
+    cover: image,
+}
+
+export struct ShelfRow {
+    overline: string,
+    title: string,
+    cards: [EntryRow],
+}
+
+export struct LyricLine {
+    start: int,
+    text: string,
+}
+
+export struct Header {
+    uri: string,
+    category: string,
+    title: string,
+    owner: string,
+    detail: string,
+    description: string,
+    footer: string,
+    tint: color,
+    liked: bool,
+    verified: bool,
+    saved: bool,
+    savable: bool,
+}
+
+export global Session {
+    in property <Stage> stage: Stage.starting;
+    in property <string> message;
+    in property <string> problem;
+    in property <int> progress;
+    in property <string> memory;
+    in property <bool> windowed: true;
+    in property <string> user;
+    in property <image> avatar;
+    in property <bool> maximized;
+    in property <bool> fullscreen;
+    in property <bool> can-go-back;
+    in property <bool> can-go-forward;
+    out property <bool> ready: stage == Stage.ready;
+}
+
+export global Player {
+    in property <string> uri;
+    in property <string> title;
+    in property <string> artists;
+    in property <string> context;
+    in property <string> context-uri;
+    in property <image> cover;
+    in property <color> tint: #535353;
+    in property <int> duration;
+    in-out property <int> position: -1;
+    in property <bool> playing;
+    in property <bool> advertisement;
+    in property <bool> saved;
+    in property <bool> shuffle;
+    in property <RepeatMode> repeat;
+    in property <float> volume: 1;
+    in property <string> artist-uri;
+    in property <string> artist-name;
+    in property <string> artist-listeners;
+    in property <string> artist-about;
+    in property <image> artist-cover;
+    in property <bool> artist-followed;
+    out property <bool> present: Session.ready && title != "";
+    out property <bool> controllable: present && !advertisement;
+
+    public pure function hosts(entry: string, name: string) -> bool {
+        entry != "" && (context-uri != "" ? context-uri == entry : context != "" && context == name)
+    }
+}
+
+export global Library {
+    in property <[EntryRow]> entries;
+    in property <[EntryRow]> playlists;
+    in-out property <Shelf> shelf: Shelf.all;
+    in-out property <bool> expanded: false;
+}
+
+export global Home {
+    in property <[EntryRow]> shortcuts;
+    in property <[ShelfRow]> music;
+    in property <[ShelfRow]> podcasts;
+    in property <bool> complete;
+    in property <bool> mixes-awaited: true;
+    in-out property <HomeFilter> filter: HomeFilter.all;
+}
+
+export global Page {
+    in property <PageKind> kind: PageKind.home;
+    in property <Header> header;
+    in property <image> cover;
+    in property <[SongRow]> songs;
+    in property <[ShelfRow]> shelves;
+    in property <bool> loading;
+    in property <bool> failed;
+    in property <int> turn;
+}
+
+export global Account {
+    in property <string> name;
+    in property <string> username;
+    in property <string> plan;
+    in property <string> country;
+    in property <image> picture;
+    in property <string> summary;
+    in property <[ShelfRow]> shelves;
+}
+
+export global Preferences {
+    in-out property <bool> lyrics;
+    in-out property <bool> skip-silent;
+    in-out property <bool> playing-panel;
+    in-out property <bool> wide-library;
+    in-out property <bool> at-startup;
+    in-out property <int> memory-limit;
+    in property <bool> startup-available;
+    in property <string> version;
+}
+
+export global Lyrics {
+    in property <[LyricLine]> lines;
+    in property <int> active: -1;
+    in property <LyricsState> state: LyricsState.missing;
+}
+
+export global Results {
+    in property <string> text;
+    in property <EntryRow> best;
+    in property <[ShelfRow]> featured;
+    in property <[SongRow]> songs;
+    in property <[EntryRow]> artists;
+    in property <[EntryRow]> albums;
+    in property <[EntryRow]> playlists;
+    in-out property <SearchFilter> filter: SearchFilter.all;
+}
+
+export global Queue {
+    in property <[SongRow]> songs;
+    in-out property <SidePanel> panel: SidePanel.playing;
+}
+
+export global Menu {
+    in-out property <bool> open;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <SongRow> song;
+}
+
+export global Actions {
+    callback go-home();
+    callback go-back();
+    callback go-forward();
+    callback toggle-lyrics();
+    callback open-account();
+    callback open-profile();
+    callback open(string);
+    callback play-context(string);
+    callback play-song(SongSource, int);
+    callback songs-visible(SongSource, int);
+    callback search(string);
+    callback filter-library(Shelf);
+    callback refresh-queue();
+    callback set-saved(string, bool);
+    callback enqueue(string);
+    callback open-artist-of(string);
+    callback open-album-of(string);
+    callback add-to-playlist(string, string);
+    callback create-playlist(string);
+    callback open-settings();
+    callback save-preferences();
+    callback log-in();
+    callback log-out();
+    callback restart();
+    callback retry();
+    callback toggle();
+    callback next();
+    callback previous();
+    callback seek(int);
+    callback set-volume(float);
+    callback toggle-shuffle();
+    callback cycle-repeat();
+    callback drag-window();
+    callback resize-window(int);
+    callback minimize();
+    callback toggle-maximized();
+    callback toggle-fullscreen();
+    callback close();
+}

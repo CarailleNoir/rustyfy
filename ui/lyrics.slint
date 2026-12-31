@@ -1,0 +1,80 @@
+import { Theme } from "theme.slint";
+import { Lyrics, LyricsState, Player, Actions } from "models.slint";
+import { Label, ScrollArea } from "widgets.slint";
+import { Bone } from "skeleton.slint";
+
+export component LyricsPage inherits Rectangle {
+    private property <length> inset: root.width >= 720px ? 64px : 24px;
+    private property <length> letter: root.width >= 720px ? 32px : 24px;
+    private property <bool> guided: true;
+
+    background: Player.tint;
+
+    function follow(top: length, size: length) {
+        if (guided) {
+            scroll.glide(top + size / 2 - root.height * 0.4);
+        }
+    }
+
+    Timer {
+        interval: 4s;
+        running: !guided;
+        triggered => { root.guided = true; }
+    }
+
+    scroll := ScrollArea {
+        content-height: words.preferred-height;
+        scrolled-by-hand => { root.guided = false; }
+
+        words := VerticalLayout {
+            x: inset;
+            y: 0;
+            width: root.width - 2 * inset;
+            padding-top: 48px;
+            padding-bottom: Lyrics.state == LyricsState.synced ? root.height / 2 : 48px;
+            spacing: 14px;
+            for line[index] in Lyrics.lines: verse := Text {
+                private property <bool> active: Lyrics.active == index;
+                text: line.text != "" ? line.text : Lyrics.state == LyricsState.synced ? "♪" : " ";
+                font-family: Theme.title;
+                font-size: letter;
+                font-weight: 700;
+                wrap: word-wrap;
+                color: Lyrics.state != LyricsState.synced || active || touch.has-hover ? Theme.text : index < Lyrics.active ? #ffffffa6 : #000000a6;
+                changed active => {
+                    if (self.active) {
+                        root.follow(self.y, self.height);
+                    }
+                }
+                touch := TouchArea {
+                    enabled: Lyrics.state == LyricsState.synced && Player.controllable;
+                    mouse-cursor: pointer;
+                    clicked => { Actions.seek(line.start); root.guided = true; }
+                }
+            }
+            if Lyrics.lines.length > 0: Text {
+                text: "Paroles fournies par LRCLIB";
+                font-family: Theme.body;
+                font-size: 14px;
+                color: #ffffffb3;
+            }
+        }
+    }
+
+    if Lyrics.state == LyricsState.loading: Rectangle {
+        for index in 7: Bone {
+            x: inset;
+            y: 52px + index * (letter * 1.2 + 16px);
+            width: min(root.width - 2 * inset, 240px + mod(index * 137, 260) * 1px);
+            height: letter;
+        }
+    }
+    if Lyrics.state == LyricsState.missing: Label {
+        width: root.width - 48px;
+        text: Player.advertisement ? "Les paroles reviennent après la publicité" : Player.present ? "Pas de paroles pour ce titre" : "Lance un titre pour voir ses paroles";
+        heading: true;
+        font-size: 24px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}

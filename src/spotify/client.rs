@@ -1,0 +1,418 @@
+use std::fmt;
+use std::io::{self, Read};
+use std::panic::resume_unwind;
+use std::path::PathBuf;
+use std::process::{Command, Output, Stdio};
+use std::sync::mpsc;
+use std::thread::{self, ScopedJoinHandle};
+use std::time::Duration;
+
+use serde::de::DeserializeOwned;
+
+use super::model::{
+    ContainsPage, Current, DevicesPage, Entity, LibraryItem, LibraryPage, LookupPage, NowPlaying,
+    PlaylistPage, Provider, QueuePage, SearchPage, Song, User,
+};
+use crate::host;
+
+const LIBRARY_PAGE: usize = 100;
+const PLAYLIST_PAGE: usize = 200;
+const LOOKUP_BATCH: usize = 40;
+const ENTITY_FIELDS: &str =
+    "duration,content_ratings,release_date,copyright,monthly_listeners,is_verified";
+const PARALLEL_CALLS: usize = 5;
+const CALL_TIMEOUT: Duration = Duration::from_secs(20);
+const VOLUME_SCALE: f32 = 100.0;
+
+#[derive(Debug)]
+pub enum ClientError {
+    Launch(io::Error),
+    Refused(String),
+    Format(serde_json::Error),
+    TimedOut,
+}
+
+impl fmt::Display for ClientError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Launch(error) => write!(formatter, "outil Spotify introuvable : {error}"),
+            Self::Refused(message) => write!(formatter, "Spotify a refusé : {message}"),
+            Self::TimedOut => formatter.write_str("Spotify ne répond pas"),
+            Self::Format(error) => write!(formatter, "réponse Spotify illisible : {error}"),
+        }
+    }
+}
+
+impl std::error::Error for ClientError {}
+
+pub type Result<T> = std::result::Result<T, ClientError>;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Repeat {
+    #[default]
+    Off,
+    Context,
+    Track,
+}
+
+impl Repeat {
+    pub fn cycled(self) -> Self {
+        match self {
+            Self::Off => Self::Context,
+            Self::Context => Self::Track,
+            Self::Track => Self::Off,
+        }
+    }
+
+    fn argument(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Context => "context",
+            Self::Track => "track",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchKind {
+    Everything,
+    Songs,
+    Artists,
+    Albums,
+    Playlists,
+    Shows,
+}
+
+impl SearchKind {
+    fn argument(self) -> Option<&'static str> {
+        match self {
+            Self::Everything => None,
+            Self::Songs => Some("track"),
+            Self::Artists => Some("artist"),
+            Self::Albums => Some("album"),
+            Self::Playlists => Some("playlist"),
+            Self::Shows => Some("show"),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct Client {
+    executable: PathBuf,
+}
+
+impl Client {
+    pub fn new(executable: PathBuf) -> Self {
+        Self { executable }
+    }
+
+    pub fn is_logged_in(&self) -> Result<bool> {
+        self.run(&["status"])
+            .map(|output| output.contains("Logged in: Yes"))
+    }
+
+    pub fn user(&self) -> Result<User> {
+        self.query(&["me"])
+    }
+
+    pub fn library(&self) -> Result<Vec<LibraryItem>> {
+        let mut items = Vec::new();
+        loop {
+            let offset = items.len().to_string();
+            let limit = LIBRARY_PAGE.to_string();
+            let page: LibraryPage =
+                self.query(&["library", "list", "--limit", &limit, "--offset", &offset])?;
+            let received = page.items.len();
+            items.extend(page.items);
+            if !page.has_more || received == 0 {
+                return Ok(items);
+            }
+        }
+    }
+
+    pub fn playlist(&self, uri: &str) -> Result<Vec<Song>> {
+        let first = self.playlist_page(uri, 0)?;
+        let mut songs = first.tracks;
+        if songs.is_empty() || songs.len() >= first.track_count {
+            return Ok(songs);
+        }
+        let offsets: Vec<usize> = (songs.len()..first.track_count)
+            .step_by(PLAYLIST_PAGE)
+            .collect();
+        for group in offsets.chunks(PARALLEL_CALLS) {
+            let pages: Vec<Result<PlaylistPage>> = thread::scope(|scope| {
+                let calls: Vec<_> = group
+                    .iter()
+                    .map(|&offset| scope.spawn(move || self.playlist_page(uri, offset)))
+                    .collect();
+                calls.into_iter().map(join).collect()
+            });
+            for page in pages {
+                songs.extend(page?.tracks);
+            }
+        }
+        Ok(songs)
+    }
+
+    fn playlist_page(&self, uri: &str, offset: usize) -> Result<PlaylistPage> {
+        self.query(&[
+            "playlist",
+            "get",
+            uri,
+            "--limit",
+            &PLAYLIST_PAGE.to_string(),
+            "--offset",
+            &offset.to_string(),
+        ])
+    }
+
+    pub fn search(&self, text: &str, kind: SearchKind, limit: usize) -> Result<SearchPage> {
+        let limit = limit.to_string();
+        let text = text.trim_start_matches('-');
+        let mut arguments = vec!["search", text, "--limit", &limit];
+        if let Some(kind) = kind.argument() {
+            arguments.extend_from_slice(&["--type", kind]);
+        }
+        self.query(&arguments)
+    }
+
+    pub fn queue(&self) -> Result<Vec<Song>> {
+        self.query::<QueuePage>(&["queue", "list"])
+            .map(|page| page.next_tracks.into_iter().map(Song::from).collect())
+    }
+
+    pub fn current(&self) -> Result<Option<Current>> {
+        self.query::<NowPlaying>(&["now-playing"])
+            .map(|page| page.currently_playing)
+    }
+
+    pub fn lookup(&self, uris: &[&str]) -> Result<Vec<Entity>> {
+        let mut entities = Vec::with_capacity(uris.len());
+        for batch in uris.chunks(LOOKUP_BATCH) {
+            let mut arguments = vec!["lookup"];
+            arguments.extend_from_slice(batch);
+            arguments.extend_from_slice(&["--fields", ENTITY_FIELDS]);
+            entities.extend(self.query::<LookupPage>(&arguments)?.entities);
+        }
+        Ok(entities)
+    }
+
+    pub fn are_saved(&self, uris: &[&str]) -> Result<Vec<bool>> {
+        if uris.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut arguments = vec!["library", "contains"];
+        arguments.extend_from_slice(uris);
+        let page: ContainsPage = self.query(&arguments)?;
+        Ok(uris
+            .iter()
+            .map(|&uri| page.contains.get(uri).copied().unwrap_or_default())
+            .collect())
+    }
+
+    pub fn is_saved(&self, uri: &str) -> Result<bool> {
+        self.are_saved(&[uri])
+            .map(|saved| saved.first().copied().unwrap_or_default())
+    }
+
+    pub fn volume(&self) -> Result<Option<f32>> {
+        self.query::<DevicesPage>(&["devices", "list"]).map(|page| {
+            page.devices
+                .into_iter()
+                .find(|device| device.is_self)
+                .map(|device| device.volume / VOLUME_SCALE)
+        })
+    }
+
+    pub fn set_saved(&self, uri: &str, saved: bool) -> Result<()> {
+        let action = if saved { "add" } else { "remove" };
+        self.send(&["library", action, uri])
+    }
+
+    pub fn add_to_playlist(&self, playlist: &str, song: &str) -> Result<()> {
+        self.send(&["playlist", "add", playlist, song])
+    }
+
+    pub fn create_playlist(&self, name: &str) -> Result<Option<String>> {
+        let output = self.run(&["playlist", "create", name, "--format", "json"])?;
+        Ok(output
+            .find("spotify:playlist:")
+            .and_then(|start| output[start..].split(['"', ' ', '\n']).next())
+            .map(str::to_owned))
+    }
+
+    pub fn play(&self, uri: &str) -> Result<()> {
+        self.send(&["play", uri])
+    }
+
+    pub fn resume(&self) -> Result<()> {
+        self.send(&["resume"])
+    }
+
+    pub fn pause(&self) -> Result<()> {
+        self.send(&["pause"])
+    }
+
+    pub fn next(&self) -> Result<()> {
+        self.send(&["next"])
+    }
+
+    pub fn previous(&self) -> Result<()> {
+        self.send(&["previous"])
+    }
+
+    pub fn enqueue(&self, uri: &str) -> Result<()> {
+        self.send(&["queue", "add", uri])
+    }
+
+    pub fn dequeue(&self, uri: &str) -> Result<()> {
+        let page: QueuePage = self.query(&["queue", "list"])?;
+        let position = page
+            .next_tracks
+            .iter()
+            .position(|song| song.provider == Provider::Queue && song.uri == uri);
+        position.map_or(Ok(()), |position| {
+            self.send(&["queue", "remove", &position.to_string()])
+        })
+    }
+
+    pub fn seek(&self, position_ms: u64) -> Result<()> {
+        self.send(&["seek", &position_ms.to_string()])
+    }
+
+    pub fn set_volume(&self, level: f32) -> Result<()> {
+        self.send(&["volume", &format!("{:.2}", level.clamp(0.0, 1.0))])
+    }
+
+    pub fn set_shuffle(&self, enabled: bool) -> Result<()> {
+        self.send(&["shuffle", if enabled { "on" } else { "off" }])
+    }
+
+    pub fn set_repeat(&self, repeat: Repeat) -> Result<()> {
+        self.send(&["repeat", repeat.argument()])
+    }
+
+    fn query<T: DeserializeOwned>(&self, arguments: &[&str]) -> Result<T> {
+        let mut arguments = arguments.to_vec();
+        arguments.extend_from_slice(&["--format", "json"]);
+        let output = self.run(&arguments)?;
+        serde_json::from_str(&output).map_err(ClientError::Format)
+    }
+
+    fn send(&self, arguments: &[&str]) -> Result<()> {
+        self.run(arguments).map(drop)
+    }
+
+    fn run(&self, arguments: &[&str]) -> Result<String> {
+        let mut command = Command::new(&self.executable);
+        command.args(arguments);
+        host::hide_console(&mut command);
+        let output = finish(command)?;
+        let text = String::from_utf8_lossy(&output.stdout).into_owned();
+        if output.status.success() {
+            return Ok(text);
+        }
+        let details = String::from_utf8_lossy(&output.stderr);
+        let message = details
+            .lines()
+            .chain(text.lines())
+            .find(|line| !line.trim().is_empty());
+        Err(ClientError::Refused(
+            message.unwrap_or("raison inconnue").trim().to_owned(),
+        ))
+    }
+}
+
+fn finish(mut command: Command) -> Result<Output> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(ClientError::Launch)?;
+    let (finished, awaited) = mpsc::channel();
+    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
+    thread::scope(|scope| {
+        let output = scope.spawn(move || {
+            let text = drain(stdout);
+            let _ = finished.send(());
+            text
+        });
+        let errors = scope.spawn(move || drain(stderr));
+        let late = awaited.recv_timeout(CALL_TIMEOUT).is_err();
+        if late {
+            let _ = child.kill();
+        }
+        let status = child.wait().map_err(ClientError::Launch)?;
+        let output = Output {
+            status,
+            stdout: join(output),
+            stderr: join(errors),
+        };
+        if late {
+            return Err(ClientError::TimedOut);
+        }
+        Ok(output)
+    })
+}
+
+fn drain(pipe: Option<impl Read>) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    if let Some(mut pipe) = pipe {
+        let _ = pipe.read_to_end(&mut bytes);
+    }
+    bytes
+}
+
+pub fn join<T>(handle: ScopedJoinHandle<'_, T>) -> T {
+    handle.join().unwrap_or_else(|panic| resume_unwind(panic))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::model::{Entity, ItemKind, LibraryPage, LookupPage, NowPlaying};
+    use super::*;
+
+    #[test]
+    fn library_keeps_unknown_kinds() -> std::result::Result<(), serde_json::Error> {
+        let page: LibraryPage = serde_json::from_str(
+            r#"{"items":[{"uri":"spotify:playlist:a","name":"A","type":"playlist","artists":[]},{"uri":"spotify:venue:b","name":"B","type":"venue"}],"total":2,"has_more":false}"#,
+        )?;
+        let kinds: Vec<_> = page
+            .items
+            .iter()
+            .map(|item| ItemKind::of(&item.uri))
+            .collect();
+        assert_eq!(kinds, [ItemKind::Playlist, ItemKind::Other]);
+        Ok(())
+    }
+
+    #[test]
+    fn songs_take_their_details_from_entities() -> std::result::Result<(), serde_json::Error> {
+        let page: LookupPage = serde_json::from_str(
+            r#"{"entities":[{"uri":"spotify:track:u","type":"Titre","name":"N","parent":{"name":"P","uri":"spotify:album:p"},"contributors":[{"name":"X","uri":"spotify:artist:x"},{"name":"Y","uri":"spotify:artist:y"}],"image_url":"https://i.scdn.co/image/i","metadata":[{"field":"duration","value":"138515"},{"field":"content_ratings","value":"CONTENT_RATING_EXPLICIT"}]}]}"#,
+        )?;
+        let entity: &Entity = &page.entities[0];
+        let mut song = Song::default();
+        song.describe(entity);
+        assert_eq!(song.artists, ["X", "Y"]);
+        assert_eq!(song.album, "P");
+        let details = song.details.unwrap_or_default();
+        assert_eq!(details.duration_ms, 138_515);
+        assert!(details.explicit);
+        assert_eq!(details.artist_uri.as_deref(), Some("spotify:artist:x"));
+        Ok(())
+    }
+
+    #[test]
+    fn nothing_playing_is_accepted() -> std::result::Result<(), serde_json::Error> {
+        let page: NowPlaying = serde_json::from_str(r#"{"currently_playing":null}"#)?;
+        assert!(page.currently_playing.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn repeat_cycles_back() {
+        assert_eq!(Repeat::Off.cycled().cycled().cycled(), Repeat::Off);
+    }
+}

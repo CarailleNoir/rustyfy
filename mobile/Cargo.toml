@@ -1,0 +1,37 @@
+[package]
+name = "rustyfy-mobile"
+version = "0.4.0"
+edition = "2024"
+
+[lib]
+name = "rustyfy_mobile"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+rustyfy = { path = ".." }
+slint = { version = "~1.19", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-android-activity-06",
+] }
+
+[package.metadata.android]
+package = "app.rustyfy"
+apk_name = "rustyfy"
+build_targets = ["aarch64-linux-android"]
+resources = "res"
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 35
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[package.metadata.android.application]
+label = "Rustyfy"
+icon = "@mipmap/icon"
+
+[package.metadata.android.application.activity]
+config_changes = "orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+launch_mode = "singleTask"

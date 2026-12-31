@@ -1,0 +1,131 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Session, Page, PageKind, Player, Queue, SidePanel, RepeatMode, Actions } from "models.slint";
+import { IconButton, Label, Link, PlayButton, Cover, Slider } from "widgets.slint";
+
+export component PlayerBar inherits Rectangle {
+    private property <length> middle: clamp(root.width * 0.4, 280px, 722px);
+    private property <length> middle-x: (root.width - middle) / 2;
+    private property <length> bar: min(middle - 122px, 620px);
+    private property <float> remembered: 0.5;
+
+    pure function clock(ms: int) -> string {
+        ms < 0 ? "-:--" : floor(ms / 60000) + ":" + (mod(floor(ms / 1000), 60) < 10 ? "0" : "") + mod(floor(ms / 1000), 60)
+    }
+
+    height: 88px;
+
+    Timer {
+        interval: 1s;
+        running: Player.playing && Player.position >= 0 && Player.duration > 0;
+        triggered => { Player.position = min(Player.position + 1000, Player.duration); }
+    }
+
+    if Player.present: Cover {
+        x: 16px;
+        width: 56px;
+        height: 56px;
+        source: Player.cover;
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { Queue.panel = Queue.panel == SidePanel.playing ? SidePanel.hidden : SidePanel.playing; }
+        }
+    }
+    name := Label { visible: Player.present; x: 88px; y: 26px; height: 20px; width: min(self.preferred-width, middle-x - 140px); text: Player.title; }
+    author := Link { visible: Player.present; x: 88px; y: 46px; height: 18px; width: min(self.preferred-width, middle-x - 140px); text: Player.artists; font-size: 12px; enabled: Player.artist-uri != ""; clicked => { Actions.open(Player.artist-uri); } }
+    if Player.controllable: IconButton {
+        x: 88px + max(name.width, author.width) + 12px;
+        glyph: Player.saved ? Icons.added : Icons.add;
+        name: "Titres likés";
+        active: Player.saved;
+        clicked => { Actions.set-saved(Player.uri, !Player.saved); }
+    }
+
+    HorizontalLayout {
+        x: middle-x;
+        y: 16px;
+        width: middle;
+        height: 32px;
+        alignment: center;
+        spacing: 16px;
+        IconButton { glyph: Icons.shuffle; name: "Lecture aléatoire"; active: Player.shuffle; dotted: true; enabled: Session.ready; clicked => { Actions.toggle-shuffle(); } }
+        IconButton { glyph: Icons.skip-back; name: "Précédent"; enabled: Player.controllable; clicked => { Actions.previous(); } }
+        PlayButton { size: 32px; light: true; playing: Player.playing; enabled: Player.present; clicked => { Actions.toggle(); } }
+        IconButton { glyph: Icons.skip-forward; name: "Suivant"; enabled: Player.controllable; clicked => { Actions.next(); } }
+        IconButton { glyph: Player.repeat == RepeatMode.track ? Icons.repeat-one : Icons.repeat; name: "Répéter"; active: Player.repeat != RepeatMode.off; dotted: true; enabled: Session.ready; clicked => { Actions.cycle-repeat(); } }
+    }
+
+    Label {
+        x: (root.width - bar) / 2 - 56px;
+        y: 56px;
+        width: 48px;
+        height: 16px;
+        horizontal-alignment: right;
+        font-size: 12px;
+        color: Theme.subdued;
+        text: clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position);
+    }
+    progress := Slider {
+        x: (root.width - bar) / 2;
+        y: 56px;
+        width: bar;
+        name: "Progression";
+        enabled: Player.controllable && Player.duration > 0;
+        value: Player.duration > 0 && Player.position >= 0 ? Player.position / Player.duration : 0;
+        property <string> grabbed;
+        changed dragging => {
+            if (self.dragging) {
+                self.grabbed = Player.uri;
+            }
+        }
+        released(fraction) => {
+            if (self.grabbed == Player.uri || self.grabbed == "") {
+                Actions.seek(round(fraction * Player.duration));
+            }
+            self.grabbed = "";
+        }
+    }
+    Label { x: (root.width + bar) / 2 + 8px; y: 56px; width: 48px; height: 16px; font-size: 12px; color: Theme.subdued; text: Player.duration > 0 ? clock(Player.duration) : "-:--"; }
+
+    IconButton {
+        x: root.width - 265px;
+        glyph: Icons.microphone;
+        name: "Paroles";
+        active: Page.kind == PageKind.lyrics;
+        dotted: true;
+        enabled: Session.ready;
+        clicked => { Actions.toggle-lyrics(); }
+    }
+    IconButton {
+        x: root.width - 233px;
+        glyph: Icons.queue;
+        name: "File d'attente";
+        active: Queue.panel == SidePanel.queue;
+        dotted: true;
+        enabled: Player.present;
+        clicked => {
+            if (Queue.panel == SidePanel.queue) {
+                Queue.panel = SidePanel.playing;
+            } else {
+                Queue.panel = SidePanel.queue;
+                Actions.refresh-queue();
+            }
+        }
+    }
+    IconButton {
+        x: root.width - 201px;
+        glyph: Player.volume <= 0 ? Icons.volume-off : Player.volume < 0.34 ? Icons.volume-low : Player.volume < 0.67 ? Icons.volume-medium : Icons.volume-high;
+        name: "Couper le son";
+        enabled: Session.ready;
+        clicked => {
+            if (Player.volume > 0) {
+                root.remembered = Player.volume;
+                Actions.set-volume(0);
+            } else {
+                Actions.set-volume(root.remembered);
+            }
+        }
+    }
+    Slider { x: root.width - 165px; width: 93px; name: "Volume"; live: true; enabled: Session.ready; value: Player.volume; released(level) => { Actions.set-volume(level); } }
+    IconButton { x: root.width - 48px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-fullscreen(); } }
+}

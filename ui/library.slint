@@ -1,0 +1,110 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Session, Stage, EntryRow, Library, Shelf, Actions, Page } from "models.slint";
+import { Icon, IconButton, Label, Chip, Cover, ScrollArea } from "widgets.slint";
+import { Bone } from "skeleton.slint";
+
+component EntryLine inherits Rectangle {
+    in property <EntryRow> entry;
+    in property <bool> compact;
+    private property <bool> current: Page.header.uri == entry.uri;
+
+    height: 64px;
+    border-radius: 6px;
+    background: current ? (area.has-hover ? Theme.selected : Theme.elevated) : area.has-hover ? Theme.highlight : transparent;
+    accessible-role: button;
+    accessible-label: entry.title;
+    accessible-action-default => { Actions.open(entry.uri); }
+
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.open(entry.uri); }
+        double-clicked => { Actions.play-context(entry.uri); }
+    }
+
+    Cover { x: compact ? (parent.width - 48px) / 2 : 8px; y: 8px; width: 48px; height: 48px; source: entry.cover; round: entry.round; liked: entry.liked; }
+    if !compact: Label { x: 68px; y: 10px; height: 22px; width: root.width - 80px; text: entry.title; font-size: 16px; }
+    if !compact && entry.pinned: Icon { x: 68px; y: 37px; width: 12px; height: 12px; glyph: Icons.pin; size: 14px; tint: Theme.accent; }
+    if !compact: Label { x: entry.pinned ? 84px : 68px; y: 34px; height: 20px; width: root.width - 96px; text: entry.subtitle; color: Theme.subdued; }
+}
+
+export component LibraryPanel inherits Rectangle {
+    private property <bool> compact: !Library.expanded;
+    private property <length> list-top: compact ? 114px : 150px;
+
+    width: compact ? 72px : 420px;
+    border-radius: 8px;
+    background: Theme.base;
+    clip: true;
+
+    if compact: IconButton { x: 20px; y: 20px; glyph: self.hovered ? Icons.panel-open : Icons.library; size: 24px; name: "Ouvrir la bibliothèque"; clicked => { Library.expanded = true; } }
+    if compact: Rectangle {
+        x: 19px;
+        y: 65px;
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: create.has-hover ? Theme.elevated : Theme.highlight;
+        Icon { glyph: Icons.plus; tint: Theme.subdued; }
+        create := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
+    }
+
+    if !compact: IconButton { x: 8px; y: 18px; glyph: Icons.panel-close; size: 16px; name: "Réduire la bibliothèque"; clicked => { Library.expanded = false; } }
+    if !compact: Label { x: 44px; y: 20px; height: 28px; text: "Bibliothèque"; strong: true; font-size: 16px; }
+    if !compact: Rectangle {
+        x: root.width - 151px;
+        y: 16px;
+        width: 92px;
+        height: 36px;
+        border-radius: 18px;
+        background: add.has-hover ? Theme.elevated : Theme.highlight;
+        Icon { x: 16px; glyph: Icons.plus; }
+        Label { x: 40px; text: "Créer"; strong: true; }
+        add := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
+    }
+    if !compact: HorizontalLayout {
+        x: 16px;
+        y: 68px;
+        height: 32px;
+        spacing: 8px;
+        if Library.shelf != Shelf.all: Rectangle {
+            width: 32px;
+            border-radius: 16px;
+            background: Theme.tinted;
+            Icon { glyph: Icons.close; }
+            TouchArea { mouse-cursor: pointer; clicked => { Library.shelf = Shelf.all; Actions.filter-library(Shelf.all); } }
+        }
+        if Library.shelf == Shelf.all || Library.shelf == Shelf.playlists: Chip { label: "Playlists"; selected: Library.shelf == Shelf.playlists; clicked => { Library.shelf = Shelf.playlists; Actions.filter-library(Shelf.playlists); } }
+        if Library.shelf == Shelf.all || Library.shelf == Shelf.albums: Chip { label: "Albums"; selected: Library.shelf == Shelf.albums; clicked => { Library.shelf = Shelf.albums; Actions.filter-library(Shelf.albums); } }
+        if Library.shelf == Shelf.all || Library.shelf == Shelf.artists: Chip { label: "Artistes"; selected: Library.shelf == Shelf.artists; clicked => { Library.shelf = Shelf.artists; Actions.filter-library(Shelf.artists); } }
+    }
+    if !compact: Label { x: root.width - 152px; y: 114px; width: 104px; height: 24px; horizontal-alignment: right; text: "Récents"; color: Theme.subdued; }
+    if !compact: Icon { x: root.width - 40px; y: 118px; glyph: Icons.list; }
+
+    list := ScrollArea {
+        y: list-top;
+        height: root.height - list-top;
+        content-height: Library.entries.length * 64px + 8px;
+        for index in (Session.ready || Session.stage == Stage.starting) && Library.entries.length == 0 && Library.shelf == Shelf.all ? 10 : 0: Rectangle {
+            y: index * 64px;
+            height: 64px;
+            Bone { x: compact ? 12px : 16px; width: 48px; height: 48px; }
+            if !compact: Bone { x: 76px; y: 14px; width: 120px + mod(index * 61, 130) * 1px; height: 14px; }
+            if !compact: Bone { x: 76px; y: 37px; width: 80px + mod(index * 37, 70) * 1px; height: 11px; }
+        }
+        if !compact && Library.entries.length == 0 && Library.shelf != Shelf.all: Label {
+            x: 16px;
+            y: 12px;
+            height: 24px;
+            text: Library.shelf == Shelf.playlists ? "Aucune playlist" : Library.shelf == Shelf.albums ? "Aucun album" : "Aucun artiste";
+            color: Theme.subdued;
+        }
+        for entry[index] in Library.entries: EntryLine {
+            x: compact ? 0px : 8px;
+            y: index * 64px;
+            width: root.width - (compact ? 0px : 16px);
+            entry: entry;
+            compact: compact;
+        }
+    }
+}

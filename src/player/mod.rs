@@ -1,0 +1,93 @@
+mod clock;
+mod sequence;
+mod worker;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use crate::spotify::{Repeat, Song};
+
+pub use worker::run;
+
+#[derive(Debug)]
+pub enum Command {
+    PlayContext {
+        context: Context,
+        first: Option<Box<Song>>,
+    },
+    PlaySong {
+        songs: Arc<[Song]>,
+        index: usize,
+        context: Context,
+    },
+    PlayQueued {
+        songs: Arc<[Song]>,
+        index: usize,
+    },
+    Enqueue(Box<Song>),
+    ShowQueue,
+    Toggle,
+    SetPlaying(bool),
+    Next,
+    Previous,
+    Seek(u64),
+    SetVolume(f32),
+    ToggleShuffle,
+    CycleRepeat,
+    SavedChanged {
+        uri: String,
+        saved: bool,
+    },
+    SkipSilent(bool),
+    LimitMemory(usize),
+    LogIn,
+    LogOut,
+    Retry,
+    Quit,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Context {
+    pub uri: String,
+    pub name: String,
+}
+
+#[derive(Debug)]
+pub enum Event {
+    Installing(u8),
+    Installed(PathBuf),
+    Ready,
+    LoginRequired,
+    LoginOpened,
+    Playback(Box<Playback>),
+    Queue(Vec<Song>),
+    Upcoming(String),
+    Memory(usize),
+    Failure(String),
+    Unavailable(String),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Program {
+    #[default]
+    Music,
+    Advertisement,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Playback {
+    pub uri: String,
+    pub title: String,
+    pub artists: String,
+    pub artist_uri: Option<String>,
+    pub context: Context,
+    pub cover: Option<String>,
+    pub duration_ms: u64,
+    pub position_ms: Option<u64>,
+    pub playing: bool,
+    pub program: Program,
+    pub saved: bool,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+    pub volume: Option<f32>,
+}

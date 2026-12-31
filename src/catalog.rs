@@ -1,0 +1,685 @@
+use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, TryRecvError};
+use std::thread;
+use std::time::Duration;
+
+use crate::spotify::{
+    Client, ClientError, Entity, ItemKind, LibraryItem, Match, SearchKind, SearchPage, Song, User,
+    is_liked_songs, join,
+};
+
+const REMEMBERED_PAGES: usize = 40;
+const PREPARED_PAGES: usize = 10;
+const REMEMBERED_SONGS: usize = 4000;
+const WELCOME_ATTEMPTS: u32 = 15;
+const WELCOME_DELAY: Duration = Duration::from_secs(2);
+const SONG_BATCH: usize = 40;
+const SEARCH_LIMIT: usize = 30;
+const SHELF_LIMIT: usize = 10;
+const RADIO_ARTISTS: usize = 8;
+const EDITOR: &str = "Spotify";
+
+type CatalogResult<T = ()> = Result<T, ClientError>;
+
+#[derive(Debug)]
+pub enum Query {
+    Welcome,
+    Open(String),
+    Play(String),
+    Search(String),
+    About(String),
+    Describe(Vec<String>),
+    Save { uri: String, saved: bool },
+    AddToPlaylist { playlist: String, song: String },
+    CreatePlaylist(Option<String>),
+}
+
+impl Query {
+    fn is_visit(&self) -> bool {
+        matches!(self, Self::Open(_) | Self::Search(_))
+    }
+}
+
+#[derive(Debug)]
+pub enum News {
+    User {
+        user: User,
+        avatar: Option<String>,
+    },
+    Library(Vec<LibraryItem>),
+    Entities(Vec<Entity>),
+    Shelf(Shelf),
+    Page(Box<Page>),
+    Songs {
+        page: String,
+        details: Details,
+    },
+    Play {
+        songs: Arc<[Song]>,
+        context: String,
+        uri: String,
+    },
+    Results(Box<Results>),
+    QueueDetails(Details),
+    About(Box<Artist>),
+    Saved {
+        uri: String,
+        saved: bool,
+    },
+    HomeComplete,
+    Notice(String),
+    PageFailure {
+        place: String,
+        message: String,
+    },
+    Failure(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ShelfSlot {
+    MadeForYou,
+    Artists,
+    Albums,
+    Radios,
+    Podcasts,
+}
+
+#[derive(Debug)]
+pub struct Shelf {
+    pub slot: ShelfSlot,
+    pub cards: Vec<Match>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Page {
+    pub entity: Entity,
+    pub kind: ItemKind,
+    pub songs: Vec<Song>,
+    pub saved: bool,
+    pub albums: Vec<Match>,
+    pub playlists: Vec<Match>,
+}
+
+#[derive(Debug)]
+pub struct Details {
+    pub entities: Vec<Entity>,
+    pub saved: Vec<bool>,
+}
+
+impl Details {
+    pub fn apply(&self, songs: &mut [Song]) {
+        for (entity, &saved) in self.entities.iter().zip(&self.saved) {
+            for song in songs.iter_mut().filter(|song| song.uri == entity.uri) {
+                song.describe(entity);
+                song.saved = saved;
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Results {
+    pub text: String,
+    pub page: SearchPage,
+}
+
+#[derive(Debug)]
+pub struct Artist {
+    pub entity: Entity,
+    pub followed: bool,
+}
+
+enum Task {
+    Welcome { attempts: u32 },
+    Library,
+    Refresh(String),
+    Prepare(String),
+    LibraryEntities(Vec<String>),
+    MadeForYou,
+    Radios(VecDeque<String>, Vec<Match>),
+    Podcasts,
+    PageSongs { page: String, uris: Vec<String> },
+    SearchSongs { text: String, uris: Vec<String> },
+}
+
+pub fn run(client: &Client, queries: &Receiver<Query>, publish: impl Fn(News)) {
+    let mut catalog = Catalog {
+        client,
+        publish: &publish,
+        tasks: VecDeque::new(),
+        user: User::default(),
+        pages: VecDeque::new(),
+    };
+    let mut pending = VecDeque::new();
+    loop {
+        let query = if let Some(query) = pending.pop_front() {
+            Some(query)
+        } else if catalog.tasks.is_empty() {
+            match queries.recv() {
+                Ok(query) => Some(query),
+                Err(_) => return,
+            }
+        } else {
+            match queries.try_recv() {
+                Ok(query) => Some(query),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => return,
+            }
+        };
+        pending.extend(queries.try_iter());
+        if query.as_ref().is_some_and(Query::is_visit) && pending.iter().any(Query::is_visit) {
+            continue;
+        }
+        let outcome = match query {
+            Some(query) => catalog.answer(query),
+            None => catalog.work(),
+        };
+        if let Err(error) = outcome {
+            publish(News::Failure(error.to_string()));
+        }
+    }
+}
+
+struct Catalog<'a, P> {
+    client: &'a Client,
+    publish: &'a P,
+    tasks: VecDeque<Task>,
+    user: User,
+    pages: VecDeque<(String, Page)>,
+}
+
+impl<P: Fn(News)> Catalog<'_, P> {
+    fn answer(&mut self, query: Query) -> CatalogResult {
+        match query {
+            Query::Welcome => {
+                self.tasks.clear();
+                self.greet(WELCOME_ATTEMPTS);
+                Ok(())
+            }
+            Query::Open(uri) => {
+                let outcome = self.open(&uri);
+                self.report_page(uri, outcome);
+                Ok(())
+            }
+            Query::Play(uri) => self.play(&uri),
+            Query::Search(text) => {
+                let outcome = self.search(&text);
+                self.report_page(text, outcome);
+                Ok(())
+            }
+            Query::About(uri) => self.about(&uri),
+            Query::Describe(uris) => {
+                let details = self.details(&uris)?;
+                (self.publish)(News::QueueDetails(details));
+                Ok(())
+            }
+            Query::Save { uri, saved } => {
+                self.client.set_saved(&uri, saved)?;
+                self.pages.retain(|(page, _)| !is_liked_songs(page));
+                for song in self.pages.iter_mut().flat_map(|(_, page)| &mut page.songs) {
+                    if song.uri == uri {
+                        song.saved = saved;
+                    }
+                }
+                for (page_uri, page) in &mut self.pages {
+                    if *page_uri == uri {
+                        page.saved = saved;
+                    }
+                }
+                if ItemKind::of(&uri) != ItemKind::Track {
+                    self.tasks.push_back(Task::Library);
+                }
+                (self.publish)(News::Saved { uri, saved });
+                Ok(())
+            }
+            Query::AddToPlaylist { playlist, song } => {
+                self.client.add_to_playlist(&playlist, &song)?;
+                self.tasks.push_front(Task::Refresh(playlist));
+                (self.publish)(News::Notice("Ajouté à la playlist".to_owned()));
+                Ok(())
+            }
+            Query::CreatePlaylist(song) => {
+                let playlist = self.client.create_playlist("Ma playlist")?;
+                self.tasks.push_front(Task::Library);
+                let added = match (&playlist, &song) {
+                    (Some(playlist), Some(song)) => {
+                        self.client.add_to_playlist(playlist, song)?;
+                        true
+                    }
+                    _ => false,
+                };
+                let notice = if added {
+                    "Playlist créée avec ce titre"
+                } else {
+                    "Playlist créée"
+                };
+                (self.publish)(News::Notice(notice.to_owned()));
+                Ok(())
+            }
+        }
+    }
+
+    fn work(&mut self) -> CatalogResult {
+        match self.tasks.pop_front() {
+            Some(Task::Library) => {
+                let library = self.client.library()?;
+                self.show_library(library);
+                Ok(())
+            }
+            Some(Task::Welcome { attempts }) => {
+                thread::sleep(WELCOME_DELAY);
+                self.greet(attempts);
+                Ok(())
+            }
+            Some(Task::LibraryEntities(uris)) => {
+                let entities = self.lookup(&uris)?;
+                (self.publish)(News::Entities(entities));
+                Ok(())
+            }
+            Some(Task::Refresh(uri)) => self.refresh(&uri),
+            Some(Task::Prepare(uri)) => {
+                let _ = self.prepare(&uri);
+                Ok(())
+            }
+            Some(Task::MadeForYou) => self.load_made_for_you(),
+            Some(Task::Radios(artists, found)) => {
+                self.load_radio(artists, found);
+                Ok(())
+            }
+            Some(Task::Podcasts) => {
+                let outcome = self.load_podcasts();
+                (self.publish)(News::HomeComplete);
+                outcome
+            }
+            Some(Task::PageSongs { page, uris }) => self.describe_page(page, &uris),
+            Some(Task::SearchSongs { text, uris }) => {
+                let details = self.details(&uris)?;
+                (self.publish)(News::Songs {
+                    page: text,
+                    details,
+                });
+                Ok(())
+            }
+            None => Ok(()),
+        }
+    }
+
+    fn greet(&mut self, attempts: u32) {
+        let Err(error) = self.welcome() else {
+            return;
+        };
+        if attempts > 1 {
+            self.tasks.push_back(Task::Welcome {
+                attempts: attempts - 1,
+            });
+        } else {
+            (self.publish)(News::Failure(error.to_string()));
+        }
+    }
+
+    fn report_page(&self, place: String, outcome: CatalogResult) {
+        if let Err(error) = outcome {
+            (self.publish)(News::PageFailure {
+                place,
+                message: error.to_string(),
+            });
+        }
+    }
+
+    fn welcome(&mut self) -> CatalogResult {
+        let client = self.client;
+        let (user, library) = thread::scope(|scope| {
+            let library = scope.spawn(|| client.library());
+            (client.user(), join(library))
+        });
+        self.user = user?;
+        let avatar = self
+            .client
+            .lookup(&[&self.user.uri()])
+            .ok()
+            .and_then(|entities| entities.into_iter().next())
+            .and_then(|entity| entity.image_url);
+        (self.publish)(News::User {
+            user: self.user.clone(),
+            avatar,
+        });
+        let library = library?;
+        let pages: Vec<String> = library
+            .iter()
+            .map(|item| item.uri.clone())
+            .take(PREPARED_PAGES)
+            .collect();
+        let artists = self.show_library(library);
+        self.tasks.push_back(Task::MadeForYou);
+        self.tasks.push_back(Task::Radios(artists, Vec::new()));
+        self.tasks.push_back(Task::Podcasts);
+        self.tasks.extend(pages.into_iter().map(Task::Prepare));
+        Ok(())
+    }
+
+    fn show_library(&mut self, library: Vec<LibraryItem>) -> VecDeque<String> {
+        let uris: Vec<String> = library.iter().map(|item| item.uri.clone()).collect();
+        let artists = library
+            .iter()
+            .filter(|item| ItemKind::of(&item.uri) == ItemKind::Artist)
+            .map(|item| item.name.clone())
+            .take(RADIO_ARTISTS)
+            .collect();
+        (self.publish)(News::Library(library));
+        for batch in uris.chunks(SONG_BATCH).rev() {
+            self.tasks.push_front(Task::LibraryEntities(batch.to_vec()));
+        }
+        artists
+    }
+
+    fn load_made_for_you(&self) -> CatalogResult {
+        let mut cards = self.editorial("Daily Mix", SHELF_LIMIT)?;
+        cards.sort_by(|left, right| left.name.cmp(&right.name));
+        for title in ["Découvertes de la semaine", "Radar des sorties"] {
+            let found = self.editorial(title, 3)?;
+            cards.extend(found.into_iter().find(|card| card.name == title));
+        }
+        let uris: Vec<String> = cards.iter().map(|card| card.uri.clone()).collect();
+        let descriptions: HashMap<String, String> = self
+            .lookup(&uris)?
+            .into_iter()
+            .map(|entity| (entity.uri, entity.description))
+            .collect();
+        for card in &mut cards {
+            if let Some(description) = descriptions.get(&card.uri) {
+                card.author.clone_from(description);
+            }
+        }
+        self.shelf(ShelfSlot::MadeForYou, cards);
+        Ok(())
+    }
+
+    fn editorial(&self, text: &str, limit: usize) -> CatalogResult<Vec<Match>> {
+        let page = self.client.search(text, SearchKind::Playlists, limit)?;
+        Ok(page
+            .playlists
+            .into_iter()
+            .filter(|playlist| playlist.author == EDITOR)
+            .collect())
+    }
+
+    fn load_radio(&mut self, mut artists: VecDeque<String>, mut found: Vec<Match>) {
+        let Some(artist) = artists.pop_front() else {
+            self.shelf(ShelfSlot::Radios, found);
+            return;
+        };
+        let page = self
+            .client
+            .search(&artist, SearchKind::Artists, SHELF_LIMIT)
+            .unwrap_or_default();
+        let radio = page
+            .top_recommendations
+            .playlists
+            .into_iter()
+            .find(|playlist| playlist.name.starts_with("Radio "));
+        found.extend(radio);
+        self.tasks.push_back(Task::Radios(artists, found));
+    }
+
+    fn load_podcasts(&self) -> CatalogResult {
+        let page = self
+            .client
+            .search("podcast", SearchKind::Shows, SHELF_LIMIT)?;
+        self.shelf(ShelfSlot::Podcasts, page.shows);
+        Ok(())
+    }
+
+    fn shelf(&self, slot: ShelfSlot, cards: Vec<Match>) {
+        if !cards.is_empty() {
+            (self.publish)(News::Shelf(Shelf { slot, cards }));
+        }
+    }
+
+    fn open(&mut self, uri: &str) -> CatalogResult {
+        self.forget_page_tasks();
+        if let Some(page) = self.recall(uri).cloned() {
+            self.show_page(uri, page);
+            self.tasks.push_back(Task::Refresh(uri.to_owned()));
+            return Ok(());
+        }
+        let Some(page) = self.fetch_page(uri)? else {
+            (self.publish)(News::PageFailure {
+                place: uri.to_owned(),
+                message: "Cette page n’est pas disponible".to_owned(),
+            });
+            return Ok(());
+        };
+        self.remember(uri, page.clone());
+        self.show_page(uri, page);
+        Ok(())
+    }
+
+    fn fetch_page(&self, uri: &str) -> CatalogResult<Option<Page>> {
+        if ItemKind::of(uri) == ItemKind::Artist {
+            self.artist_page(uri)
+        } else {
+            self.collection_page(uri)
+        }
+    }
+
+    fn remember(&mut self, uri: &str, page: Page) {
+        self.pages.retain(|(known, _)| known != uri);
+        self.pages.push_back((uri.to_owned(), page));
+        let songs = |pages: &VecDeque<(String, Page)>| -> usize {
+            pages.iter().map(|(_, page)| page.songs.len()).sum()
+        };
+        while self.pages.len() > REMEMBERED_PAGES
+            || (self.pages.len() > 1 && songs(&self.pages) > REMEMBERED_SONGS)
+        {
+            self.pages.pop_front();
+        }
+    }
+
+    fn recall(&self, uri: &str) -> Option<&Page> {
+        self.pages
+            .iter()
+            .find(|(known, _)| known == uri)
+            .map(|(_, page)| page)
+    }
+
+    fn prepare(&mut self, uri: &str) -> CatalogResult {
+        if self.recall(uri).is_none()
+            && let Some(page) = self.fetch_page(uri)?
+        {
+            self.remember(uri, page);
+        }
+        Ok(())
+    }
+
+    fn refresh(&mut self, uri: &str) -> CatalogResult {
+        let Some(mut page) = self.fetch_page(uri)? else {
+            return Ok(());
+        };
+        if let Some(known) = self.recall(uri) {
+            let same_songs = known
+                .songs
+                .iter()
+                .map(|song| &song.uri)
+                .eq(page.songs.iter().map(|song| &song.uri));
+            if same_songs && known.saved == page.saved {
+                return Ok(());
+            }
+            let described: HashMap<&str, &Song> = known
+                .songs
+                .iter()
+                .map(|song| (song.uri.as_str(), song))
+                .collect();
+            for song in &mut page.songs {
+                if let Some(&known) = described.get(song.uri.as_str()) {
+                    song.clone_from(known);
+                }
+            }
+        }
+        self.remember(uri, page.clone());
+        self.show_page(uri, page);
+        Ok(())
+    }
+
+    fn play(&mut self, uri: &str) -> CatalogResult {
+        self.prepare(uri)?;
+        if let Some(page) = self.recall(uri).filter(|page| !page.songs.is_empty()) {
+            (self.publish)(News::Play {
+                songs: Arc::from(page.songs.as_slice()),
+                context: page.entity.name.clone(),
+                uri: uri.to_owned(),
+            });
+        }
+        Ok(())
+    }
+
+    fn show_page(&mut self, uri: &str, page: Page) {
+        let unknown: Vec<String> = page
+            .songs
+            .iter()
+            .filter(|song| song.details.is_none())
+            .map(|song| song.uri.clone())
+            .collect();
+        (self.publish)(News::Page(Box::new(page)));
+        for batch in unknown.chunks(SONG_BATCH).rev() {
+            self.tasks.push_front(Task::PageSongs {
+                page: uri.to_owned(),
+                uris: batch.to_vec(),
+            });
+        }
+    }
+
+    fn collection_page(&self, uri: &str) -> CatalogResult<Option<Page>> {
+        let client = self.client;
+        let known = if is_liked_songs(uri) {
+            "spotify:collection:tracks"
+        } else {
+            uri
+        };
+        let names = [known];
+        let (songs, entities, saved) = thread::scope(|scope| {
+            let songs = scope.spawn(|| client.playlist(uri));
+            let entities = scope.spawn(|| client.lookup(&names));
+            let saved = if is_liked_songs(uri) {
+                Ok(false)
+            } else {
+                client.is_saved(uri)
+            };
+            (join(songs), join(entities), saved)
+        });
+        let Some(mut entity) = entities?.into_iter().next() else {
+            return Ok(None);
+        };
+        uri.clone_into(&mut entity.uri);
+        Ok(Some(Page {
+            kind: ItemKind::of(uri),
+            entity,
+            songs: songs?,
+            saved: saved?,
+            albums: Vec::new(),
+            playlists: Vec::new(),
+        }))
+    }
+
+    fn artist_page(&self, uri: &str) -> CatalogResult<Option<Page>> {
+        let client = self.client;
+        let Some(entity) = client.lookup(&[uri])?.into_iter().next() else {
+            return Ok(None);
+        };
+        let exact = format!("artist:\"{}\"", entity.name);
+        let (songs, albums, related, saved) = thread::scope(|scope| {
+            let find = |text, kind, limit| move || client.search(text, kind, limit);
+            let songs = scope.spawn(find(&exact, SearchKind::Songs, SEARCH_LIMIT));
+            let albums = scope.spawn(find(&exact, SearchKind::Albums, SEARCH_LIMIT));
+            let related = scope.spawn(find(&entity.name, SearchKind::Artists, SHELF_LIMIT));
+            let saved = client.is_saved(uri);
+            (join(songs), join(albums), join(related), saved)
+        });
+        let mine = |artists: &[String]| artists.contains(&entity.name);
+        let mut songs = songs?.tracks;
+        songs.retain(|song| mine(&song.artists));
+        let mut albums = albums?.albums;
+        albums.retain(|album| mine(&album.artists));
+        Ok(Some(Page {
+            kind: ItemKind::Artist,
+            saved: saved?,
+            songs,
+            albums,
+            playlists: related?.top_recommendations.playlists,
+            entity,
+        }))
+    }
+
+    fn describe_page(&mut self, page: String, uris: &[String]) -> CatalogResult {
+        let details = self.details(uris)?;
+        if let Some((_, cached)) = self.pages.iter_mut().find(|(uri, _)| *uri == page) {
+            details.apply(&mut cached.songs);
+        }
+        (self.publish)(News::Songs { page, details });
+        Ok(())
+    }
+
+    fn search(&mut self, text: &str) -> CatalogResult {
+        self.forget_page_tasks();
+        let mut page = self
+            .client
+            .search(text, SearchKind::Everything, SEARCH_LIMIT)?;
+        if page.tracks.len() < SHELF_LIMIT {
+            page.tracks = self
+                .client
+                .search(text, SearchKind::Songs, SEARCH_LIMIT)?
+                .tracks;
+        }
+        let uris: Vec<String> = page.tracks.iter().map(|song| song.uri.clone()).collect();
+        (self.publish)(News::Results(Box::new(Results {
+            text: text.to_owned(),
+            page,
+        })));
+        for batch in uris.chunks(SONG_BATCH).rev() {
+            self.tasks.push_front(Task::SearchSongs {
+                text: text.to_owned(),
+                uris: batch.to_vec(),
+            });
+        }
+        Ok(())
+    }
+
+    fn about(&self, uri: &str) -> CatalogResult {
+        if let Some(entity) = self.client.lookup(&[uri])?.into_iter().next() {
+            let followed = self.client.is_saved(uri)?;
+            (self.publish)(News::About(Box::new(Artist { entity, followed })));
+        }
+        Ok(())
+    }
+
+    fn details(&self, uris: &[String]) -> CatalogResult<Details> {
+        let client = self.client;
+        let borrowed: Vec<&str> = uris.iter().map(String::as_str).collect();
+        let (entities, saved) = thread::scope(|scope| {
+            let entities = scope.spawn(|| client.lookup(&borrowed));
+            let saved = client.are_saved(&borrowed);
+            (join(entities), saved)
+        });
+        let saved: HashMap<&str, bool> = borrowed.iter().copied().zip(saved?).collect();
+        let entities = entities?;
+        let saved = entities
+            .iter()
+            .map(|entity| saved.get(entity.uri.as_str()).copied().unwrap_or_default())
+            .collect();
+        Ok(Details { entities, saved })
+    }
+
+    fn lookup(&self, uris: &[String]) -> CatalogResult<Vec<Entity>> {
+        let borrowed: Vec<&str> = uris.iter().map(String::as_str).collect();
+        self.client.lookup(&borrowed)
+    }
+
+    fn forget_page_tasks(&mut self) {
+        self.tasks.retain(|task| {
+            !matches!(
+                task,
+                Task::PageSongs { .. } | Task::SearchSongs { .. } | Task::Refresh(_)
+            )
+        });
+    }
+}

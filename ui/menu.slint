@@ -1,0 +1,101 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Menu, Library, Actions } from "models.slint";
+import { Icon, Label, ScrollArea } from "widgets.slint";
+
+component MenuLine inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> nested;
+    in property <bool> highlighted;
+    out property <bool> hovered: area.has-hover;
+    callback clicked;
+
+    height: 40px;
+    border-radius: 2px;
+    background: area.has-hover || highlighted ? #3e3e3e : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    if glyph != "": Icon { x: 12px; glyph: glyph; }
+    Label { x: glyph != "" ? 40px : 12px; width: root.width - 64px; text: label; }
+    if nested: Icon { x: root.width - 24px; glyph: Icons.chevron-right; size: 12px; }
+    area := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component SongMenu inherits Rectangle {
+    private property <length> panel-width: 280px;
+    private property <length> panel-height: 208px;
+    private property <length> left: clamp(Menu.x, 8px, root.width - panel-width - 8px);
+    private property <length> top: clamp(Menu.y, 8px, root.height - panel-height - 8px);
+    private property <bool> choosing;
+    private property <length> choices-height: min(320px, Library.playlists.length * 40px + 48px);
+
+    init => { keys.focus(); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Menu.open = false;
+            }
+            accept
+        }
+    }
+
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                Menu.open = false;
+            }
+        }
+        scroll-event(event) => { accept }
+    }
+
+    Rectangle {
+        x: left;
+        y: top;
+        width: panel-width;
+        height: panel-height;
+        border-radius: 4px;
+        background: Theme.menu;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000080;
+        TouchArea { }
+        VerticalLayout {
+            padding: 4px;
+            MenuLine { glyph: Icons.plus; label: "Ajouter à la playlist"; nested: true; highlighted: choosing; clicked => { root.choosing = !root.choosing; } }
+            MenuLine {
+                glyph: Menu.song.saved ? Icons.added : Icons.add;
+                label: Menu.song.saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
+                clicked => { Actions.set-saved(Menu.song.uri, !Menu.song.saved); Menu.open = false; }
+            }
+            MenuLine { glyph: Icons.playlist-add; label: "Ajouter à la file d'attente"; clicked => { Actions.enqueue(Menu.song.uri); Menu.open = false; } }
+            MenuLine { glyph: Icons.artist; label: "Accéder à l'artiste"; clicked => { Actions.open-artist-of(Menu.song.uri); Menu.open = false; } }
+            MenuLine { glyph: Icons.album; label: "Accéder à l'album"; clicked => { Actions.open-album-of(Menu.song.uri); Menu.open = false; } }
+        }
+    }
+
+    if choosing: Rectangle {
+        x: left + panel-width + 220px > root.width ? left - 220px : left + panel-width;
+        y: clamp(top, 8px, root.height - choices-height - 8px);
+        width: 220px;
+        height: choices-height;
+        border-radius: 4px;
+        background: Theme.menu;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000080;
+        TouchArea { }
+        MenuLine { x: 4px; y: 4px; width: 212px; glyph: Icons.plus; label: "Nouvelle playlist"; clicked => { Actions.create-playlist(Menu.song.uri); Menu.open = false; } }
+        ScrollArea {
+            y: 44px;
+            height: parent.height - 48px;
+            content-height: Library.playlists.length * 40px;
+            for entry[index] in Library.playlists: MenuLine {
+                x: 4px;
+                y: index * 40px;
+                width: 212px;
+                label: entry.title;
+                clicked => { Actions.add-to-playlist(entry.uri, Menu.song.uri); Menu.open = false; }
+            }
+        }
+    }
+}

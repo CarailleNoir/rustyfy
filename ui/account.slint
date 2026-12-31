@@ -1,0 +1,212 @@
+import { Theme } from "theme.slint";
+import { Session, Account, Preferences, Actions, Library, Queue, SidePanel } from "models.slint";
+import { Label, Chip, PillButton, Cover, ScrollArea, Switch } from "widgets.slint";
+import { ShelfView } from "shelf.slint";
+
+component Section inherits VerticalLayout {
+    in property <string> title;
+
+    padding-top: 28px;
+    spacing: 4px;
+    Label { height: 32px; text: title; strong: true; font-size: 16px; }
+    @children
+}
+
+component Line inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in property <length> reserved: 60px;
+
+    height: detail != "" ? 56px : 40px;
+    Label { x: 0; y: detail != "" ? 8px : 10px; width: root.width - reserved; height: 20px; text: label; }
+    if detail != "": Label { x: 0; y: 28px; width: root.width - reserved; height: 18px; text: detail; font-size: 12px; color: Theme.subdued; }
+    @children
+}
+
+component Choice inherits Line {
+    in property <bool> on;
+    callback toggled;
+
+    Switch { x: root.width - self.width; name: root.label; on: root.on; toggled => { root.toggled(); } }
+}
+
+component Fact inherits Line {
+    in property <string> value;
+
+    reserved: root.width * 0.55;
+    Label { x: root.width * 0.45; width: root.width * 0.55; text: value; horizontal-alignment: right; color: Theme.subdued; }
+}
+
+component Sheet inherits Rectangle {
+    in property <string> title;
+    private property <length> column: min(root.width - 48px, 760px);
+
+    ScrollArea {
+        content-height: lines.preferred-height;
+        lines := VerticalLayout {
+            x: (root.width - column) / 2;
+            y: 0;
+            width: column;
+            padding-top: 32px;
+            padding-bottom: 40px;
+            Label { height: 40px; text: title; heading: true; font-size: 32px; }
+            @children
+        }
+    }
+}
+
+export component AccountPage inherits Sheet {
+    private property <bool> leaving;
+
+    title: "Compte";
+    Section {
+        title: "Profil";
+        Fact { label: "Nom affiché"; value: Account.name; }
+        Fact { label: "Identifiant"; value: Account.username; }
+        Fact { label: "Pays"; value: Account.country; }
+    }
+    Section {
+        title: "Abonnement";
+        Fact { label: "Formule"; value: Account.plan; }
+    }
+    Section {
+        title: "Session";
+        Line {
+            reserved: 208px;
+            label: leaving ? "Se déconnecter de ce PC ?" : "Connecté sur ce PC";
+            detail: leaving ? "Il faudra te reconnecter pour écouter." : "Se déconnecter permet aussi de changer de compte.";
+            HorizontalLayout {
+                x: parent.width - self.width;
+                y: 12px;
+                height: 32px;
+                width: self.preferred-width;
+                spacing: 8px;
+                if leaving: PillButton { label: "Annuler"; clicked => { leaving = false; } }
+                PillButton {
+                    filled: leaving;
+                    label: leaving ? "Confirmer" : "Se déconnecter";
+                    clicked => {
+                        if (leaving) {
+                            Actions.log-out();
+                        }
+                        leaving = !leaving;
+                    }
+                }
+            }
+        }
+    }
+    Text {
+        text: "L'e-mail, le mot de passe et le paiement restent gérés par Spotify : aucune application ne peut les modifier à sa place.";
+        font-family: Theme.body;
+        font-size: 12px;
+        color: Theme.subdued;
+        wrap: word-wrap;
+    }
+}
+
+export component SettingsPage inherits Sheet {
+    title: "Paramètres";
+    Section {
+        title: "Lecture";
+        Choice {
+            label: "Passer les titres sans son";
+            detail: "Certains clips vidéo n'ont pas de son ici : le titre suivant démarre tout seul.";
+            on: Preferences.skip-silent;
+            toggled => { Preferences.skip-silent = !Preferences.skip-silent; Actions.save-preferences(); }
+        }
+        Choice {
+            label: "Chercher les paroles";
+            detail: "Le titre et l'artiste sont envoyés à LRCLIB quand tu ouvres les paroles.";
+            on: Preferences.lyrics;
+            toggled => { Preferences.lyrics = !Preferences.lyrics; Actions.save-preferences(); }
+        }
+    }
+    Section {
+        title: "Affichage";
+        Choice {
+            label: "Panneau « En cours de lecture »";
+            on: Preferences.playing-panel;
+            toggled => {
+                Preferences.playing-panel = !Preferences.playing-panel;
+                Queue.panel = Preferences.playing-panel ? SidePanel.playing : SidePanel.hidden;
+                Actions.save-preferences();
+            }
+        }
+        Choice {
+            label: "Bibliothèque agrandie";
+            on: Preferences.wide-library;
+            toggled => {
+                Preferences.wide-library = !Preferences.wide-library;
+                Library.expanded = Preferences.wide-library;
+                Actions.save-preferences();
+            }
+        }
+    }
+    Section {
+        title: "Système";
+        if Preferences.startup-available: Choice {
+            label: "Ouvrir Rustyfy au démarrage de l'ordinateur";
+            on: Preferences.at-startup;
+            toggled => { Preferences.at-startup = !Preferences.at-startup; Actions.save-preferences(); }
+        }
+        Line {
+            reserved: 260px;
+            label: "Mémoire maximale";
+            detail: Session.memory;
+            HorizontalLayout {
+                x: parent.width - self.width;
+                y: 12px;
+                width: self.preferred-width;
+                height: 32px;
+                spacing: 8px;
+                for limit in [200, 250, 300]: Chip {
+                    label: limit + " Mo";
+                    selected: Preferences.memory-limit == limit;
+                    clicked => { Preferences.memory-limit = limit; Actions.save-preferences(); }
+                }
+            }
+        }
+    }
+    Section {
+        title: "À propos";
+        Fact { label: "Rustyfy"; value: Preferences.version; }
+    }
+}
+
+export component ProfilePage inherits Rectangle {
+    private property <length> inset: root.width >= 720px ? 24px : 16px;
+    private property <length> picture: root.width >= 720px ? 192px : 128px;
+    private property <length> shelf-height: root.width < 640px ? 268px : 312px;
+    private property <length> top: picture + 90px;
+
+    ScrollArea {
+        content-height: top + Account.shelves.length * shelf-height + 24px;
+        Rectangle { y: 0; height: picture + 58px; background: @linear-gradient(180deg, #535353 0%, #1f1f1f 100%); }
+        Cover { x: inset; y: 34px; width: picture; height: picture; round: true; source: Account.picture; }
+        VerticalLayout {
+            x: inset + picture + 24px;
+            y: 34px;
+            width: root.width - self.x - inset;
+            height: picture;
+            alignment: end;
+            spacing: 4px;
+            Label { height: 20px; text: "Profil"; }
+            Label {
+                private property <length> size: Account.name.character-count <= 14 && root.width >= 900px ? 72px : root.width >= 720px ? 48px : 32px;
+                height: size * 1.25;
+                text: Account.name;
+                heading: true;
+                font-weight: 800;
+                font-size: size;
+            }
+            Label { height: 24px; text: Account.summary; }
+        }
+        for shelf[index] in Account.shelves: ShelfView {
+            x: 0;
+            y: top + index * shelf-height;
+            width: root.width;
+            inset: inset;
+            shelf: shelf;
+        }
+    }
+}

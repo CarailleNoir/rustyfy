@@ -1,0 +1,68 @@
+import { Theme } from "theme.slint";
+import { Session, Stage, Actions } from "models.slint";
+import { Label, PillButton } from "widgets.slint";
+
+export component Welcome inherits Rectangle {
+    private property <length> column: min(root.width - 48px, 440px);
+
+    background: Theme.base;
+    TouchArea { }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 16px;
+        Label {
+            horizontal-alignment: center;
+            heading: true;
+            font-size: 24px;
+            text: Session.stage == Stage.installing ? "Préparation de Rustyfy"
+                : Session.stage == Stage.failed ? "Rustyfy n'a pas pu démarrer"
+                : Session.stage == Stage.opened ? "Connecte-toi dans la fenêtre qui vient de s'ouvrir"
+                : "Connecte-toi à Spotify";
+        }
+        HorizontalLayout {
+            alignment: center;
+            Text {
+                width: column;
+                text: Session.stage == Stage.installing ? "Rustyfy récupère le lecteur chez Spotify. C'est fait une seule fois."
+                    : Session.stage == Stage.failed ? Session.problem
+                    : Session.stage == Stage.opened ? "Elle se fermera toute seule ensuite."
+                    : "Ton compte gratuit ou Premium suffit.";
+                font-family: Theme.body;
+                font-size: 14px;
+                color: Theme.subdued;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        if Session.stage == Stage.installing: HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: column;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.track;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * Session.progress / 100;
+                    border-radius: 2px;
+                    background: Theme.accent;
+                    animate width { duration: 200ms; }
+                }
+            }
+        }
+        if Session.stage == Stage.installing: Label {
+            horizontal-alignment: center;
+            color: Theme.subdued;
+            text: Session.progress < 100 ? Session.progress + " %" : "Installation…";
+        }
+        if Session.stage == Stage.login: HorizontalLayout {
+            alignment: center;
+            PillButton { filled: true; label: "Se connecter"; clicked => { Actions.log-in(); } }
+        }
+        if Session.stage == Stage.failed: HorizontalLayout {
+            alignment: center;
+            PillButton { filled: true; label: "Réessayer"; clicked => { Actions.restart(); } }
+        }
+    }
+}

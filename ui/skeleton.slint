@@ -1,0 +1,56 @@
+import { Theme } from "theme.slint";
+
+global Pulse {
+    pure function wave(tick: duration) -> float {
+        0.5 - 0.5 * cos(mod(tick, 1400ms) / 1400ms * 360deg)
+    }
+    out property <float> level: 0.05 + 0.11 * wave(animation-tick());
+}
+
+export component Bone inherits Rectangle {
+    private property <float> presence: 0;
+
+    border-radius: 4px;
+    background: #ffffff.with-alpha(Pulse.level * presence);
+    init => { presence = 1; }
+    animate presence { duration: 180ms; delay: 90ms; }
+}
+
+export component SongBones inherits Rectangle {
+    in property <length> pitch: Theme.row;
+    in property <int> count: 8;
+    in property <bool> bare;
+    private property <length> lead: bare ? 0px : 49px;
+
+    height: count * pitch;
+    for index in count: Rectangle {
+        y: index * pitch;
+        height: pitch;
+        if !bare: Bone { x: 18px; width: 12px; height: 12px; }
+        Bone { x: lead; width: 40px; height: 40px; }
+        Bone { x: lead + 54px; y: 11px; width: min(root.width * 0.4, 130px + mod(index * 67, 120) * 1px); height: 14px; }
+        Bone { x: lead + 54px; y: 33px; width: min(root.width * 0.3, 80px + mod(index * 41, 70) * 1px); height: 11px; }
+        if root.width >= 640px: Bone { x: root.width * 0.56; width: 90px + mod(index * 53, 90) * 1px; height: 12px; }
+        Bone { x: root.width - 78px; width: 32px; height: 12px; }
+    }
+}
+
+export component CardBones inherits Rectangle {
+    in property <length> cover-size: 154px;
+    in property <length> inset: 40px;
+    in property <bool> titled: true;
+    private property <length> stride: cover-size + 24px;
+    private property <length> top: titled ? 44px : 8px;
+
+    height: top + cover-size + 76px;
+    if titled: Bone { x: inset; y: 6px; width: 210px; height: 22px; }
+    for index in max(1, ceil((root.width - inset) / stride)): Rectangle {
+        x: inset + index * stride;
+        y: top;
+        width: cover-size;
+        height: cover-size + 60px;
+        Bone { y: 0; width: cover-size; height: cover-size; border-radius: 6px; }
+        Bone { x: 0; y: cover-size + 14px; width: cover-size * 0.8; height: 14px; }
+        Bone { x: 0; y: cover-size + 36px; width: cover-size * 0.55; height: 12px; }
+    }
+}
