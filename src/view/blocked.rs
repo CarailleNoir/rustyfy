@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use slint::{Global, ModelRc, VecModel};
 
-use super::View;
+use super::{Undo, View};
 use crate::player::{Ban, Bans, Command};
 use crate::spotify::{ItemKind, Song};
 use crate::ui::{Bin, Blocked};
@@ -31,10 +31,11 @@ impl View {
     fn block(&mut self, ban: Ban) {
         let message = format!("« {} » ne sera plus joué", ban.name);
         self.settings.blocked.retain(|known| known.uri != ban.uri);
+        let undo = Undo::Ban(ban.uri.clone());
         self.settings.blocked.push(ban);
         self.settings.save();
         self.apply_bans();
-        self.notify(&message);
+        self.offer_undo(&message, undo);
     }
 
     pub(super) fn unblock(&mut self, uri: &str) {

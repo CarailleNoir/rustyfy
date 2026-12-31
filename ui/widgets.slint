@@ -148,6 +148,25 @@ export component TipOverlay inherits Rectangle {
     }
 }
 
+export component Reach inherits FocusScope {
+    in property <length> bend;
+    callback chosen;
+
+    focus-on-click: false;
+    key-pressed(event) => {
+        if (event.text == Key.Return || event.text == Key.Space) {
+            root.chosen();
+            return accept;
+        }
+        reject
+    }
+    if root.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.outline;
+        border-radius: bend;
+    }
+}
+
 export component IconButton inherits Rectangle {
     in property <string> glyph;
     in property <length> size: 16px;
@@ -184,6 +203,8 @@ export component IconButton inherits Rectangle {
         border-radius: 2px;
         background: marked;
     }
+
+    Reach { bend: Theme.round(32px); enabled: root.enabled; chosen => { root.clicked(); } }
 
     area := TouchArea {
         mouse-cursor: root.enabled ? pointer : default;
@@ -240,6 +261,8 @@ export component PlayButton inherits Rectangle {
         tint: light ? Theme.on-text : Theme.play.on-active;
     }
 
+    Reach { bend: Theme.round(root.size); enabled: root.enabled; chosen => { root.clicked(); } }
+
     area := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
@@ -267,6 +290,7 @@ export component Chip inherits Plaque {
         horizontal-alignment: center;
     }
 
+    Reach { bend: root.border-radius; chosen => { root.clicked(); } }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -292,6 +316,7 @@ export component PillButton inherits Plaque {
         horizontal-alignment: center;
     }
 
+    Reach { bend: root.border-radius; chosen => { root.clicked(); } }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -609,6 +634,7 @@ export component Switch inherits Rectangle {
         background: on ? Theme.knob : #ffffff;
         animate x { duration: 120ms; easing: ease-out; }
     }
+    Reach { bend: 12px; chosen => { root.toggled(); } }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
 }
 

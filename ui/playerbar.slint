@@ -76,7 +76,7 @@ export component PlayerBar inherits Rectangle {
         active: Session.sleep != "";
         dotted: true;
         enabled: Session.ready;
-        clicked => { Actions.frost(); Menu.show(MenuKind.sleep, sleeper.absolute-position.x - 96px, sleeper.absolute-position.y - (Session.sleep != "" ? 322px : 272px)); }
+        clicked => { Actions.frost(); Menu.show(MenuKind.sleep, sleeper.absolute-position.x - 96px, sleeper.absolute-position.y + (Theme.player-top ? 40px : Session.sleep == "" ? -256px : Session.sleep == "Fin du titre" ? -305px : -345px)); }
     }
     IconButton {
         x: root.width - 265px;
@@ -96,7 +96,7 @@ export component PlayerBar inherits Rectangle {
         enabled: Player.present;
         clicked => {
             if (Queue.panel == SidePanel.queue) {
-                Queue.panel = SidePanel.playing;
+                Queue.leave();
             } else {
                 Queue.panel = SidePanel.queue;
                 Actions.refresh-queue();

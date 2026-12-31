@@ -24,9 +24,15 @@ export component SetupPage inherits Rectangle {
                 on: Discord.enabled;
                 toggled => { Discord.enabled = !Discord.enabled; Actions.save-discord(); }
             }
+            Choice {
+                label: "Garder l'historique d'écoute";
+                detail: "Il reste sur ce PC et sert seulement à la page « Tes écoutes ».";
+                on: Preferences.journal;
+                toggled => { Preferences.journal = !Preferences.journal; Actions.save-preferences(); }
+            }
             if Preferences.startup-available: StartupChoice { }
         }
-        Note { text: "Rustyfy ne garde aucun journal et n'envoie aucune statistique. Tout se change plus tard dans les paramètres."; }
+        Note { text: "Rustyfy n'envoie aucune statistique. Tout se change plus tard dans les paramètres."; }
     }
     Rectangle {
         y: root.height - foot;

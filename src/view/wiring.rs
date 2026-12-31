@@ -186,6 +186,9 @@ fn connect_playlists(view: &SharedView, actions: &Actions) {
     actions.on_save_playlist(on(view, View::save_playlist));
     actions.on_delete_entry(on_text(view, View::ask_deletion));
     actions.on_copy_link(on_text(view, View::copy_link));
+    actions.on_refuse_move(on(view, |view| {
+        view.notify("Enlève le tri et la recherche pour déplacer les titres");
+    }));
     let weak = Rc::downgrade(view);
     actions.on_move_song(move |source, from, to, uri| {
         if let (Some(view), Ok(from), Ok(to)) =

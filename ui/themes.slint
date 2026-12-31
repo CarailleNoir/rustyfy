@@ -137,6 +137,12 @@ export component ThemesPage inherits Sheet {
         }
         if root.column >= 760px: PillButton { x: parent.width - self.width; y: 2px; label: "Au hasard"; clicked => { Actions.surprise-theme(); } }
     }
+    if Workshop.night != "": Line {
+        label: "Jour : " + Workshop.day + "  •  Nuit : " + Workshop.night;
+        detail: "La nuit va de 20 h à 7 h. Le thème que tu choisis remplace celui du moment.";
+        reserved: 180px;
+        PillButton { x: parent.width - self.width; y: 12px; label: "Arrêter"; clicked => { Actions.forget-night(); } }
+    }
     Rectangle {
         height: ceil(shown.length / columns) * 188px;
         for card[index] in shown: ThemeTile {
@@ -151,12 +157,6 @@ export component ThemesPage inherits Sheet {
             modified => { Actions.modify-theme(Workshop.shelf, card.place); }
             deleted => { Actions.delete-theme(card.place); }
         }
-    }
-    if Workshop.night != "": Line {
-        label: "La nuit : " + Workshop.night;
-        detail: "De 20 h à 7 h. Le reste du temps, l'autre thème choisi.";
-        reserved: 180px;
-        PillButton { x: parent.width - self.width; y: 12px; label: "Arrêter"; clicked => { Actions.forget-night(); } }
     }
     if sifted && shown.length == 0: Label { height: 56px; text: "Aucun thème ne correspond."; color: Theme.subdued; }
     if !sifted && Workshop.shelf == ThemeShelf.community && shown.length == 0: Rectangle {

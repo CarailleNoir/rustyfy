@@ -126,6 +126,7 @@ pub struct View {
     me: Weak<RefCell<View>>,
     undo: Option<Undo>,
     sought: Option<String>,
+    hunted: Option<String>,
     journal: Journal,
     watch: Stopwatch,
     listened: Songs,
@@ -138,6 +139,7 @@ pub struct View {
 enum Undo {
     Ask(Query),
     Theme(Box<Theme>),
+    Ban(String),
 }
 
 #[derive(Default)]
@@ -223,6 +225,7 @@ impl View {
             me: Weak::new(),
             undo: None,
             sought: None,
+            hunted: None,
             journal,
             watch: Stopwatch::default(),
             listened: Songs::default(),
@@ -502,6 +505,7 @@ impl View {
         match self.undo.take() {
             Some(Undo::Ask(query)) => self.ask(query),
             Some(Undo::Theme(theme)) => self.bring_back(*theme),
+            Some(Undo::Ban(uri)) => self.lift_ban(&uri),
             None => {}
         }
     }
@@ -881,6 +885,10 @@ impl View {
             complete,
         });
         self.show_header();
+        let uri = self.page.as_ref().map(|open| open.page.entity.uri.clone());
+        if complete && uri.is_some() && self.hunted == uri {
+            self.find_twins(&uri.unwrap_or_default());
+        }
     }
 
     fn show_header(&mut self) {

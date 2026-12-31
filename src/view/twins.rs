@@ -21,9 +21,11 @@ impl View {
         let open = self.page.as_ref();
         if !open.is_some_and(|open| open.complete && open.page.entity.uri == playlist) {
             self.open(playlist);
-            self.notify("Relance la recherche une fois la playlist affichée");
+            self.hunted = Some(playlist.to_owned());
+            self.notify("Je cherche les doublons…");
             return;
         }
+        self.hunted = None;
         let list = &self.page_songs.list;
         let copies = copies(list);
         if copies.is_empty() {

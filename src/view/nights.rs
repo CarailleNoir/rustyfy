@@ -26,10 +26,14 @@ impl View {
 
     pub(super) fn wear(&mut self, theme: Theme) {
         match &mut self.settings.night {
-            Some(night) if is_night() => *night = theme,
+            Some(night) if is_night() => {
+                *night = theme;
+                self.notify("Thème de nuit changé");
+            }
             _ => self.settings.theme = theme,
         }
         self.settings.save();
+        self.follow_nights();
         self.change_clothes();
     }
 
@@ -64,7 +68,9 @@ impl View {
             .night
             .as_ref()
             .map(|theme| theme.name.as_str());
-        WorkshopView::get(&self.window).set_night(name.unwrap_or_default().into());
+        let view = WorkshopView::get(&self.window);
+        view.set_night(name.unwrap_or_default().into());
+        view.set_day(self.settings.theme.name.as_str().into());
         if self.settings.night.is_none() {
             self.workshop.dusk.stop();
             return;

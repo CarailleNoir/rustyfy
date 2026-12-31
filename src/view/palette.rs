@@ -30,7 +30,7 @@ pub enum Choice {
     Search(String),
 }
 
-const ORDERS: [Order; 22] = [
+const ORDERS: [Order; 23] = [
     Order {
         title: "Lecture ou pause",
         hint: "Espace",
@@ -115,6 +115,11 @@ const ORDERS: [Order; 22] = [
         title: "Arrêter à la fin du titre",
         hint: "",
         act: |view| view.sleep_after(-1),
+    },
+    Order {
+        title: "Annuler la minuterie",
+        hint: "",
+        act: |view| view.sleep_after(0),
     },
     Order {
         title: "Titres et artistes bloqués",

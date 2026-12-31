@@ -25,8 +25,9 @@ export component ShortcutsPage inherits Sheet {
     Section {
         title: "Partout";
         Shortcut { label: "Recherche rapide : playlists, titres, réglages, thèmes"; keys: "Ctrl + K"; }
+        Shortcut { label: "Chercher dans tout Spotify"; keys: "Ctrl + L"; }
         Shortcut { label: "Chercher dans la playlist ouverte"; keys: "Ctrl + F"; }
-        Shortcut { label: "Reculer, avancer"; keys: "Alt + ← →"; }
+        Shortcut { label: "Page précédente, suivante"; keys: "Alt + ← →"; }
         Shortcut { label: "Paroles"; keys: "Ctrl + P"; }
         Shortcut { label: "Plein écran avec les paroles"; keys: "F11"; }
         Shortcut { label: "Mini-lecteur"; keys: "Ctrl + M"; }
@@ -42,6 +43,14 @@ export component ShortcutsPage inherits Sheet {
         Shortcut { label: "Volume"; keys: "Ctrl + ↑ ↓"; }
         Shortcut { label: "Lecture aléatoire"; keys: "Ctrl + S"; }
         Shortcut { label: "Répéter"; keys: "Ctrl + R"; }
-        Shortcut { label: "Ajouter à Titres likés"; keys: "Ctrl + L"; }
+        Shortcut { label: "Ajouter à Titres likés"; keys: "Alt + Maj + B"; }
+    }
+    Section {
+        title: "Souris";
+        Shortcut { label: "Déplacer un titre dans la file d'attente ou dans ta playlist"; keys: "Glisser"; }
+        Shortcut { label: "Lancer un titre"; keys: "Double-clic"; }
+        Shortcut { label: "Ouvrir le menu d'un titre, d'une playlist, d'un artiste"; keys: "Clic droit"; }
+        Shortcut { label: "Page précédente, suivante"; keys: "Boutons du côté"; }
+        Shortcut { label: "Trier une playlist"; keys: "Clic sur l'en-tête"; }
     }
 }

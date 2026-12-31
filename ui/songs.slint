@@ -13,6 +13,7 @@ component SongLine inherits Plaque {
     in property <bool> artwork: true;
     in property <bool> roomy;
     in property <bool> movable;
+    in property <bool> locked;
     callback play;
     callback dragged(length, length);
     callback dropped;
@@ -47,6 +48,10 @@ component SongLine inherits Plaque {
         if (root.movable && !root.dragging && abs(way) > 6px) {
             root.dragging = true;
             root.strayed = true;
+        }
+        if (root.locked && !root.strayed && abs(way) > 24px) {
+            root.strayed = true;
+            Actions.refuse-move();
         }
         if (root.dragging) {
             root.dragged(x, y);
@@ -86,7 +91,8 @@ component SongLine inherits Plaque {
     if !bare: Rectangle {
         x: 8px;
         width: 33px;
-        if !root.lit && !(current && Player.playing): Label { text: number; font-size: 16px; color: current ? Theme.accent : Theme.subdued; horizontal-alignment: center; width: 100%; }
+        if !root.lit && song.blocked: Icon { glyph: Icons.block; }
+        if !root.lit && !song.blocked && !(current && Player.playing): Label { text: number; font-size: 16px; color: current ? Theme.accent : Theme.subdued; horizontal-alignment: center; width: 100%; }
         if !root.lit && current && Player.playing: Icon { glyph: Icons.equalizer; tint: Theme.accent; }
         if root.lit: Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; size: 14px; tint: Theme.text; }
     }
@@ -196,11 +202,13 @@ export component SongTable inherits Rectangle {
     private property <length> pitch: roomy ? 64px : Theme.row;
     in property <int> limit: 100000;
     in property <bool> movable;
+    in property <bool> locked;
     callback nudge(length);
     private property <int> held: -1;
     private property <length> hand-x;
     private property <length> hand-y;
     private property <int> gap: clamp(round((hand-y - root.absolute-position.y) / pitch), 0, total);
+    private property <bool> inside: hand-x > root.absolute-position.x && hand-x < root.absolute-position.x + root.width && height-shown > -48px && height-shown < window;
     private property <length> height-shown: hand-y - root.absolute-position.y - scrolled;
     private property <int> total: min(songs.length, limit);
     private property <int> first: clamp(floor(scrolled / pitch) - 1, 0, total - shown);
@@ -209,7 +217,7 @@ export component SongTable inherits Rectangle {
     height: total * pitch;
 
     function release() {
-        if (gap != held && gap != held + 1) {
+        if (inside && gap != held && gap != held + 1) {
             Actions.move-song(source, held, gap > held ? gap - 1 : gap, songs[held].uri);
         }
         held = -1;
@@ -229,6 +237,7 @@ export component SongTable inherits Rectangle {
         bare: root.bare;
         roomy: root.roomy;
         movable: root.movable;
+        locked: root.locked;
         opacity: held == first + slot || self.song.blocked ? 0.55 : 1;
         play => { Actions.play-song(source, first + slot); }
         dragged(x, y) => {
@@ -244,7 +253,7 @@ export component SongTable inherits Rectangle {
         abandoned => { held = -1; }
     }
 
-    if held >= 0: Rectangle {
+    if held >= 0 && inside: Rectangle {
         y: clamp(gap * pitch - 1px, 0px, root.height - 2px);
         height: 2px;
         background: Theme.accent;

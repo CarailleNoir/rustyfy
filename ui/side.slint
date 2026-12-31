@@ -58,7 +58,7 @@ component PlayingPanel inherits Rectangle {
 component QueuePanel inherits Rectangle {
     heading := Label { x: 16px; y: 20px; width: self.preferred-width; height: 24px; text: "File d'attente"; strong: true; font-size: 16px; }
     Rectangle { x: 16px; y: 48px; width: heading.width; height: 2px; background: Theme.accent; }
-    IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Fermer"; clicked => { Queue.panel = SidePanel.playing; } }
+    IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Fermer"; clicked => { Queue.leave(); } }
     list := ScrollArea {
         y: 64px;
         height: root.height - 64px;

@@ -66,6 +66,11 @@ component SearchBox inherits Plaque {
         triggered => { self.running = false; root.submit(); }
     }
 
+    public function take-focus() {
+        input.focus();
+        input.select-all();
+    }
+
     function submit() {
         if (input.text != "") {
             Actions.search(input.text);
@@ -74,6 +79,8 @@ component SearchBox inherits Plaque {
 }
 
 export component TopBar inherits Rectangle {
+    public function take-focus() { searcher.take-focus(); }
+
     private property <length> search-width: clamp(root.width * 0.34, 260px, 474px);
     private property <length> centre: (root.width - search-width - 56px) / 2;
 
@@ -89,8 +96,8 @@ export component TopBar inherits Rectangle {
     }
 
     IconButton { x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.text; clicked => { Actions.frost(); Menu.show(MenuKind.main, 12px, 52px); } }
-    IconButton { x: 67px; glyph: Icons.chevron-left; size: 20px; name: "Reculer"; enabled: Session.can-go-back; clicked => { Actions.go-back(); } }
-    IconButton { x: 101px; glyph: Icons.chevron-right; size: 20px; name: "Avancer"; enabled: Session.can-go-forward; clicked => { Actions.go-forward(); } }
+    IconButton { x: 67px; glyph: Icons.chevron-left; size: 20px; name: "Page précédente"; enabled: Session.can-go-back; clicked => { Actions.go-back(); } }
+    IconButton { x: 101px; glyph: Icons.chevron-right; size: 20px; name: "Page suivante"; enabled: Session.can-go-forward; clicked => { Actions.go-forward(); } }
 
     Plaque {
         x: centre;
@@ -110,7 +117,7 @@ export component TopBar inherits Rectangle {
         home := TouchArea { mouse-cursor: pointer; clicked => { Actions.go-home(); } }
     }
 
-    SearchBox { x: centre + 56px; width: search-width; }
+    searcher := SearchBox { x: centre + 56px; width: search-width; }
 
     Plaque {
         x: root.width - (Session.windowed ? 199px : 64px);

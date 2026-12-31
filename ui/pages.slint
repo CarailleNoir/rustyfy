@@ -192,7 +192,7 @@ export component CollectionPage inherits Rectangle {
         } else if (!Page.descending) {
             Page.descending = true;
         } else {
-            Page.sort = SortKey.original;
+            Page.sort = key == SortKey.title ? SortKey.artist : SortKey.original;
             Page.descending = false;
         }
         Actions.arrange-songs();
@@ -300,8 +300,7 @@ export component CollectionPage inherits Rectangle {
             width: root.width - 2 * inset;
             height: 36px;
             Label { x: 8px; width: 33px; text: "#"; color: Theme.subdued; horizontal-alignment: center; }
-            Column { x: 49px; label: "Titre"; key: SortKey.title; chosen => { root.arrange(SortKey.title); } }
-            Column { x: 49px + 86px; label: "Artiste"; key: SortKey.artist; chosen => { root.arrange(SortKey.artist); } }
+            Column { x: 49px; label: Page.sort == SortKey.artist ? "Artiste" : "Titre"; key: Page.sort == SortKey.artist ? SortKey.artist : SortKey.title; chosen => { root.arrange(self.key); } }
             if root.width - 2 * inset >= 640px: Column { x: parent.width * 0.56; label: "Album"; key: SortKey.album; chosen => { root.arrange(SortKey.album); } }
             Column { x: parent.width - 86px; width: 48px; glyph: Icons.clock; label: "Durée"; key: SortKey.duration; chosen => { root.arrange(SortKey.duration); } }
             Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
@@ -337,6 +336,7 @@ export component CollectionPage inherits Rectangle {
             songs: Page.songs;
             source: SongSource.page;
             movable: Page.header.owned && Page.sort == SortKey.original && !Page.descending && Page.words == "" && !Page.loading;
+            locked: Page.header.owned && !self.movable && !Page.loading;
             nudge(step) => { scroll.nudge(step); }
             limit: song-limit;
             artwork: Page.header.category != "Album";

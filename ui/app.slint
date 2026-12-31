@@ -154,7 +154,7 @@ export component AppWindow inherits Window {
     private property <int> turn: Page.turn;
     changed turn => {
         if (queue-over) {
-            Queue.panel = SidePanel.playing;
+            Queue.leave();
         }
     }
 
@@ -183,6 +183,10 @@ export component AppWindow inherits Window {
             }
             if (event.modifiers.alt && event.text == Key.RightArrow) {
                 Actions.go-forward();
+                return accept;
+            }
+            if (event.modifiers.alt && event.modifiers.shift && !event.repeat && event.text.to-lowercase() == "b" && Player.controllable) {
+                Actions.set-saved(Player.uri, !Player.saved);
                 return accept;
             }
             if (event.modifiers.shift && Player.controllable && Player.position >= 0 && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
@@ -227,6 +231,8 @@ export component AppWindow inherits Window {
                 return reject;
             } else if (event.text == "f" && !Session.immersive) {
                 root.seek-song();
+            } else if (event.text == "l" && !Session.immersive) {
+                top.take-focus();
             } else if (event.text == "," && !Session.immersive) {
                 Actions.open-settings();
             } else if (!keys.has-focus) {
@@ -241,8 +247,6 @@ export component AppWindow inherits Window {
                 Actions.toggle-shuffle();
             } else if (event.text == "r") {
                 Actions.cycle-repeat();
-            } else if (event.text == "l" && Player.controllable) {
-                Actions.set-saved(Player.uri, !Player.saved);
             } else {
                 return reject;
             }
@@ -255,7 +259,7 @@ export component AppWindow inherits Window {
         if Theme.decorated && !Theme.scenic: Rectangle { y: 0; height: 64px; background: Theme.window.with-alpha(0.78); }
         if Theme.decorated && !Theme.scenic: Rectangle { y: player.y - (Theme.player-top ? 0px : margin); height: player.height + margin; background: Theme.window.with-alpha(0.78); }
 
-        TopBar { x: Theme.top-inset; y: 0; width: room - 2 * Theme.top-inset; }
+        top := TopBar { x: Theme.top-inset; y: 0; width: room - 2 * Theme.top-inset; }
 
         library := LibraryPanel { room: root.room; x: Theme.library-right ? room - self.width - gap : gap; y: body-top; height: body-height; }
 

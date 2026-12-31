@@ -43,6 +43,7 @@ impl View {
 
     pub(super) fn arrive(&mut self) {
         self.sought = None;
+        self.hunted = None;
         let session = Session::get(&self.window);
         session.set_can_go_back(self.history.can_go_back());
         session.set_can_go_forward(self.history.can_go_forward());

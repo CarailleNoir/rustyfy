@@ -311,6 +311,10 @@ export global Queue {
     in property <[SongRow]> songs;
     in property <bool> movable;
     in-out property <SidePanel> panel: SidePanel.playing;
+
+    public function leave() {
+        panel = Preferences.playing-panel ? SidePanel.playing : SidePanel.hidden;
+    }
 }
 
 export global Menu {
@@ -427,6 +431,7 @@ export global Workshop {
     in-out property <float> veil: 0.8;
     in-out property <string> words;
     in-out property <int> family;
+    in property <string> day;
     in property <string> night;
     in property <int> total;
 }
@@ -440,6 +445,7 @@ export global Actions {
     callback find-places(string);
     callback play-next(string);
     callback unqueue(int);
+    callback refuse-move();
     callback move-song(SongSource, int, int, string);
     callback block-song(string);
     callback block-artist(string);

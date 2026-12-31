@@ -27,7 +27,8 @@ component EditPlaylist inherits Rectangle {
         }
         touch := TouchArea { enabled: Dialog.pictures-available; mouse-cursor: pointer; clicked => { Actions.choose-picture(); } }
     }
-    Field { x: 220px; y: 72px; width: root.width - 244px; name: "Nom"; text <=> Dialog.name; accepted => { Actions.save-playlist(); } }
+    init => { title.take-focus(); }
+    title := Field { x: 220px; y: 72px; width: root.width - 244px; name: "Nom"; text <=> Dialog.name; accepted => { Actions.save-playlist(); } }
     Field { x: 220px; y: 128px; width: root.width - 244px; height: 124px; name: "Description"; text <=> Dialog.description; tall: true; }
     shown := Label { x: 24px; y: 272px; width: self.preferred-width; height: 32px; text: "Visible sur ton profil"; }
     Switch { x: shown.width + 36px; y: 276px; name: "Visible sur ton profil"; on: Dialog.public; toggled => { Dialog.public = !Dialog.public; } }
@@ -105,7 +106,7 @@ export component DialogOverlay inherits Rectangle {
             if (event.text == Key.Escape) {
                 Dialog.kind = DialogKind.closed;
             }
-            accept
+            event.text == Key.Tab || event.text == Key.Backtab ? reject : accept
         }
         TouchArea {
             clicked => { Dialog.kind = DialogKind.closed; }
