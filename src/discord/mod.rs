@@ -8,7 +8,7 @@ pub use activity::{Headline, Listening, Style};
 use link::{Link, Obstacle};
 use serde_json::Value;
 
-pub const APPLICATION: &str = "";
+pub const APPLICATION: &str = "1588250496471146622";
 
 const SPACING: Duration = Duration::from_secs(4);
 const RETRY: Duration = Duration::from_secs(15);
