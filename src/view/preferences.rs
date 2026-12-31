@@ -8,7 +8,7 @@ use crate::background;
 use crate::catalog::ShelfSlot;
 use crate::covers::CoverSize;
 use crate::host;
-use crate::player::Command;
+use crate::player::{Command, Moment, Program};
 use crate::settings::UpdatePolicy;
 use crate::spotify::{ItemKind, User};
 use crate::ui::{
@@ -83,6 +83,23 @@ impl View {
         self.order(Command::LimitMemory(self.settings.memory_limit));
         self.order(Command::LimitCache(self.settings.cache_limit));
         self.order(Command::RefreshEngine(self.settings.refresh_engine));
+    }
+
+    pub fn remember_moment(&mut self) {
+        let position = self
+            .position()
+            .filter(|_| self.playback.program == Program::Music);
+        self.settings.moment = position.map(|position| Moment {
+            uri: self.playback.uri.clone(),
+            position_ms: u64::try_from(position.as_millis()).unwrap_or_default(),
+        });
+        self.settings.save();
+    }
+
+    pub(super) fn recall_moment(&self) {
+        if let Some(moment) = self.settings.moment.clone() {
+            self.order(Command::Recall(moment));
+        }
     }
 
     pub(super) fn finish_setup(&mut self) {

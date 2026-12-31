@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use super::clock::Clock;
 use super::sequence::{Sequence, Step, is_heard};
-use super::{Command, Context, Event, Playback, Program};
+use super::{Command, Context, Event, Moment, Playback, Program};
 use crate::governor;
 use crate::host::{self, Appearance, Ear, Engine, Store};
 use crate::spotify::{Client, ClientError, Current, Repeat, Song, join};
@@ -142,7 +142,9 @@ struct Worker<'a, N> {
     modes_sent: bool,
     skip_silent: bool,
     refreshing: Arc<AtomicBool>,
-    resuming: Option<Duration>,
+    resuming: bool,
+    recalled: Option<Moment>,
+    unproven: Option<Duration>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -186,7 +188,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             modes_sent: false,
             skip_silent: true,
             refreshing: Arc::default(),
-            resuming: None,
+            resuming: false,
+            recalled: None,
+            unproven: None,
         }
     }
 
@@ -218,6 +222,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::LimitMemory(mebibytes) => self.limit.store(mebibytes, Ordering::Relaxed),
             Command::LimitCache(mebibytes) => self.engine.cache().limit(mebibytes),
             Command::EmptyCache => self.empty_cache(),
+            Command::Recall(moment) => self.recalled = Some(moment),
             Command::RefreshEngine(allowed) => self.refreshing.store(allowed, Ordering::Relaxed),
             Command::LogIn => self.log_in(),
             Command::LogOut => self.log_out(),
@@ -257,7 +262,11 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             return;
         }
         let position = self.clock.position(Instant::now());
-        self.resuming = self.playback.playing.then(|| position.unwrap_or_default());
+        self.recalled = position.map(|position| Moment {
+            uri: self.playback.uri.clone(),
+            position_ms: milliseconds(position),
+        });
+        self.resuming = self.playback.playing;
         self.report(Self::forget_sequence);
         self.restart(Appearance::Hidden, Connection::Starting);
         self.playback = Playback::default();
@@ -316,10 +325,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             self.engine.give_back_claims();
             (self.notify)(Event::Ready);
             self.refresh_or_retry();
-            if let Some(position) = self.resuming.take() {
+            if replace(&mut self.resuming, false) {
                 self.obey(Command::SetPlaying(true));
-                let position = u64::try_from(position.as_millis()).unwrap_or_default();
-                self.obey(Command::Seek(position));
             }
         } else if self.connection == Connection::Starting && self.launched.elapsed() > START_TIMEOUT
         {
@@ -392,6 +399,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
                 let position = Duration::from_millis(position_ms);
                 self.clock
                     .restart(position, self.playback.playing, Instant::now());
+                self.unproven = self.unproven.map(|_| position);
                 self.publish();
                 self.client.seek(position_ms)
             }
@@ -513,7 +521,10 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.clock.set_playing(playing, Instant::now());
         self.publish();
         if playing {
-            self.client.resume()
+            self.client.resume()?;
+            self.unproven
+                .take()
+                .map_or(Ok(()), |position| self.client.seek(milliseconds(position)))
         } else {
             self.client.pause()
         }
@@ -900,6 +911,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     }
 
     fn show_advertisement(&mut self, playing: bool) {
+        self.unproven = None;
         self.clock.restart(Duration::ZERO, playing, Instant::now());
         self.playback = Playback {
             title: "Publicité".to_owned(),
@@ -943,12 +955,28 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         }
         if first {
             self.clock = Clock::default();
+            if !current.is_playing {
+                let position = self.recalled_position();
+                self.clock.restart(position, false, Instant::now());
+                self.unproven = Some(position);
+            }
         }
         self.playback.playing = current.is_playing;
         self.clock.set_playing(current.is_playing, Instant::now());
         self.name_context(current);
         self.publish();
         self.rest();
+    }
+
+    fn recalled_position(&mut self) -> Duration {
+        let Playback {
+            uri, duration_ms, ..
+        } = &self.playback;
+        self.recalled
+            .take()
+            .filter(|moment| moment.uri == *uri && moment.position_ms < *duration_ms)
+            .map(|moment| Duration::from_millis(moment.position_ms))
+            .unwrap_or_default()
     }
 
     fn describe(&self, current: &Current, identity: String) -> Song {
@@ -1010,12 +1038,13 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
 
     fn publish(&mut self) {
         let mut playback = self.playback.clone();
-        playback.position_ms = self
-            .clock
-            .position(Instant::now())
-            .and_then(|position| u64::try_from(position.as_millis()).ok());
+        playback.position_ms = self.clock.position(Instant::now()).map(milliseconds);
         (self.notify)(Event::Playback(Box::new(playback)));
     }
+}
+
+fn milliseconds(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
 fn latest(command: Command, commands: &Receiver<Command>) -> (Command, Option<Command>) {

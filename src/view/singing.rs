@@ -125,15 +125,19 @@ impl Singing {
 }
 
 impl View {
-    pub(super) fn sing(&mut self) {
-        let position = self.playback.position_ms.map(|position| {
+    pub(super) fn position(&self) -> Option<Duration> {
+        self.playback.position_ms.map(|position| {
             let running = if self.playback.playing {
                 self.heard_at.elapsed()
             } else {
                 Duration::ZERO
             };
             Duration::from_millis(position) + running
-        });
+        })
+    }
+
+    pub(super) fn sing(&mut self) {
+        let position = self.position();
         self.singing.follow(&self.window, position);
     }
 

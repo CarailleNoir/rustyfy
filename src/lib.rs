@@ -97,6 +97,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     window.run()?;
     window.hide()?;
     let installing = Session::get(&window).get_stage() == Stage::Installing;
+    with_view(View::remember_moment);
     VIEW.set(None);
     drop(window);
     let _ = commands.send(Command::Quit);

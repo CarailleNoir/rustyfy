@@ -6,6 +6,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::discord::Style;
+use crate::player::Moment;
 
 const DEFAULT_VEIL: u8 = 80;
 
@@ -39,6 +40,8 @@ pub struct Settings {
     pub pseudonym: String,
     pub wallpaper: bool,
     pub veil: u8,
+    #[serde(deserialize_with = "tolerant")]
+    pub moment: Option<Moment>,
     #[serde(skip)]
     file: Option<PathBuf>,
 }
@@ -61,6 +64,7 @@ impl Default for Settings {
             pseudonym: String::new(),
             wallpaper: false,
             veil: DEFAULT_VEIL,
+            moment: None,
             file: None,
         }
     }

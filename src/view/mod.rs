@@ -190,6 +190,7 @@ impl View {
         ResultsView::get(&view.window).set_songs(view.result_songs.model());
         Queue::get(&view.window).set_songs(view.queue.model());
         view.present_settings();
+        view.recall_moment();
         view.present_discord();
         view.prepare_workshop();
         let view = Rc::new(RefCell::new(view));

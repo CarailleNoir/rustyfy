@@ -5,9 +5,17 @@ mod worker;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
+
 use crate::spotify::{Repeat, Song};
 
 pub use worker::run;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Moment {
+    pub uri: String,
+    pub position_ms: u64,
+}
 
 #[derive(Debug)]
 pub enum Command {
@@ -42,6 +50,7 @@ pub enum Command {
     LimitMemory(usize),
     LimitCache(u32),
     EmptyCache,
+    Recall(Moment),
     RefreshEngine(bool),
     LogIn,
     LogOut,
