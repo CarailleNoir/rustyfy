@@ -10,26 +10,34 @@ component Shortcut inherits Rectangle {
     in property <EntryRow> entry;
 
     height: 48px;
-    border-radius: 4px;
+    border-radius: Theme.cover-radius;
     clip: true;
     private property <bool> lit: area.has-hover || play.has-hover;
     private property <bool> loaded: Player.hosts(entry.uri, entry.title);
     private property <bool> heard: loaded && Player.playing;
-    background: lit ? #ffffff33 : #ffffff1f;
+    background: Theme.text.with-alpha(lit ? 0.2 : 0.12);
     accessible-role: button;
     accessible-label: entry.title;
     accessible-action-default => { Actions.open(entry.uri); }
 
-    area := TouchArea { mouse-cursor: pointer; clicked => { Actions.open(entry.uri); } }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.open(entry.uri); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                Actions.open-entry-menu(entry.uri, root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
     Cover { x: 0; width: 48px; height: 48px; radius: 0px; source: entry.cover; liked: entry.liked; }
     Label { x: 56px; width: root.width - 64px - (lit ? 40px : 0px); text: entry.title; strong: true; }
     if lit: Rectangle {
         x: root.width - 40px;
         width: 32px;
         height: 32px;
-        border-radius: 16px;
+        border-radius: Theme.round(32px);
         background: play.has-hover ? Theme.accent-hover : Theme.accent;
-        Icon { glyph: heard ? Icons.pause : Icons.play; tint: #000000; }
+        Icon { glyph: heard ? Icons.pause : Icons.play; tint: Theme.on-accent; }
     }
     play := TouchArea {
         x: root.width - 40px;
@@ -54,11 +62,11 @@ export component HomePage inherits Rectangle {
     private property <int> lines: ceil((bare ? 8 : tiles) / columns);
     private property <length> tile-width: (root.width - 80px - (columns - 1) * 8px) / columns;
     private property <length> shelves-top: 68px + lines * 56px + 24px;
-    private property <length> shelf-height: root.width < 640px ? 268px : 312px;
+    private property <length> shelf-height: root.width < 640px ? 268px : Theme.card + 158px;
     private property <int> lead: Home.mixes-awaited && !waiting && Home.filter != HomeFilter.podcasts ? 1 : 0;
     private property <int> shelf-count: lead + (Home.filter == HomeFilter.podcasts ? Home.podcasts.length : Home.music.length + (Home.filter == HomeFilter.all ? Home.podcasts.length : 0));
 
-    Rectangle { y: 0; height: 332px; background: @linear-gradient(180deg, #222222 0%, #121212 100%); }
+    if Theme.gradients: Rectangle { y: 0; height: 332px; background: @linear-gradient(180deg, Theme.surface 0%, Theme.surface.with-alpha(0) 100%); }
 
     scroll := ScrollArea {
         content-height: shelves-top + shelf-count * shelf-height + 24px;
@@ -82,7 +90,7 @@ export component HomePage inherits Rectangle {
             x: 0;
             y: shelves-top + index * shelf-height;
             width: root.width;
-            cover-size: root.width < 640px ? 110px : 154px;
+            cover-size: root.width < 640px ? 110px : Theme.card;
         }
         for entry[index] in Home.shortcuts: Shortcut {
             visible: Home.filter != HomeFilter.podcasts;
@@ -120,6 +128,7 @@ component Sticky inherits Rectangle {
 
 export component CollectionPage inherits Rectangle {
     private property <bool> artist: Page.kind == PageKind.artist;
+    private property <color> wash: Theme.wash(Page.header.tint);
     private property <bool> wide: root.width >= 720px;
     private property <length> picture: wide ? 192px : 128px;
     private property <length> header-height: picture + 58px;
@@ -131,7 +140,7 @@ export component CollectionPage inherits Rectangle {
     private property <int> song-limit: artist ? 5 : 100000;
     private property <length> songs-height: min(Page.songs.length, song-limit) * Theme.row;
     private property <length> after: songs-top + songs-height + 32px;
-    private property <length> shelf-height: root.width < 640px ? 268px : 312px;
+    private property <length> shelf-height: root.width < 640px ? 268px : Theme.card + 158px;
     private property <bool> loaded: Player.hosts(Page.header.uri, Page.header.title);
     private property <bool> current: loaded && Player.playing;
 
@@ -143,23 +152,25 @@ export component CollectionPage inherits Rectangle {
         }
     }
 
+    private property <length> follow-width: Page.header.saved ? 80px : 96px;
+
     public function reset() { scroll.reset(); }
 
     scroll := ScrollArea {
         content-height: after + (Page.header.footer != "" ? 88px : 0px) + Page.shelves.length * shelf-height + 24px;
 
-        Rectangle { y: 0; height: header-height; background: @linear-gradient(180deg, Page.header.tint 0%, Page.header.tint.darker(0.75) 100%); }
-        Rectangle { y: header-height; height: 200px; background: @linear-gradient(180deg, Page.header.tint.mix(#121212, 32%) 0%, #121212 100%); }
+        Rectangle { y: 0; height: header-height; background: @linear-gradient(180deg, wash 0%, Theme.light ? wash.mix(Theme.panel, 60%) : wash.darker(0.75) 100%); }
+        Rectangle { y: header-height; height: 200px; background: @linear-gradient(180deg, wash.mix(Theme.panel, 32%).with-alpha(Theme.decorated ? 0.4 : 1) 0%, Theme.panel.with-alpha(Theme.decorated ? 0 : 1) 100%); }
 
         Rectangle {
             x: inset;
             y: 42px;
             width: picture;
             height: picture;
-            border-radius: artist ? picture / 2 : 4px;
-            background: #282828;
+            border-radius: artist ? picture / 2 : Theme.cover-radius;
+            background: Theme.menu;
             drop-shadow-blur: 24px;
-            drop-shadow-color: #00000080;
+            drop-shadow-color: Theme.shadow;
             Cover { source: Page.cover; round: artist; liked: Page.header.liked; }
             if Page.loading && Page.cover.width == 0 && !Page.header.liked: Bone { border-radius: parent.border-radius; }
         }
@@ -188,13 +199,13 @@ export component CollectionPage inherits Rectangle {
                 Icon { glyph: Icons.verified; size: 24px; tint: Theme.verified; }
                 Label { text: "Profil vérifié par Spotify"; strong: true; }
             }
-            if Page.header.description != "" && wide: Label { text: Page.header.description; height: 20px; color: #ffffffb3; }
+            if Page.header.description != "" && wide: Label { text: Page.header.description; height: 20px; color: Theme.text.with-alpha(0.7); }
             HorizontalLayout {
                 height: 24px;
                 alignment: start;
                 if Page.loading && Page.header.detail == "": Rectangle { width: 170px; Bone { x: 0; width: 160px; height: 13px; } }
                 if Page.header.owner != "": Label { text: Page.header.owner; strong: true; }
-                Label { text: (Page.header.owner != "" && Page.header.detail != "" ? " • " : "") + Page.header.detail; color: artist ? Theme.text : #ffffffb3; font-size: artist ? 16px : 14px; }
+                Label { text: (Page.header.owner != "" && Page.header.detail != "" ? " • " : "") + Page.header.detail; color: artist ? Theme.text : Theme.text.with-alpha(0.7); font-size: artist ? 16px : 14px; }
             }
         }
 
@@ -224,6 +235,14 @@ export component CollectionPage inherits Rectangle {
             active: Page.header.saved;
             clicked => { Actions.set-saved(Page.header.uri, !Page.header.saved); }
         }
+        if Page.header.savable: more := IconButton {
+            x: inset + (artist ? 124px + follow-width : 144px);
+            y: header-height + 24px;
+            glyph: Icons.more;
+            size: 24px;
+            name: "Plus d'options";
+            clicked => { Actions.open-entry-menu(Page.header.uri, more.absolute-position.x, more.absolute-position.y + 40px); }
+        }
         if artist: PillButton {
             x: inset + 110px;
             y: header-height + 24px;
@@ -241,7 +260,7 @@ export component CollectionPage inherits Rectangle {
             Label { x: 49px; text: "Titre"; color: Theme.subdued; }
             if parent.width >= 640px: Label { x: parent.width * 0.56; text: "Album"; color: Theme.subdued; }
             Icon { x: parent.width - 62px; glyph: Icons.clock; }
-            Rectangle { y: parent.height - 1px; height: 1px; background: #ffffff1a; }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
         }
 
         SongTable {
@@ -285,7 +304,7 @@ export component CollectionPage inherits Rectangle {
     if scroll.offset > header-height: Sticky {
         y: 0;
         title: Page.header.title;
-        shade: Page.header.tint.darker(0.5);
+        shade: Theme.light ? wash : wash.darker(0.5);
         playing: current;
         toggled => { root.toggle(); }
     }
@@ -293,13 +312,13 @@ export component CollectionPage inherits Rectangle {
 
 component EntryGrid inherits Rectangle {
     in property <[EntryRow]> entries;
-    private property <int> columns: max(1, floor(root.width / 178px));
-    out property <length> content: ceil(entries.length / columns) * 244px;
+    private property <int> columns: max(1, floor(root.width / (Theme.card + 24px)));
+    out property <length> content: ceil(entries.length / columns) * (Theme.card + 90px);
 
     height: content;
     for entry[index] in entries: Card {
-        x: mod(index, columns) * 178px - 8px;
-        y: floor(index / columns) * 244px;
+        x: mod(index, columns) * (Theme.card + 24px) - 8px;
+        y: floor(index / columns) * (Theme.card + 90px);
         entry: entry;
     }
 }
@@ -322,15 +341,15 @@ export component SearchPage inherits Rectangle {
 
     scroll := ScrollArea {
         content-height: (listed ? songs-top + songs-height : 64px + grid-height) + 24px;
-        private property <length> grid-height: ceil((Results.filter == SearchFilter.artists ? Results.artists.length : Results.filter == SearchFilter.albums ? Results.albums.length : Results.playlists.length) / max(1, floor((root.width - 32px) / 178px))) * 244px;
+        private property <length> grid-height: ceil((Results.filter == SearchFilter.artists ? Results.artists.length : Results.filter == SearchFilter.albums ? Results.albums.length : Results.playlists.length) / max(1, floor((root.width - 32px) / (Theme.card + 24px)))) * (Theme.card + 90px);
 
         if everything && Results.best.uri != "": Rectangle {
             x: 16px;
             y: 64px;
             width: root.width - 32px;
             height: 104px;
-            border-radius: 6px;
-            background: Theme.elevated;
+            border-radius: max(6px, Theme.cover-radius);
+            background: Theme.raised;
             TouchArea { mouse-cursor: pointer; clicked => { Actions.open(Results.best.uri); } }
             Cover { x: 16px; width: 72px; height: 72px; source: Results.best.cover; round: Results.best.round; }
             Label { x: 112px; y: 28px; height: 26px; width: parent.width - 190px; text: Results.best.title; heading: true; font-size: 20px; }
@@ -377,7 +396,7 @@ export component SearchPage inherits Rectangle {
     Rectangle {
         y: 0;
         height: 56px;
-        background: Theme.base;
+        background: Theme.panel;
         TouchArea { }
         HorizontalLayout {
             x: 16px;

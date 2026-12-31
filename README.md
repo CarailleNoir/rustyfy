@@ -12,7 +12,11 @@ Au premier lancement, Rustyfy récupère le lecteur officiel chez Spotify (170 M
 | --- | --- |
 | Windows 11 | Fonctionne |
 | macOS | Écrit, pas encore testé |
-| Linux, Android, iOS | Interface seulement, pas encore de musique ni de test |
+| Linux | Interface seulement, pas encore de musique ni de test |
+
+## Thèmes
+
+Couleurs, formes et disposition se changent dans l'application. Les thèmes de la communauté arrivent par une [pull request](themes/README.md), contrôlée automatiquement.
 
 ## Compiler
 

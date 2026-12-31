@@ -1,11 +1,12 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { SongRow, SongSource, Player, Actions, Menu } from "models.slint";
+import { SongRow, SongSource, Player, Actions, Menu, MenuKind } from "models.slint";
 import { Icon, IconButton, Label, Cover, Badge } from "widgets.slint";
 
 component SongLine inherits Rectangle {
     in property <SongRow> song;
     in property <int> number;
+    in property <int> place: -1;
     in property <bool> wide;
     in property <bool> bare;
     in property <bool> artwork: true;
@@ -28,9 +29,8 @@ component SongLine inherits Rectangle {
 
     function open-menu(x: length, y: length) {
         Menu.song = song;
-        Menu.x = x;
-        Menu.y = y;
-        Menu.open = true;
+        Menu.position = place;
+        Menu.show(MenuKind.song, x, y);
     }
 
     bounce := Timer {
@@ -77,9 +77,9 @@ component SongLine inherits Rectangle {
         x: text-x + 1px;
         width: picture;
         height: picture;
-        border-radius: 4px;
+        border-radius: Theme.cover-radius;
         background: #00000080;
-        Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; tint: Theme.text; }
+        Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; tint: #ffffff; }
     }
     Label { x: title-x; y: roomy ? 11px : 7px; height: 22px; width: title-width; text: song.title; font-size: 16px; color: current ? Theme.accent : Theme.text; }
     if song.explicit: Badge { x: title-x; y: roomy ? 36px : 31px; }
@@ -153,6 +153,7 @@ export component SongTable inherits Rectangle {
         width: root.width;
         song: songs[first + slot];
         number: first + slot + 1;
+        place: source == SongSource.page ? first + slot : -1;
         wide: root.width >= 640px && !root.roomy;
         artwork: root.artwork;
         bare: root.bare;

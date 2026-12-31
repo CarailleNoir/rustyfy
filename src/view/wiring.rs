@@ -23,6 +23,10 @@ pub fn connect(view: &SharedView) {
     connect_player(view, &actions);
     connect_songs(view, &actions);
     connect_library(view, &actions);
+    connect_playlists(view, &actions);
+    connect_themes(view, &actions);
+    connect_editor(view, &actions);
+    connect_system(view, &actions);
     window::connect(&window);
     connect_media_keys(view, &window);
     view.borrow()
@@ -113,6 +117,7 @@ fn connect_media_keys(view: &SharedView, window: &AppWindow) {
         let taskbar = Taskbar::attach(handle, press);
         if let Some(view) = weak.upgrade() {
             let mut view = view.borrow_mut();
+            view.handle = Some(handle);
             view.media = media;
             view.taskbar = taskbar;
             view.show_outside();
@@ -141,7 +146,7 @@ fn connect_songs(view: &SharedView, actions: &Actions) {
 fn connect_library(view: &SharedView, actions: &Actions) {
     actions.on_create_playlist(on_text(view, |view, song| {
         let song = (!song.is_empty()).then(|| song.to_owned());
-        view.ask(Query::CreatePlaylist(song));
+        view.create_playlist(song);
     }));
     let weak = Rc::downgrade(view);
     actions.on_filter_library(move |_| {
@@ -160,7 +165,111 @@ fn connect_library(view: &SharedView, actions: &Actions) {
     actions.on_add_to_playlist(move |playlist, song| {
         let _ = queries.send(Query::AddToPlaylist {
             playlist: playlist.into(),
-            song: song.into(),
+            uri: song.into(),
         });
+    });
+}
+
+fn connect_playlists(view: &SharedView, actions: &Actions) {
+    let weak = Rc::downgrade(view);
+    actions.on_open_entry_menu(move |uri, left, top| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().open_entry_menu(&uri, left, top);
+        }
+    });
+    actions.on_edit_playlist(on_text(view, View::edit_playlist));
+    actions.on_choose_picture(on(view, View::choose_picture));
+    actions.on_save_playlist(on(view, View::save_playlist));
+    actions.on_delete_entry(on_text(view, View::ask_deletion));
+    actions.on_copy_link(on_text(view, View::copy_link));
+    let weak = Rc::downgrade(view);
+    actions.on_remove_song(move |position| {
+        if let (Some(view), Ok(position)) = (weak.upgrade(), usize::try_from(position)) {
+            view.borrow_mut().remove_song(position);
+        }
+    });
+}
+
+fn connect_themes(view: &SharedView, actions: &Actions) {
+    actions.on_open_themes(on(view, View::open_themes));
+    actions.on_refresh_catalogue(on(view, View::fetch_catalogue));
+    actions.on_new_theme(on(view, View::new_theme));
+    actions.on_choose_wallpaper(on(view, View::choose_wallpaper));
+    actions.on_remove_wallpaper(on(view, View::remove_wallpaper));
+    actions.on_save_veil(on(view, View::save_veil));
+    let weak = Rc::downgrade(view);
+    actions.on_wear_theme(move |shelf, index| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().wear_theme(shelf, index);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_modify_theme(move |shelf, index| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().modify_theme(shelf, index);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_delete_theme(move |index| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().delete_theme(index);
+        }
+    });
+}
+
+fn connect_editor(view: &SharedView, actions: &Actions) {
+    actions.on_save_theme(on(view, View::save_theme));
+    actions.on_leave_editor(on(view, View::leave_editor));
+    actions.on_publish_theme(on(view, View::publish_theme));
+    actions.on_copy_theme(on(view, View::copy_theme));
+    actions.on_paste_theme(on(view, View::paste_theme));
+    let weak = Rc::downgrade(view);
+    actions.on_set_swatch(move |index, shade| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().set_swatch(index, shade);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_set_swatch_code(move |index, code| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().set_swatch_code(index, &code);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_set_dial(move |index, value| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().set_dial(index, value);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_set_theme_text(move |name, author, description, font| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut()
+                .set_theme_text([&name, &author, &description, &font]);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_set_theme_layout(move |right, top, gradients| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().set_theme_layout(right, top, gradients);
+        }
+    });
+}
+
+fn connect_system(view: &SharedView, actions: &Actions) {
+    actions.on_finish_setup(on(view, View::finish_setup));
+    actions.on_clear_cache(on(view, View::clear_cache));
+    actions.on_open_discord(on(view, |view| view.go(Place::Discord)));
+    actions.on_save_discord(on(view, View::save_discord));
+    actions.on_check_updates(on(view, |view| view.check_updates(true)));
+    actions.on_install_update(on(view, View::install_update));
+    actions.on_restart_application(on(view, View::restart));
+    actions.on_open_site(on_text(view, View::open_account_site));
+    actions.on_reload_site(on(view, View::reload_site));
+    let weak = Rc::downgrade(view);
+    actions.on_place_site(move |left, top, width, height| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().place_site([left, top, width, height]);
+        }
     });
 }

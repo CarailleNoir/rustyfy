@@ -1,0 +1,90 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, ScrollArea, Switch, Chip } from "widgets.slint";
+
+export component Section inherits VerticalLayout {
+    in property <string> title;
+
+    padding-top: 28px;
+    spacing: 4px;
+    Label { height: 32px; text: title; strong: true; font-size: 16px; }
+    @children
+}
+
+export component Line inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in property <length> reserved: 60px;
+
+    height: detail != "" ? 56px : 40px;
+    Label { x: 0; y: detail != "" ? 8px : (root.height - 20px) / 2; width: root.width - reserved; height: 20px; text: label; }
+    if detail != "": Label { x: 0; y: 28px; width: root.width - reserved; height: 18px; text: detail; font-size: 12px; color: Theme.subdued; }
+    @children
+}
+
+export component Choice inherits Line {
+    in property <bool> on;
+    callback toggled;
+
+    Switch { x: root.width - self.width; name: root.label; on: root.on; toggled => { root.toggled(); } }
+}
+
+export component Fact inherits Line {
+    in property <string> value;
+
+    reserved: root.width * 0.55;
+    Label { x: root.width * 0.45; width: root.width * 0.55; text: value; horizontal-alignment: right; color: Theme.subdued; }
+}
+
+export component Sheet inherits Rectangle {
+    in property <string> title;
+    in property <length> widest: 760px;
+    out property <length> column: min(root.width - 48px, widest);
+
+    ScrollArea {
+        content-height: lines.preferred-height;
+        lines := VerticalLayout {
+            x: (root.width - column) / 2;
+            y: 0;
+            width: column;
+            padding-top: 32px;
+            padding-bottom: 40px;
+            Label { height: 40px; text: title; heading: true; font-size: 32px; }
+            @children
+        }
+    }
+}
+
+export component Door inherits Line {
+    callback clicked;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Rectangle { x: -12px; width: root.width + 24px; border-radius: 6px; background: area.has-hover ? Theme.tinted : transparent; }
+    Icon { x: root.width - 16px; glyph: Icons.chevron-right; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Options inherits Line {
+    in property <[string]> choices;
+    in property <int> chosen;
+    callback picked(int);
+
+    reserved: strip.preferred-width + 16px;
+    strip := HorizontalLayout {
+        x: root.width - self.width;
+        y: (root.height - 32px) / 2;
+        width: self.preferred-width;
+        height: 32px;
+        spacing: 8px;
+        for choice[index] in choices: Chip { label: choice; selected: index == chosen; clicked => { root.picked(index); } }
+    }
+}
+
+export component Note inherits Text {
+    font-family: Theme.body;
+    font-size: 12px;
+    color: Theme.subdued;
+    wrap: word-wrap;
+}

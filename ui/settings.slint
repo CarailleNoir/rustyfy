@@ -1,0 +1,139 @@
+import { Theme } from "theme.slint";
+import { Session, Preferences, Actions, Library, Queue, SidePanel, Updates, UpdateMode, UpdateState } from "models.slint";
+import { PillButton } from "widgets.slint";
+import { Section, Line, Choice, Options, Door, Sheet } from "sheet.slint";
+
+export component UpdateChoice inherits Options {
+    label: "Mises à jour de Rustyfy";
+    detail: Updates.mode == UpdateMode.automatic ? "Installées toutes seules au prochain démarrage." : Updates.mode == UpdateMode.ask ? "Rustyfy te prévient, tu décides." : "Rustyfy ne vérifie jamais.";
+    choices: ["Automatiques", "Demander", "Jamais"];
+    chosen: Updates.mode == UpdateMode.automatic ? 0 : Updates.mode == UpdateMode.ask ? 1 : 2;
+    picked(index) => {
+        Updates.mode = index == 0 ? UpdateMode.automatic : index == 1 ? UpdateMode.ask : UpdateMode.never;
+        Actions.save-preferences();
+    }
+}
+
+export component LyricsChoice inherits Choice {
+    label: "Chercher les paroles";
+    detail: "Le titre et l'artiste sont envoyés à LRCLIB quand tu ouvres les paroles.";
+    on: Preferences.lyrics;
+    toggled => { Preferences.lyrics = !Preferences.lyrics; Actions.save-preferences(); }
+}
+
+export component StartupChoice inherits Choice {
+    label: "Ouvrir Rustyfy au démarrage de l'ordinateur";
+    on: Preferences.at-startup;
+    toggled => { Preferences.at-startup = !Preferences.at-startup; Actions.save-preferences(); }
+}
+
+export component CatalogueChoice inherits Choice {
+    label: "Catalogue de thèmes";
+    detail: "La liste vient de GitHub quand tu ouvres la page Thèmes.";
+    on: Preferences.catalogue;
+    toggled => { Preferences.catalogue = !Preferences.catalogue; Actions.save-preferences(); }
+}
+
+component UpdateLine inherits Line {
+    label: "Version " + Preferences.version;
+    detail: Updates.state == UpdateState.checking ? "Vérification…"
+        : Updates.state == UpdateState.current ? "Tu as la dernière version."
+        : Updates.state == UpdateState.available ? "La version " + Updates.version + " est disponible."
+        : Updates.state == UpdateState.downloading ? "Téléchargement : " + Updates.progress + " %"
+        : Updates.state == UpdateState.ready ? "La version " + Updates.version + " est prête."
+        : Updates.state == UpdateState.failed ? Updates.problem
+        : "Aucune vérification depuis l'ouverture.";
+    reserved: 180px;
+    PillButton {
+        x: parent.width - self.width;
+        y: 12px;
+        visible: Updates.state != UpdateState.checking && Updates.state != UpdateState.downloading;
+        filled: Updates.state == UpdateState.available || Updates.state == UpdateState.ready;
+        label: Updates.state == UpdateState.available ? "Installer" : Updates.state == UpdateState.ready ? "Redémarrer" : "Vérifier";
+        clicked => {
+            if (Updates.state == UpdateState.available) {
+                Actions.install-update();
+            } else if (Updates.state == UpdateState.ready) {
+                Actions.restart-application();
+            } else {
+                Actions.check-updates();
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits Sheet {
+    title: "Paramètres";
+    Section {
+        title: "Lecture";
+        Choice {
+            label: "Passer les titres sans son";
+            detail: "Certains clips vidéo n'ont pas de son ici : le titre suivant démarre tout seul.";
+            on: Preferences.skip-silent;
+            toggled => { Preferences.skip-silent = !Preferences.skip-silent; Actions.save-preferences(); }
+        }
+    }
+    Section {
+        title: "Affichage";
+        Door { label: "Thèmes"; detail: "Couleurs, formes, disposition, image de fond"; clicked => { Actions.open-themes(); } }
+        Choice {
+            label: "Panneau « En cours de lecture »";
+            on: Preferences.playing-panel;
+            toggled => {
+                Preferences.playing-panel = !Preferences.playing-panel;
+                Queue.panel = Preferences.playing-panel ? SidePanel.playing : SidePanel.hidden;
+                Actions.save-preferences();
+            }
+        }
+        Choice {
+            label: "Bibliothèque agrandie";
+            on: Preferences.wide-library;
+            toggled => {
+                Preferences.wide-library = !Preferences.wide-library;
+                Library.expanded = Preferences.wide-library;
+                Actions.save-preferences();
+            }
+        }
+    }
+    Section {
+        title: "Ce que Rustyfy envoie ou reçoit";
+        Door { label: "Discord"; detail: "Ce que tes amis voient sur ton profil"; clicked => { Actions.open-discord(); } }
+        LyricsChoice { }
+        CatalogueChoice { }
+        Choice {
+            label: "Garder le lecteur Spotify à jour";
+            detail: "Une vérification par semaine chez Spotify. Un lecteur trop vieux peut cesser de marcher.";
+            on: Updates.engine;
+            toggled => { Updates.engine = !Updates.engine; Actions.save-preferences(); }
+        }
+    }
+    Section {
+        title: "Mises à jour";
+        UpdateChoice { }
+        UpdateLine { }
+    }
+    Section {
+        title: "Ordinateur";
+        if Preferences.startup-available: StartupChoice { }
+        Options {
+            label: "Mémoire maximale";
+            detail: Session.memory;
+            choices: ["200 Mo", "250 Mo", "300 Mo"];
+            chosen: Preferences.memory-limit <= 200 ? 0 : Preferences.memory-limit <= 250 ? 1 : 2;
+            picked(index) => { Preferences.memory-limit = 200 + index * 50; Actions.save-preferences(); }
+        }
+        Options {
+            label: "Place maximale sur le disque";
+            detail: Preferences.cache;
+            choices: ["500 Mo", "1 Go", "3 Go"];
+            chosen: Preferences.cache-limit <= 500 ? 0 : Preferences.cache-limit <= 1000 ? 1 : 2;
+            picked(index) => { Preferences.cache-limit = index == 0 ? 500 : index == 1 ? 1000 : 3000; Actions.save-preferences(); }
+        }
+        Line {
+            label: "Vider la musique gardée sur le disque";
+            detail: "La lecture s'arrête quelques secondes. Rien n'est supprimé de ton compte.";
+            reserved: 100px;
+            PillButton { x: parent.width - self.width; y: 12px; label: "Vider"; clicked => { Actions.clear-cache(); } }
+        }
+    }
+}

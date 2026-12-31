@@ -1,12 +1,17 @@
 mod catalog;
 mod covers;
+mod discord;
 mod fonts;
+mod github;
 mod governor;
 mod host;
 mod lyrics;
+mod pictures;
 mod player;
 mod settings;
 mod spotify;
+mod themes;
+mod update;
 mod view;
 mod window;
 
@@ -22,9 +27,11 @@ mod ui {
 
 use std::cell::RefCell;
 use std::error::Error;
+use std::process;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver};
 use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use slint::{ComponentHandle, Global};
 
@@ -38,29 +45,42 @@ use crate::ui::{AppWindow, Session, Stage};
 use crate::view::{Links, View};
 
 const TITLE: &str = "Rustyfy";
+const HANDOVER: Duration = Duration::from_secs(30);
+const FAREWELL: Duration = Duration::from_secs(1);
 
 thread_local! {
     static VIEW: RefCell<Option<Rc<RefCell<View>>>> = const { RefCell::new(None) };
 }
 
 pub fn run() -> Result<(), Box<dyn Error>> {
-    let Some(_instance) = Instance::acquire(TITLE)? else {
+    let patience = if std::env::args().any(|argument| argument == update::WAIT) {
+        HANDOVER
+    } else {
+        Duration::ZERO
+    };
+    let Some(instance) = Instance::acquire(TITLE, patience)? else {
         return Ok(());
     };
+    update::sweep();
     let window = AppWindow::new()?;
     let (commands, command_queue) = mpsc::channel();
     let (queries, query_queue) = mpsc::channel();
     let (covers, cover_queue) = mpsc::channel();
     let (lyrics, lyrics_queue) = mpsc::channel();
+    let (discord, discord_queue) = mpsc::channel();
     let links = Links {
         commands: commands.clone(),
         queries,
         covers,
         lyrics,
+        discord,
     };
     let store = Store::locate();
     let settings = Settings::load(store.as_ref().map(Store::settings));
-    VIEW.set(Some(View::new(window.clone_strong(), links, settings)));
+    let view = View::new(window.clone_strong(), links, settings, store.clone());
+    let restarting = view.borrow().restarting();
+    VIEW.set(Some(view));
+    let presence = spawn_discord(discord_queue);
     spawn_covers(cover_queue);
     spawn_lyrics(lyrics_queue);
     let player = store.map(|store| {
@@ -82,6 +102,16 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let _ = commands.send(Command::Quit);
     if let Some(player) = player.filter(|_| !installing) {
         let _ = player.join();
+    }
+    let patience = Instant::now() + FAREWELL;
+    while !presence.is_finished() && Instant::now() < patience {
+        thread::sleep(FAREWELL / 50);
+    }
+    if restarting.get() {
+        drop(instance);
+        process::Command::new(std::env::current_exe()?)
+            .arg(update::WAIT)
+            .spawn()?;
     }
     Ok(())
 }
@@ -118,6 +148,26 @@ fn spawn_lyrics(requests: Receiver<lyrics::Request>) {
                 with_view(|view| view.show_lyrics(found));
             });
         });
+    });
+}
+
+fn spawn_discord(messages: Receiver<discord::Message>) -> JoinHandle<()> {
+    thread::spawn(move || {
+        discord::run(&messages, |state| {
+            let _ = slint::invoke_from_event_loop(move || {
+                with_view(|view| view.show_discord(state));
+            });
+        });
+    })
+}
+
+fn background<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+    finish: impl FnOnce(&mut View, T) + Send + 'static,
+) {
+    thread::spawn(move || {
+        let outcome = work();
+        let _ = slint::invoke_from_event_loop(move || with_view(|view| finish(view, outcome)));
     });
 }
 

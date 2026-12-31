@@ -1,0 +1,26 @@
+{
+  "name": "Sakura",
+  "author": "Rustyfy",
+  "description": "Rose doux, coins très ronds",
+  "colors": {
+    "window": "#140a10",
+    "panel": "#1f111a",
+    "surface": "#2c1a26",
+    "raised": "#3a2433",
+    "menu": "#301d2a",
+    "selected": "#5a3a4e",
+    "text": "#fff0f7",
+    "subdued": "#d3a9c0",
+    "track": "#664458",
+    "accent": "#ff8fbd",
+    "on-accent": "#2b0a19"
+  },
+  "shape": {
+    "panels": 20,
+    "covers": 14,
+    "buttons": 20,
+    "gap": 12,
+    "rows": 60,
+    "cards": 160
+  }
+}

@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Menu, Library, Actions } from "models.slint";
+import { Menu, MenuKind, EntryKind, Library, Actions, Session, Page } from "models.slint";
 import { Icon, Label, ScrollArea } from "widgets.slint";
 
 component MenuLine inherits Rectangle {
@@ -8,26 +8,113 @@ component MenuLine inherits Rectangle {
     in property <string> label;
     in property <bool> nested;
     in property <bool> highlighted;
+    in property <bool> lasting;
     out property <bool> hovered: area.has-hover;
     callback clicked;
 
+    function choose() {
+        if (!lasting) {
+            Menu.close();
+        }
+        root.clicked();
+    }
+
     height: 40px;
-    border-radius: 2px;
-    background: area.has-hover || highlighted ? #3e3e3e : transparent;
+    border-radius: min(Theme.button-radius, 4px);
+    background: area.has-hover || highlighted ? Theme.text.with-alpha(0.1) : transparent;
     accessible-role: button;
     accessible-label: label;
-    accessible-action-default => { root.clicked(); }
+    accessible-action-default => { root.choose(); }
     if glyph != "": Icon { x: 12px; glyph: glyph; }
     Label { x: glyph != "" ? 40px : 12px; width: root.width - 64px; text: label; }
     if nested: Icon { x: root.width - 24px; glyph: Icons.chevron-right; size: 12px; }
-    area := TouchArea { clicked => { root.clicked(); } }
+    area := TouchArea { clicked => { root.choose(); } }
 }
 
-export component SongMenu inherits Rectangle {
-    private property <length> panel-width: 280px;
-    private property <length> panel-height: 208px;
+component Divider inherits Rectangle {
+    height: 9px;
+    Rectangle { height: 1px; background: Theme.line; }
+}
+
+component Sheet inherits Rectangle {
+    border-radius: max(4px, min(Theme.panel-radius, 12px));
+    background: Theme.menu;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: Theme.shadow;
+    TouchArea { }
+}
+
+component SongLines inherits VerticalLayout {
+    in-out property <bool> choosing;
+
+    padding: 4px;
+    MenuLine { glyph: Icons.plus; label: "Ajouter à la playlist"; nested: true; lasting: true; highlighted: choosing; clicked => { choosing = !choosing; } }
+    if Menu.position >= 0 && Page.header.owned: MenuLine { glyph: Icons.trash; label: "Supprimer de cette playlist"; clicked => { Actions.remove-song(Menu.position); } }
+    MenuLine {
+        glyph: Menu.song.saved ? Icons.added : Icons.add;
+        label: Menu.song.saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
+        clicked => { Actions.set-saved(Menu.song.uri, !Menu.song.saved); }
+    }
+    MenuLine { glyph: Icons.playlist-add; label: "Ajouter à la file d'attente"; clicked => { Actions.enqueue(Menu.song.uri); } }
+    Divider { }
+    MenuLine { glyph: Icons.artist; label: "Accéder à l'artiste"; clicked => { Actions.open-artist-of(Menu.song.uri); } }
+    MenuLine { glyph: Icons.album; label: "Accéder à l'album"; clicked => { Actions.open-album-of(Menu.song.uri); } }
+    MenuLine { glyph: Icons.link; label: "Copier le lien"; clicked => { Actions.copy-link(Menu.song.uri); } }
+}
+
+component EntryLines inherits VerticalLayout {
+    in-out property <bool> choosing;
+    private property <EntryKind> kind: Menu.entry.kind;
+
+    padding: 4px;
+    MenuLine { glyph: Icons.play; label: "Écouter"; clicked => { Actions.play-context(Menu.entry.uri); } }
+    if kind == EntryKind.album: MenuLine { glyph: Icons.plus; label: "Ajouter à la playlist"; nested: true; lasting: true; highlighted: choosing; clicked => { choosing = !choosing; } }
+    if Menu.entry.owned: Divider { }
+    if Menu.entry.owned: MenuLine { glyph: Icons.pencil; label: "Modifier les informations"; clicked => { Actions.edit-playlist(Menu.entry.uri); } }
+    if Menu.entry.owned: MenuLine { glyph: Icons.trash; label: "Supprimer"; clicked => { Actions.delete-entry(Menu.entry.uri); } }
+    if !Menu.entry.owned && kind != EntryKind.liked: MenuLine {
+        glyph: Menu.entry.saved ? Icons.added : Icons.add;
+        label: kind == EntryKind.artist ? (Menu.entry.saved ? "Ne plus suivre" : "Suivre") : Menu.entry.saved ? "Supprimer de la bibliothèque" : "Ajouter à la bibliothèque";
+        clicked => { Actions.set-saved(Menu.entry.uri, !Menu.entry.saved); }
+    }
+    Divider { }
+    MenuLine { glyph: Icons.playlist-add; label: "Créer une playlist"; clicked => { Actions.create-playlist(""); } }
+    if kind != EntryKind.liked: MenuLine { glyph: Icons.link; label: "Copier le lien"; clicked => { Actions.copy-link(Menu.entry.uri); } }
+}
+
+component AccountLines inherits VerticalLayout {
+    padding: 4px;
+    Rectangle {
+        height: 40px;
+        Label { x: 12px; width: parent.width - 24px; text: Session.user; strong: true; }
+    }
+    Divider { }
+    MenuLine { label: "Compte"; clicked => { Actions.open-account(); } }
+    MenuLine { label: "Profil"; clicked => { Actions.open-profile(); } }
+    MenuLine { label: "Thèmes"; clicked => { Actions.open-themes(); } }
+    MenuLine { label: "Discord"; clicked => { Actions.open-discord(); } }
+    MenuLine { label: "Paramètres"; clicked => { Actions.open-settings(); } }
+}
+
+component MainLines inherits VerticalLayout {
+    padding: 4px;
+    MenuLine { label: "Thèmes"; clicked => { Actions.open-themes(); } }
+    MenuLine { label: "Discord"; clicked => { Actions.open-discord(); } }
+    MenuLine { label: "Paramètres"; clicked => { Actions.open-settings(); } }
+    Divider { }
+    MenuLine { label: "Quitter"; clicked => { Actions.close(); } }
+    Rectangle {
+        height: 36px;
+        Label { x: 12px; text: Session.memory; color: Theme.subdued; font-size: 12px; }
+    }
+}
+
+export component MenuOverlay inherits Rectangle {
+    private property <bool> small: Menu.kind == MenuKind.account || Menu.kind == MenuKind.main;
+    private property <length> panel-width: small ? 216px : 290px;
+    private property <length> panel-height: lines.preferred-height;
     private property <length> left: clamp(Menu.x, 8px, root.width - panel-width - 8px);
-    private property <length> top: clamp(Menu.y, 8px, root.height - panel-height - 8px);
+    private property <length> top: clamp(Menu.y, 8px, max(8px, root.height - panel-height - 8px));
     private property <bool> choosing;
     private property <length> choices-height: min(320px, Library.playlists.length * 40px + 48px);
 
@@ -35,7 +122,7 @@ export component SongMenu inherits Rectangle {
     keys := FocusScope {
         key-pressed(event) => {
             if (event.text == Key.Escape) {
-                Menu.open = false;
+                Menu.close();
             }
             accept
         }
@@ -44,47 +131,32 @@ export component SongMenu inherits Rectangle {
     TouchArea {
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down) {
-                Menu.open = false;
+                Menu.close();
             }
         }
         scroll-event(event) => { accept }
     }
 
-    Rectangle {
+    Sheet {
         x: left;
         y: top;
         width: panel-width;
         height: panel-height;
-        border-radius: 4px;
-        background: Theme.menu;
-        drop-shadow-blur: 24px;
-        drop-shadow-color: #00000080;
-        TouchArea { }
-        VerticalLayout {
-            padding: 4px;
-            MenuLine { glyph: Icons.plus; label: "Ajouter à la playlist"; nested: true; highlighted: choosing; clicked => { root.choosing = !root.choosing; } }
-            MenuLine {
-                glyph: Menu.song.saved ? Icons.added : Icons.add;
-                label: Menu.song.saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
-                clicked => { Actions.set-saved(Menu.song.uri, !Menu.song.saved); Menu.open = false; }
-            }
-            MenuLine { glyph: Icons.playlist-add; label: "Ajouter à la file d'attente"; clicked => { Actions.enqueue(Menu.song.uri); Menu.open = false; } }
-            MenuLine { glyph: Icons.artist; label: "Accéder à l'artiste"; clicked => { Actions.open-artist-of(Menu.song.uri); Menu.open = false; } }
-            MenuLine { glyph: Icons.album; label: "Accéder à l'album"; clicked => { Actions.open-album-of(Menu.song.uri); Menu.open = false; } }
+        lines := VerticalLayout {
+            y: 0;
+            if Menu.kind == MenuKind.song: SongLines { choosing <=> root.choosing; }
+            if Menu.kind == MenuKind.entry: EntryLines { choosing <=> root.choosing; }
+            if Menu.kind == MenuKind.account: AccountLines { }
+            if Menu.kind == MenuKind.main: MainLines { }
         }
     }
 
-    if choosing: Rectangle {
+    if choosing: Sheet {
         x: left + panel-width + 220px > root.width ? left - 220px : left + panel-width;
         y: clamp(top, 8px, root.height - choices-height - 8px);
         width: 220px;
         height: choices-height;
-        border-radius: 4px;
-        background: Theme.menu;
-        drop-shadow-blur: 24px;
-        drop-shadow-color: #00000080;
-        TouchArea { }
-        MenuLine { x: 4px; y: 4px; width: 212px; glyph: Icons.plus; label: "Nouvelle playlist"; clicked => { Actions.create-playlist(Menu.song.uri); Menu.open = false; } }
+        MenuLine { x: 4px; y: 4px; width: 212px; glyph: Icons.plus; label: "Nouvelle playlist"; clicked => { Actions.create-playlist(Menu.subject); } }
         ScrollArea {
             y: 44px;
             height: parent.height - 48px;
@@ -94,7 +166,7 @@ export component SongMenu inherits Rectangle {
                 y: index * 40px;
                 width: 212px;
                 label: entry.title;
-                clicked => { Actions.add-to-playlist(entry.uri, Menu.song.uri); Menu.open = false; }
+                clicked => { Actions.add-to-playlist(entry.uri, Menu.subject); }
             }
         }
     }

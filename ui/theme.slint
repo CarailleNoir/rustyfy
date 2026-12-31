@@ -1,19 +1,53 @@
 export global Theme {
-    in property <string> body: "Segoe UI";
-    in property <string> title: "Segoe UI";
-    out property <color> base: #121212;
-    out property <color> highlight: #1f1f1f;
-    out property <color> elevated: #2a2a2a;
-    out property <color> menu: #282828;
-    out property <color> selected: #474747;
-    out property <color> tinted: #ffffff1a;
-    out property <color> tinted-hover: #ffffff24;
-    out property <color> text: #ffffff;
-    out property <color> subdued: #b3b3b3;
-    out property <color> track: #4d4d4d;
-    out property <color> accent: #1ed760;
-    out property <color> accent-hover: #3be477;
-    out property <color> verified: #b9f8c4;
-    out property <length> gap: 8px;
-    out property <length> row: 56px;
+    in property <string> spotify-body: "Segoe UI";
+    in property <string> spotify-title: "Segoe UI";
+    in property <string> chosen-font;
+    out property <string> body: chosen-font != "" ? chosen-font : spotify-body;
+    out property <string> title: chosen-font != "" ? chosen-font : spotify-title;
+
+    in property <color> window: #000000;
+    in property <color> panel: #121212;
+    in property <color> surface: #1f1f1f;
+    in property <color> raised: #2a2a2a;
+    in property <color> menu: #282828;
+    in property <color> selected: #474747;
+    in property <color> text: #ffffff;
+    in property <color> subdued: #b3b3b3;
+    in property <color> track: #4d4d4d;
+    in property <color> accent: #1ed760;
+    in property <color> on-accent: #000000;
+    in property <bool> light;
+
+    in property <length> panel-radius: 8px;
+    in property <length> cover-radius: 4px;
+    in property <length> button-radius: 16px;
+    in property <length> gap: 8px;
+    in property <length> row: 56px;
+    in property <length> card: 154px;
+
+    in property <bool> library-right;
+    in property <bool> player-top;
+    in property <bool> gradients: true;
+
+    in property <image> wallpaper;
+    in property <float> veil: 0.8;
+    out property <bool> decorated: wallpaper.width > 0;
+    out property <color> base: decorated ? panel.with-alpha(veil) : panel;
+
+    out property <color> on-text: panel;
+    out property <color> tinted: text.with-alpha(0.1);
+    out property <color> tinted-hover: text.with-alpha(0.16);
+    out property <color> line: text.with-alpha(0.1);
+    out property <color> outline: text.with-alpha(0.45);
+    out property <color> accent-hover: light ? accent.darker(0.12) : accent.brighter(0.12);
+    out property <color> verified: light ? accent : #b9f8c4;
+    out property <color> shadow: light ? #00000033 : #00000080;
+
+    public pure function wash(tint: color) -> color {
+        !gradients ? surface : light ? tint.mix(panel, 35%) : tint
+    }
+
+    public pure function round(size: length) -> length {
+        size / 2 * min(1, button-radius / 16px)
+    }
 }

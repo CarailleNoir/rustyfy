@@ -1,0 +1,384 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Workshop, ThemeShelf, ThemeCard, CatalogueState, Swatch, Dial, Actions, Preferences } from "models.slint";
+import { Label, Chip, PillButton, Field, Icon, IconButton, Slider, ScrollArea } from "widgets.slint";
+import { Section, Line, Choice, Options, Sheet, Note } from "sheet.slint";
+
+component Miniature inherits Rectangle {
+    in property <ThemeCard> card;
+    private property <length> side: root.width * 0.24;
+    private property <length> top: card.player-top ? 26px : 14px;
+    private property <length> body: root.height - 40px;
+    private property <length> corner: min(card.panel-radius / 2, 8px);
+
+    clip: true;
+    background: card.window;
+    Rectangle { x: root.width * 0.3; y: 4px; width: root.width * 0.4; height: 7px; border-radius: 3.5px; background: card.surface; }
+    Rectangle {
+        x: card.library-right ? root.width - side - 4px : 4px;
+        y: top;
+        width: side;
+        height: body;
+        border-radius: corner;
+        background: card.panel;
+        for index in 4: Rectangle {
+            x: 4px;
+            y: 5px + index * 13px;
+            width: 9px;
+            height: 9px;
+            border-radius: min(card.cover-radius / 2, 4.5px);
+            background: index == 0 ? card.accent : card.raised;
+        }
+        for index in 4: Rectangle { x: 17px; y: 8px + index * 13px; width: side - 24px; height: 3px; background: index == 0 ? card.text : card.subdued; }
+    }
+    Rectangle {
+        x: card.library-right ? 4px : side + 8px;
+        y: top;
+        width: root.width - side - 12px;
+        height: body;
+        border-radius: corner;
+        background: card.panel;
+        clip: true;
+        Rectangle { x: 8px; y: 8px; width: 46px; height: 5px; background: card.text; }
+        for index in 3: Rectangle {
+            x: 8px + index * 34px;
+            y: 20px;
+            width: 28px;
+            height: 28px;
+            border-radius: min(card.cover-radius / 2, 14px);
+            background: index == 1 ? card.raised : card.surface;
+        }
+        for index in 3: Rectangle { x: 8px + index * 34px; y: 52px; width: 22px; height: 3px; background: card.subdued; }
+    }
+    Rectangle {
+        y: card.player-top ? 14px : root.height - 20px;
+        height: card.player-top ? 10px : 16px;
+        Rectangle { width: 9px; height: 9px; border-radius: 4.5px; background: card.accent; }
+        Rectangle { x: 8px; width: 40px; height: 3px; background: card.text; }
+    }
+}
+
+component ThemeTile inherits Rectangle {
+    in property <ThemeCard> card;
+    in property <bool> mine;
+    callback worn;
+    callback modified;
+    callback deleted;
+
+    border-radius: max(6px, Theme.cover-radius);
+    background: area.has-hover ? Theme.tinted-hover : Theme.tinted;
+    border-width: card.active ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: card.name;
+    accessible-action-default => { root.worn(); }
+
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.worn(); } }
+    Miniature { x: 10px; y: 10px; width: root.width - 20px; height: 104px; border-radius: 6px; card: root.card; }
+    Label { x: 12px; y: 122px; width: root.width - (mine ? 84px : 52px); height: 20px; text: card.name; strong: true; }
+    Label { x: 12px; y: 142px; width: root.width - (mine ? 84px : 52px); height: 18px; text: card.author != "" ? "par " + card.author : "sans auteur"; font-size: 12px; color: Theme.subdued; }
+    IconButton { x: root.width - 40px; y: 124px; glyph: Icons.pencil; name: "Modifier"; clicked => { root.modified(); } }
+    if mine: IconButton { x: root.width - 72px; y: 124px; glyph: Icons.trash; name: "Supprimer"; clicked => { root.deleted(); } }
+}
+
+export component ThemesPage inherits Sheet {
+    private property <[ThemeCard]> shown: Workshop.shelf == ThemeShelf.official ? Workshop.official : Workshop.shelf == ThemeShelf.community ? Workshop.community : Workshop.mine;
+    private property <int> columns: max(1, floor((root.column + 16px) / 236px));
+    private property <length> tile: (root.column - (columns - 1) * 16px) / columns;
+
+    title: "Thèmes";
+    widest: 980px;
+    Rectangle {
+        height: 64px;
+        HorizontalLayout {
+            x: 0;
+            y: 16px;
+            height: 32px;
+            spacing: 8px;
+            Chip { label: "Officiels"; selected: Workshop.shelf == ThemeShelf.official; clicked => { Workshop.shelf = ThemeShelf.official; } }
+            Chip { label: "Communauté"; selected: Workshop.shelf == ThemeShelf.community; clicked => { Workshop.shelf = ThemeShelf.community; } }
+            Chip { label: "Mes thèmes"; selected: Workshop.shelf == ThemeShelf.mine; clicked => { Workshop.shelf = ThemeShelf.mine; } }
+        }
+        PillButton { x: parent.width - self.width; y: 16px; filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
+    }
+    Rectangle {
+        height: ceil(shown.length / columns) * 188px;
+        for card[index] in shown: ThemeTile {
+            x: mod(index, columns) * (tile + 16px);
+            y: floor(index / columns) * 188px;
+            width: tile;
+            height: 172px;
+            card: card;
+            mine: Workshop.shelf == ThemeShelf.mine;
+            worn => { Actions.wear-theme(Workshop.shelf, index); }
+            modified => { Actions.modify-theme(Workshop.shelf, index); }
+            deleted => { Actions.delete-theme(index); }
+        }
+    }
+    if Workshop.shelf == ThemeShelf.community && shown.length == 0: Rectangle {
+        height: 96px;
+        Label {
+            y: 8px;
+            height: 24px;
+            width: 100%;
+            text: !Preferences.catalogue ? "Le catalogue est coupé dans les paramètres."
+                : Workshop.catalogue == CatalogueState.loading ? "Chargement…"
+                : Workshop.catalogue == CatalogueState.failed ? "Le catalogue n'est pas joignable pour le moment."
+                : "Personne n'a encore publié de thème.";
+            color: Theme.subdued;
+        }
+        if Preferences.catalogue && Workshop.catalogue == CatalogueState.failed: PillButton { x: 0; y: 44px; label: "Réessayer"; clicked => { Actions.refresh-catalogue(); } }
+    }
+    if Workshop.shelf == ThemeShelf.mine && shown.length == 0: Label { height: 40px; text: "Tes thèmes enregistrés apparaîtront ici."; color: Theme.subdued; }
+    Note {
+        text: Workshop.shelf == ThemeShelf.community ? "Créés par les utilisateurs et vérifiés avant d'entrer ici. Un thème ne contient que des couleurs et des réglages, jamais de code."
+            : Workshop.shelf == ThemeShelf.official ? "Clique pour l'appliquer, le crayon sert à en faire ta version."
+            : "";
+    }
+    if Workshop.wallpapers-available: Section {
+        title: "Image de fond";
+        Line {
+            label: Theme.decorated ? "Une image de ton PC" : "Aucune image";
+            detail: "Elle reste sur ton PC et marche avec tous les thèmes.";
+            reserved: 240px;
+            HorizontalLayout {
+                x: parent.width - self.width;
+                y: 12px;
+                width: self.preferred-width;
+                height: 32px;
+                spacing: 8px;
+                if Theme.decorated: PillButton { label: "Enlever"; clicked => { Actions.remove-wallpaper(); } }
+                PillButton { label: "Choisir"; clicked => { Actions.choose-wallpaper(); } }
+            }
+        }
+        if Theme.decorated: Line {
+            label: "Transparence des panneaux";
+            reserved: 220px;
+            Slider {
+                x: parent.width - 200px;
+                width: 200px;
+                name: "Transparence des panneaux";
+                live: true;
+                value: (0.95 - Workshop.veil) / 0.6;
+                released(level) => { Workshop.veil = 0.95 - level * 0.6; Actions.save-veil(); }
+            }
+        }
+    }
+}
+
+component Tone inherits Rectangle {
+    in property <string> name;
+    in property <float> value;
+    in property <brush> scale;
+    callback moved(float);
+
+    height: 28px;
+    Label { x: 0; width: 84px; text: name; font-size: 12px; color: Theme.subdued; }
+    rail := Rectangle {
+        x: 88px;
+        width: root.width - 88px;
+        height: 12px;
+        border-radius: 6px;
+        background: scale;
+    }
+    Rectangle {
+        x: 88px + (rail.width - 16px) * clamp(value, 0, 1);
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: #ffffff;
+        border-width: 2px;
+        border-color: #00000066;
+    }
+    TouchArea {
+        x: 88px;
+        width: rail.width;
+        mouse-cursor: pointer;
+        moved => { root.moved(clamp((self.mouse-x - 8px) / (rail.width - 16px), 0, 1)); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.moved(clamp((self.mouse-x - 8px) / (rail.width - 16px), 0, 1));
+            }
+        }
+    }
+}
+
+component Palette inherits Rectangle {
+    in property <color> shade;
+    callback mixed(color);
+    private property <float> hue;
+    private property <float> saturation;
+    private property <float> brightness;
+
+    function mix() { root.mixed(hsv(hue, saturation, brightness)); }
+
+    init => {
+        hue = shade.to-hsv().hue;
+        saturation = shade.to-hsv().saturation;
+        brightness = shade.to-hsv().value;
+    }
+    height: 92px;
+    Tone {
+        y: 0;
+        name: "Teinte";
+        value: hue / 360;
+        scale: @linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+        moved(level) => { hue = level * 359.9; root.mix(); }
+    }
+    Tone {
+        y: 28px;
+        name: "Intensité";
+        value: saturation;
+        scale: @linear-gradient(90deg, hsv(hue, 0, max(brightness, 0.3)) 0%, hsv(hue, 1, max(brightness, 0.3)) 100%);
+        moved(level) => { saturation = level; root.mix(); }
+    }
+    Tone {
+        y: 56px;
+        name: "Luminosité";
+        value: brightness;
+        scale: @linear-gradient(90deg, #000000 0%, hsv(hue, saturation, 1) 100%);
+        moved(level) => { brightness = level; root.mix(); }
+    }
+}
+
+component SwatchLine inherits VerticalLayout {
+    in property <Swatch> swatch;
+    in property <bool> unfolded;
+    callback toggled;
+    callback mixed(color);
+    callback typed(string);
+
+    Line {
+        label: swatch.label;
+        detail: swatch.detail;
+        reserved: 170px;
+        TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+        Field {
+            x: parent.width - 154px;
+            y: 10px;
+            width: 92px;
+            labelled: false;
+            name: swatch.label;
+            text: swatch.code;
+            edited(code) => { root.typed(code); }
+        }
+        Rectangle {
+            x: parent.width - 48px;
+            y: 10px;
+            width: 48px;
+            height: 36px;
+            border-radius: min(Theme.button-radius, 8px);
+            background: swatch.shade;
+            border-width: 1px;
+            border-color: Theme.outline;
+            TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+        }
+    }
+    if unfolded: Palette { shade: swatch.shade; mixed(shade) => { root.mixed(shade); } }
+}
+
+component DialLine inherits Line {
+    in property <Dial> dial;
+    callback turned(int);
+
+    label: dial.label;
+    detail: dial.detail;
+    reserved: 270px;
+    Label { x: root.width - 260px; width: 44px; text: dial.value + " px"; color: Theme.subdued; horizontal-alignment: right; }
+    Slider {
+        x: root.width - 200px;
+        width: 200px;
+        name: dial.label;
+        live: true;
+        value: (dial.value - dial.least) / (dial.most - dial.least);
+        released(level) => { root.turned(round(dial.least + level * (dial.most - dial.least))); }
+    }
+}
+
+export component EditorPage inherits Sheet {
+    private property <int> unfolded: -1;
+
+    function describe() { Actions.set-theme-text(name.text, author.text, description.text, font.text); }
+
+    title: "Créer un thème";
+    widest: 680px;
+    Note { font-size: 14px; text: "Tout change en direct autour de toi. Rien n'est gardé tant que tu n'enregistres pas."; }
+    Rectangle {
+        height: 72px;
+        HorizontalLayout {
+            x: 0;
+            y: 20px;
+            height: 32px;
+            spacing: 8px;
+            PillButton { filled: true; label: "Enregistrer"; clicked => { Actions.save-theme(); } }
+            PillButton { label: "Annuler"; clicked => { Actions.leave-editor(); } }
+            PillButton { label: "Publier"; clicked => { Actions.publish-theme(); } }
+        }
+    }
+    if Workshop.warning != "": Rectangle {
+        height: 40px;
+        border-radius: 6px;
+        background: Theme.tinted;
+        Label { x: 12px; width: parent.width - 24px; text: Workshop.warning; }
+    }
+    Section {
+        title: "1. Identité";
+        name := Field { name: "Nom du thème"; text: Workshop.name; edited => { root.describe(); } }
+        Rectangle { height: 4px; }
+        author := Field { name: "Ton pseudo"; text: Workshop.author; edited => { root.describe(); } }
+        Rectangle { height: 4px; }
+        description := Field { name: "En une phrase"; text: Workshop.description; edited => { root.describe(); } }
+    }
+    Section {
+        title: "2. Couleurs";
+        for swatch[index] in Workshop.swatches: SwatchLine {
+            swatch: swatch;
+            unfolded: root.unfolded == index;
+            toggled => { root.unfolded = root.unfolded == index ? -1 : index; }
+            mixed(shade) => { Actions.set-swatch(index, shade); }
+            typed(code) => { Actions.set-swatch-code(index, code); }
+        }
+    }
+    Section {
+        title: "3. Formes et tailles";
+        for dial[index] in Workshop.dials: DialLine { dial: dial; turned(value) => { Actions.set-dial(index, value); } }
+    }
+    Section {
+        title: "4. Disposition";
+        Options {
+            label: "Bibliothèque";
+            choices: ["À gauche", "À droite"];
+            chosen: Workshop.library-right ? 1 : 0;
+            picked(index) => { Actions.set-theme-layout(index == 1, Workshop.player-top, Workshop.gradients); }
+        }
+        Options {
+            label: "Barre de lecture";
+            choices: ["En bas", "En haut"];
+            chosen: Workshop.player-top ? 1 : 0;
+            picked(index) => { Actions.set-theme-layout(Workshop.library-right, index == 1, Workshop.gradients); }
+        }
+        Choice {
+            label: "Dégradés";
+            detail: "Le haut des pages prend la couleur de la pochette.";
+            on: Workshop.gradients;
+            toggled => { Actions.set-theme-layout(Workshop.library-right, Workshop.player-top, !Workshop.gradients); }
+        }
+        Rectangle { height: 4px; }
+        font := Field { name: "Police"; hint: "Celle de Spotify"; text: Workshop.font; edited => { root.describe(); } }
+    }
+    Section {
+        title: "5. Partager";
+        Note { text: "« Publier » ouvre GitHub ici avec ton thème déjà rempli : tu te connectes et tu valides. Il est contrôlé automatiquement, puis ajouté à la communauté."; }
+        Rectangle {
+            height: 48px;
+            HorizontalLayout {
+                x: 0;
+                y: 8px;
+                height: 32px;
+                spacing: 8px;
+                PillButton { label: "Copier le thème"; clicked => { Actions.copy-theme(); } }
+                PillButton { label: "Coller un thème"; clicked => { Actions.paste-theme(); } }
+            }
+        }
+    }
+}

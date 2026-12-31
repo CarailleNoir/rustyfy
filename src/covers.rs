@@ -61,6 +61,15 @@ pub struct Artwork {
     pub tint: Tint,
 }
 
+impl Artwork {
+    pub fn of(pixels: Pixels) -> Self {
+        Self {
+            tint: dominant(pixels.as_bytes()),
+            pixels,
+        }
+    }
+}
+
 pub fn run(requests: Receiver<CoverKey>, deliver: impl Fn(CoverKey, Option<Artwork>) + Sync) {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
@@ -131,10 +140,11 @@ fn fetch(agent: &ureq::Agent, url: &str, size: CoverSize) -> Option<Artwork> {
     } else {
         decoded.into_rgba8()
     };
-    Some(Artwork {
-        tint: dominant(fitted.as_raw()),
-        pixels: Pixels::clone_from_slice(fitted.as_raw(), fitted.width(), fitted.height()),
-    })
+    Some(Artwork::of(Pixels::clone_from_slice(
+        fitted.as_raw(),
+        fitted.width(),
+        fitted.height(),
+    )))
 }
 
 fn dominant(pixels: &[u8]) -> Tint {

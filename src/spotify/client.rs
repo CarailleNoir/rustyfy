@@ -11,7 +11,8 @@ use serde::de::DeserializeOwned;
 
 use super::model::{
     ContainsPage, Current, DevicesPage, Entity, LibraryItem, LibraryPage, LookupPage, NowPlaying,
-    PlaylistPage, Provider, QueuePage, SearchPage, Song, User,
+    Playlist, PlaylistChange, PlaylistPage, PlaylistSheet, Provider, QueuePage, SearchPage, Song,
+    User,
 };
 use crate::host;
 
@@ -30,6 +31,7 @@ pub enum ClientError {
     Refused(String),
     Format(serde_json::Error),
     TimedOut,
+    Outdated,
 }
 
 impl fmt::Display for ClientError {
@@ -38,6 +40,7 @@ impl fmt::Display for ClientError {
             Self::Launch(error) => write!(formatter, "outil Spotify introuvable : {error}"),
             Self::Refused(message) => write!(formatter, "Spotify a refusé : {message}"),
             Self::TimedOut => formatter.write_str("Spotify ne répond pas"),
+            Self::Outdated => formatter.write_str("La playlist a changé entre-temps, réessaie"),
             Self::Format(error) => write!(formatter, "réponse Spotify illisible : {error}"),
         }
     }
@@ -130,11 +133,12 @@ impl Client {
         }
     }
 
-    pub fn playlist(&self, uri: &str) -> Result<Vec<Song>> {
+    pub fn playlist(&self, uri: &str) -> Result<Playlist> {
         let first = self.playlist_page(uri, 0)?;
+        let sheet = first.sheet.filter(|_| first.owned);
         let mut songs = first.tracks;
         if songs.is_empty() || songs.len() >= first.track_count {
-            return Ok(songs);
+            return Ok(Playlist { sheet, songs });
         }
         let offsets: Vec<usize> = (songs.len()..first.track_count)
             .step_by(PLAYLIST_PAGE)
@@ -151,18 +155,68 @@ impl Client {
                 songs.extend(page?.tracks);
             }
         }
-        Ok(songs)
+        Ok(Playlist { sheet, songs })
     }
 
     fn playlist_page(&self, uri: &str, offset: usize) -> Result<PlaylistPage> {
+        self.playlist_part(uri, offset, PLAYLIST_PAGE)
+    }
+
+    fn playlist_part<T: DeserializeOwned>(
+        &self,
+        uri: &str,
+        offset: usize,
+        limit: usize,
+    ) -> Result<T> {
         self.query(&[
             "playlist",
             "get",
             uri,
             "--limit",
-            &PLAYLIST_PAGE.to_string(),
+            &limit.to_string(),
             "--offset",
             &offset.to_string(),
+        ])
+    }
+
+    pub fn playlist_sheet(&self, uri: &str) -> Result<PlaylistSheet> {
+        self.playlist_part(uri, 0, 1)
+    }
+
+    pub fn update_playlist(&self, uri: &str, change: &PlaylistChange) -> Result<()> {
+        let picture = change
+            .picture
+            .as_ref()
+            .map(|path| path.to_string_lossy().into_owned());
+        let mut arguments = vec!["playlist", "update", uri];
+        for (flag, value) in [
+            ("--name", &change.name),
+            ("--description", &change.description),
+            ("--image-file", &picture),
+        ] {
+            if let Some(value) = value {
+                arguments.extend([flag, value.as_str()]);
+            }
+        }
+        match change.public {
+            Some(true) => arguments.push("--public"),
+            Some(false) => arguments.push("--private"),
+            None => {}
+        }
+        self.send(&arguments)
+    }
+
+    pub fn remove_from_playlist(&self, playlist: &str, position: usize, song: &str) -> Result<()> {
+        let page: PlaylistPage = self.playlist_part(playlist, position, 1)?;
+        if page.tracks.first().is_none_or(|found| found.uri != song) {
+            return Err(ClientError::Outdated);
+        }
+        self.send(&[
+            "playlist",
+            "remove",
+            playlist,
+            "--positions",
+            &position.to_string(),
         ])
     }
 
@@ -229,16 +283,18 @@ impl Client {
         self.send(&["library", action, uri])
     }
 
-    pub fn add_to_playlist(&self, playlist: &str, song: &str) -> Result<()> {
-        self.send(&["playlist", "add", playlist, song])
+    pub fn add_to_playlist(&self, playlist: &str, songs: &[&str]) -> Result<()> {
+        for batch in songs.chunks(LOOKUP_BATCH) {
+            let mut arguments = vec!["playlist", "add", playlist];
+            arguments.extend_from_slice(batch);
+            self.send(&arguments)?;
+        }
+        Ok(())
     }
 
     pub fn create_playlist(&self, name: &str) -> Result<Option<String>> {
-        let output = self.run(&["playlist", "create", name, "--format", "json"])?;
-        Ok(output
-            .find("spotify:playlist:")
-            .and_then(|start| output[start..].split(['"', ' ', '\n']).next())
-            .map(str::to_owned))
+        self.run(&["playlist", "create", name, "--format", "json"])
+            .map(|output| created_playlist(&output))
     }
 
     pub fn play(&self, uri: &str) -> Result<()> {
@@ -323,6 +379,16 @@ impl Client {
     }
 }
 
+fn created_playlist(output: &str) -> Option<String> {
+    const PREFIX: &str = "spotify:playlist:";
+    let (_, rest) = output.rsplit_once(PREFIX)?;
+    let id: String = rest
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect();
+    (!id.is_empty()).then(|| format!("{PREFIX}{id}"))
+}
+
 fn finish(mut command: Command) -> Result<Output> {
     let mut child = command
         .stdin(Stdio::null())
@@ -374,6 +440,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn created_playlists_have_a_clean_address() {
+        let expected = Some("spotify:playlist:aB1".to_owned());
+        for output in [
+            "Created: A  spotify:playlist:aB1\r\n",
+            r#"{"uri":"spotify:playlist:aB1","name":"A"}"#,
+        ] {
+            assert_eq!(created_playlist(output), expected);
+        }
+        assert_eq!(created_playlist("Created"), None);
+    }
+
+    #[test]
     fn library_keeps_unknown_kinds() -> std::result::Result<(), serde_json::Error> {
         let page: LibraryPage = serde_json::from_str(
             r#"{"items":[{"uri":"spotify:playlist:a","name":"A","type":"playlist","artists":[]},{"uri":"spotify:venue:b","name":"B","type":"venue"}],"total":2,"has_more":false}"#,
@@ -402,6 +480,18 @@ mod tests {
         assert!(details.explicit);
         assert_eq!(details.artist_uri.as_deref(), Some("spotify:artist:x"));
         Ok(())
+    }
+
+    #[test]
+    fn only_shareable_things_have_a_web_link() {
+        use super::super::model::web_link;
+        assert_eq!(
+            web_link("spotify:album:4aB").as_deref(),
+            Some("https://open.spotify.com/album/4aB")
+        );
+        assert_eq!(web_link("spotify:user:me:collection"), None);
+        assert_eq!(web_link("spotify:track:../x"), None);
+        assert_eq!(web_link(""), None);
     }
 
     #[test]

@@ -9,15 +9,15 @@ component Arrow inherits Rectangle {
 
     width: 32px;
     height: 32px;
-    border-radius: 16px;
-    background: area.has-hover ? #3a3a3a : #1f1f1f;
+    border-radius: Theme.round(32px);
+    background: area.has-hover ? Theme.selected : Theme.surface;
     Icon { glyph: forward ? Icons.chevron-right : Icons.chevron-left; tint: Theme.text; }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
 export component ShelfView inherits Rectangle {
     in property <ShelfRow> shelf;
-    in property <length> cover-size: root.width < 640px ? 110px : 154px;
+    in property <length> cover-size: root.width < 640px ? 110px : Theme.card;
     in property <length> inset: 40px;
     private property <length> stride: cover-size + 24px;
     private property <length> travel: max(0px, shelf.cards.length * stride + 2 * inset - root.width);

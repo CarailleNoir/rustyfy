@@ -7,6 +7,13 @@ pub enum Place {
     Account,
     Profile,
     Settings,
+    Themes,
+    Editor,
+    Discord,
+    Site {
+        title: &'static str,
+        address: String,
+    },
 }
 
 #[derive(Debug)]

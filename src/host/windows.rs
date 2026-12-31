@@ -41,6 +41,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SetForegroundWindow, ShowWindow, WM_CLOSE,
 };
 
+use super::cache::Cache;
 use super::claims::Claims;
 use super::{Appearance, HostError, signature};
 
@@ -52,11 +53,12 @@ pub const AVAILABLE: bool = true;
 
 const EXECUTABLE: &str = "Spotify.exe";
 const PREFERENCES: &str = "Spotify/prefs";
+const CACHE: &str = "Spotify";
 const LOGIN_KEYS: &str = "autologin.";
 const DESKTOP: &str = "Rustyfy";
 const MUTEX: &str = "Local\\RustyfyInstance";
 const LIGHT_ARGUMENTS: &str = "--disable-gpu --disable-gpu-compositing --renderer-process-limit=1 \
-     --process-per-site";
+     --process-per-site --disk-cache-size=52428800";
 const HIDDEN_ARGUMENTS: &str = "--minimized --blink-settings=scriptEnabled=false";
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(8);
 const CLOSE_POLL: Duration = Duration::from_millis(100);
@@ -108,10 +110,11 @@ pub struct Engine {
     job: OwnedHandle,
     desktop: Desktop,
     claims: Claims,
+    cache: Cache,
 }
 
 impl Engine {
-    pub fn launch(directory: &Path) -> Result<Self, HostError> {
+    pub fn launch(directory: &Path, cache_limit: u32) -> Result<Self, HostError> {
         let executable = directory.join(EXECUTABLE);
         if !executable.is_file() {
             return Err(HostError::MissingEngine);
@@ -122,6 +125,7 @@ impl Engine {
             executable,
             job: create_job()?,
             desktop: Desktop::create()?,
+            cache: Cache::new(cache_limit),
         };
         engine.relaunch(Appearance::Hidden)?;
         Ok(engine)
@@ -132,13 +136,7 @@ impl Engine {
     }
 
     pub fn memory(&self) -> usize {
-        let own = private_memory(unsafe { GetCurrentProcess() });
-        self.processes()
-            .into_iter()
-            .filter_map(|id| open_process(id, PROCESS_QUERY_LIMITED_INFORMATION))
-            .map(|process| private_memory(process.as_raw_handle()))
-            .sum::<usize>()
-            + own
+        memory_of(&self.processes()) + private_memory(unsafe { GetCurrentProcess() })
     }
 
     pub fn release_unused_memory(&self) {
@@ -150,6 +148,10 @@ impl Engine {
         {
             release(process.as_raw_handle());
         }
+    }
+
+    pub fn cache(&self) -> &Cache {
+        &self.cache
     }
 
     pub fn give_back_claims(&self) {
@@ -168,6 +170,7 @@ impl Engine {
     }
 
     pub fn relaunch(&self, appearance: Appearance) -> Result<(), HostError> {
+        self.cache.tidy();
         let application = wide(&self.executable);
         let (arguments, desktop) = match appearance {
             Appearance::Hidden => (HIDDEN_ARGUMENTS, DESKTOP),
@@ -250,7 +253,21 @@ pub struct Instance {
 }
 
 impl Instance {
-    pub fn acquire(window_title: &str) -> Result<Option<Self>, HostError> {
+    pub fn acquire(window_title: &str, patience: Duration) -> Result<Option<Self>, HostError> {
+        let deadline = Instant::now() + patience;
+        loop {
+            if let Some(instance) = Self::claim()? {
+                return Ok(Some(instance));
+            }
+            if Instant::now() >= deadline {
+                show_window(window_title);
+                return Ok(None);
+            }
+            thread::sleep(CLOSE_POLL);
+        }
+    }
+
+    fn claim() -> Result<Option<Self>, HostError> {
         let name = wide(MUTEX);
         let handle = unsafe { CreateMutexW(ptr::null(), TRUE, name.as_ptr()) };
         let already_open = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
@@ -258,16 +275,20 @@ impl Instance {
             return Err(HostError::last("verrou d’instance"));
         }
         let mutex = unsafe { OwnedHandle::from_raw_handle(handle) };
-        if already_open {
-            show_window(window_title);
-            return Ok(None);
-        }
-        Ok(Some(Self { _mutex: mutex }))
+        Ok((!already_open).then_some(Self { _mutex: mutex }))
     }
 }
 
 pub fn data_directory() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+}
+
+pub fn cache_directory() -> Option<PathBuf> {
+    data_directory().map(|local| local.join(CACHE))
+}
+
+pub fn preferences() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|roaming| PathBuf::from(roaming).join(PREFERENCES))
 }
 
 pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
@@ -285,9 +306,7 @@ pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
 }
 
 pub fn forget_login() -> Result<(), HostError> {
-    let Some(preferences) =
-        std::env::var_os("APPDATA").map(|roaming| PathBuf::from(roaming).join(PREFERENCES))
-    else {
+    let Some(preferences) = preferences() else {
         return Ok(());
     };
     let failure = |error| HostError::System("déconnexion", error);
@@ -300,6 +319,14 @@ fn without_login(preferences: &str) -> String {
         .split_inclusive('\n')
         .filter(|line| !line.starts_with(LOGIN_KEYS))
         .collect()
+}
+
+pub fn memory_of(processes: &[u32]) -> usize {
+    processes
+        .iter()
+        .filter_map(|&id| open_process(id, PROCESS_QUERY_LIMITED_INFORMATION))
+        .map(|process| private_memory(process.as_raw_handle()))
+        .sum()
 }
 
 pub fn hide_console(command: &mut Command) {

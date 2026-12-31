@@ -4,6 +4,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::cache::Cache;
 use super::{Appearance, HostError};
 
 #[cfg(target_arch = "aarch64")]
@@ -19,6 +20,7 @@ const APPLICATION: &str = "Spotify.app";
 const PROCESS: &str = "Spotify.app/Contents/MacOS/Spotify";
 const PUBLISHER: &str = "=anchor apple generic and certificate leaf[subject.OU] = \"2FNC3A47ZF\"";
 const PREFERENCES: &str = "Library/Application Support/Spotify/prefs";
+const CACHE: &str = "Library/Caches/com.spotify.client";
 const LOGIN_KEYS: &str = "autologin.";
 const LIGHT_ARGUMENTS: [&str; 4] = [
     "--disable-gpu",
@@ -32,16 +34,18 @@ const CLOSE_POLL: Duration = Duration::from_millis(200);
 
 pub struct Engine {
     directory: PathBuf,
+    cache: Cache,
 }
 
 impl Engine {
-    pub fn launch(directory: &Path) -> Result<Self, HostError> {
+    pub fn launch(directory: &Path, cache_limit: u32) -> Result<Self, HostError> {
         if !directory.join(PROCESS).is_file() {
             return Err(HostError::MissingEngine);
         }
         run(Command::new("osascript").args(["-e", "quit app \"Spotify\""]))?;
         let engine = Self {
             directory: directory.to_owned(),
+            cache: Cache::new(cache_limit),
         };
         engine.wait_for_exit();
         engine.relaunch(Appearance::Hidden)?;
@@ -71,6 +75,10 @@ impl Engine {
 
     pub fn give_back_claims(&self) {}
 
+    pub fn cache(&self) -> &Cache {
+        &self.cache
+    }
+
     pub fn shut_down(&self) {
         for id in self.processes() {
             let _ = run(Command::new("kill").arg(id.to_string()));
@@ -79,6 +87,7 @@ impl Engine {
     }
 
     pub fn relaunch(&self, appearance: Appearance) -> Result<(), HostError> {
+        self.cache.tidy();
         let mut command = Command::new("open");
         command.arg("-n");
         if appearance == Appearance::Hidden {
@@ -115,6 +124,14 @@ pub fn data_directory() -> Option<PathBuf> {
     home().map(|home| home.join("Library/Application Support"))
 }
 
+pub fn cache_directory() -> Option<PathBuf> {
+    home().map(|home| home.join(CACHE))
+}
+
+pub fn preferences() -> Option<PathBuf> {
+    home().map(|home| home.join(PREFERENCES))
+}
+
 pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
     let volume = destination.join("volume");
     let attached = run(Command::new("hdiutil")
@@ -131,7 +148,7 @@ pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
 }
 
 pub fn forget_login() -> Result<(), HostError> {
-    let Some(preferences) = home().map(|home| home.join(PREFERENCES)) else {
+    let Some(preferences) = preferences() else {
         return Ok(());
     };
     let failure = |error| HostError::System("déconnexion", error);

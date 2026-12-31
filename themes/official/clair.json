@@ -1,0 +1,18 @@
+{
+  "name": "Clair",
+  "author": "Rustyfy",
+  "description": "Pour la journée",
+  "colors": {
+    "window": "#e4e4e7",
+    "panel": "#ffffff",
+    "surface": "#f1f1f3",
+    "raised": "#e6e6ea",
+    "menu": "#fafafa",
+    "selected": "#d3d3da",
+    "text": "#17171a",
+    "subdued": "#5c5c66",
+    "track": "#c4c4cc",
+    "accent": "#12833f",
+    "on-accent": "#ffffff"
+  }
+}

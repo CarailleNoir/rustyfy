@@ -1,0 +1,30 @@
+import { Theme } from "theme.slint";
+import { Preferences, Actions, Discord } from "models.slint";
+import { PillButton } from "widgets.slint";
+import { Section, Choice, Sheet, Note } from "sheet.slint";
+import { UpdateChoice, LyricsChoice, CatalogueChoice, StartupChoice } from "settings.slint";
+
+export component SetupPage inherits Sheet {
+    background: Theme.panel;
+    widest: 640px;
+    title: "Bienvenue dans Rustyfy";
+    TouchArea { width: 0px; height: 0px; }
+    Section {
+        title: "Tu choisis ce que l'application a le droit de faire";
+        UpdateChoice { }
+        LyricsChoice { }
+        CatalogueChoice { }
+        Choice {
+            label: "Afficher ma musique sur Discord";
+            detail: "Tout se règle ensuite dans le menu Discord.";
+            on: Discord.enabled;
+            toggled => { Discord.enabled = !Discord.enabled; Actions.save-discord(); }
+        }
+        if Preferences.startup-available: StartupChoice { }
+    }
+    Rectangle {
+        height: 88px;
+        PillButton { x: 0; y: 28px; filled: true; label: "Commencer"; clicked => { Actions.finish-setup(); } }
+    }
+    Note { text: "Rustyfy ne garde aucun journal et n'envoie aucune statistique. Tout se change plus tard dans les paramètres."; }
+}

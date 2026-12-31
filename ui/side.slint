@@ -13,7 +13,7 @@ component PlayingPanel inherits Rectangle {
 
         Label { x: 16px; y: 20px; width: edge - 40px; height: 24px; text: Player.context != "" ? Player.context : Player.title; strong: true; font-size: 16px; }
         IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Masquer la vue En cours de lecture"; clicked => { Queue.panel = SidePanel.hidden; } }
-        Cover { x: 16px; y: 64px; width: edge; height: edge; radius: 8px; source: Player.cover; }
+        Cover { x: 16px; y: 64px; width: edge; height: edge; radius: Theme.cover-radius * 2; source: Player.cover; }
         Label { x: 16px; y: edge + 78px; width: edge - 48px; height: 32px; text: Player.title; heading: true; font-size: 24px; }
         Link { x: 16px; y: edge + 110px; width: edge - 48px; height: 22px; text: Player.artists; font-size: 16px; clicked => { Actions.open(Player.artist-uri); } }
         if Player.controllable: IconButton {
@@ -31,12 +31,12 @@ component PlayingPanel inherits Rectangle {
             y: about-top;
             width: edge;
             height: 460px;
-            border-radius: 8px;
-            background: Theme.highlight;
+            border-radius: max(Theme.cover-radius, 4px);
+            background: Theme.surface;
             clip: true;
             Image { y: 0; width: 100%; height: 260px; source: Player.artist-cover; image-fit: cover; }
             Rectangle { y: 0; height: 80px; background: @linear-gradient(180deg, #000000b3 0%, #00000000 100%); }
-            Label { x: 16px; y: 16px; height: 24px; text: "À propos de l'artiste"; strong: true; font-size: 16px; }
+            Label { x: 16px; y: 16px; height: 24px; text: "À propos de l'artiste"; strong: true; color: #ffffff; font-size: 16px; }
             Label { x: 16px; y: 276px; width: edge - 32px; height: 24px; text: Player.artist-name; strong: true; font-size: 16px; }
             Label { x: 16px; y: 308px; width: edge - 150px; height: 32px; text: Player.artist-listeners; color: Theme.subdued; font-size: 16px; }
             PillButton {
@@ -79,7 +79,7 @@ component QueuePanel inherits Rectangle {
 }
 
 export component SideArea inherits Rectangle {
-    border-radius: 8px;
+    border-radius: Theme.panel-radius;
     background: Theme.base;
     clip: true;
     if Queue.panel == SidePanel.playing: PlayingPanel { }

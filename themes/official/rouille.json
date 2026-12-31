@@ -1,0 +1,18 @@
+{
+  "name": "Rouille",
+  "author": "Rustyfy",
+  "description": "Les couleurs du logo Rustyfy",
+  "colors": {
+    "window": "#0d0705",
+    "panel": "#1a100c",
+    "surface": "#261812",
+    "raised": "#33211a",
+    "menu": "#2b1c16",
+    "selected": "#52372b",
+    "text": "#fff4ee",
+    "subdued": "#c9a999",
+    "track": "#5c4337",
+    "accent": "#e2703a",
+    "on-accent": "#1a0b04"
+  }
+}

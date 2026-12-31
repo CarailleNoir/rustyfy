@@ -1,0 +1,78 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Dialog, DialogKind, Actions } from "models.slint";
+import { Icon, IconButton, Label, Cover, PillButton, Switch, Field } from "widgets.slint";
+
+component EditPlaylist inherits Rectangle {
+    private property <bool> narrow: root.width < 480px;
+
+    height: 332px;
+    Label { x: 24px; y: 20px; height: 32px; text: "Modifier les informations"; heading: true; font-size: 24px; }
+    IconButton { x: root.width - 48px; y: 20px; glyph: Icons.close; name: "Fermer"; clicked => { Dialog.kind = DialogKind.closed; } }
+    Rectangle {
+        x: 24px;
+        y: 72px;
+        width: 180px;
+        height: 180px;
+        Cover { source: Dialog.picture; }
+        if Dialog.pictures-available && touch.has-hover: Rectangle {
+            border-radius: Theme.cover-radius;
+            background: #000000b3;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout { alignment: center; Icon { glyph: Icons.pencil; size: 40px; tint: #ffffff; } }
+                Label { text: "Choisir une photo"; color: #ffffff; horizontal-alignment: center; }
+            }
+        }
+        touch := TouchArea { enabled: Dialog.pictures-available; mouse-cursor: pointer; clicked => { Actions.choose-picture(); } }
+    }
+    Field { x: 220px; y: 72px; width: root.width - 244px; name: "Nom"; text <=> Dialog.name; accepted => { Actions.save-playlist(); } }
+    Field { x: 220px; y: 128px; width: root.width - 244px; height: 124px; name: "Description"; text <=> Dialog.description; tall: true; }
+    Label { x: 24px; y: 272px; height: 32px; text: "Visible sur ton profil"; }
+    Switch { x: 180px; y: 276px; name: "Visible sur ton profil"; on: Dialog.public; toggled => { Dialog.public = !Dialog.public; } }
+    PillButton { x: root.width - self.width - 24px; y: 272px; filled: true; label: "Enregistrer"; clicked => { Actions.save-playlist(); } }
+}
+
+component DeletePlaylist inherits Rectangle {
+    height: 176px;
+    Label { x: 24px; y: 20px; height: 32px; text: "Supprimer cette playlist ?"; heading: true; font-size: 24px; }
+    Label { x: 24px; y: 64px; width: root.width - 48px; height: 24px; text: "« " + Dialog.name + " » disparaîtra de ta bibliothèque."; color: Theme.subdued; }
+    HorizontalLayout {
+        x: root.width - self.width - 24px;
+        y: 120px;
+        width: self.preferred-width;
+        height: 32px;
+        spacing: 8px;
+        PillButton { label: "Annuler"; clicked => { Dialog.kind = DialogKind.closed; } }
+        PillButton { filled: true; label: "Supprimer"; clicked => { Dialog.kind = DialogKind.closed; Actions.set-saved(Dialog.uri, false); } }
+    }
+}
+
+export component DialogOverlay inherits Rectangle {
+    background: #00000099;
+    init => { keys.focus(); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Dialog.kind = DialogKind.closed;
+            }
+            accept
+        }
+        TouchArea {
+            clicked => { Dialog.kind = DialogKind.closed; }
+            scroll-event(event) => { accept }
+        }
+        Rectangle {
+            width: Dialog.kind == DialogKind.edit ? 540px : 420px;
+            height: Dialog.kind == DialogKind.edit ? 332px : 176px;
+            border-radius: Theme.panel-radius;
+            background: Theme.menu;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: Theme.shadow;
+            TouchArea { }
+            if Dialog.kind == DialogKind.edit: EditPlaylist { }
+            if Dialog.kind == DialogKind.delete: DeletePlaylist { }
+        }
+    }
+}

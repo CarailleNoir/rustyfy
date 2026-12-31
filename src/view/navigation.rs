@@ -49,6 +49,9 @@ impl View {
         self.failed = false;
         page.set_failed(false);
         self.sing_along();
+        if !matches!(self.history.current(), Place::Site { .. }) {
+            self.close_site();
+        }
         match self.history.current().clone() {
             Place::Home => {
                 page.set_kind(PageKind::Home);
@@ -69,7 +72,17 @@ impl View {
             }
             Place::Account => self.unfold(PageKind::Account),
             Place::Profile => self.unfold(PageKind::Profile),
-            Place::Settings => self.unfold(PageKind::Settings),
+            Place::Settings => {
+                self.unfold(PageKind::Settings);
+                self.weigh_cache();
+            }
+            Place::Themes => self.unfold(PageKind::Themes),
+            Place::Editor => self.unfold(PageKind::Editor),
+            Place::Discord => self.unfold(PageKind::Discord),
+            Place::Site { title, address } => {
+                self.unfold(PageKind::Site);
+                self.show_site(title, &address);
+            }
             Place::Lyrics => {
                 Lyrics::get(&window).set_active(-1);
                 page.set_kind(PageKind::Lyrics);

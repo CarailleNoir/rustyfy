@@ -1,12 +1,17 @@
 mod artwork;
 mod history;
+mod menus;
 mod navigation;
 mod preferences;
+mod presence;
 mod rows;
 mod singing;
+mod updates;
+mod web;
 mod wiring;
+mod workshop;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -17,23 +22,29 @@ use slint::{Color, ComponentHandle, Global, ModelRc, SharedString, Timer, VecMod
 
 use self::artwork::Gallery;
 use self::history::{History, Place};
+use self::menus::{Editing, Retouch};
 use self::rows::{Entries, Songs, entry_row, long_duration, thousands};
 use self::singing::Singing;
+use self::workshop::Workshop;
 use crate::catalog::{Artist, Details, News, Page, Query, Results, Shelf, ShelfSlot};
 use crate::covers::{Artwork, CoverKey, CoverSize, Tint};
+use crate::discord;
 use crate::fonts;
-use crate::host::{MediaPanel, Poster, Taskbar};
+use crate::host::{Frame, MediaPanel, Poster, Store, Taskbar, WebPanel, memory_of};
 use crate::lyrics;
 use crate::player::{Command, Context, Event, Playback, Program};
 use crate::settings::Settings;
 use crate::spotify::{
     Entity, ItemKind, LibraryItem, Match, Repeat, Song, User, is_liked_songs, liked_songs,
 };
+use crate::themes::Wardrobe;
 use crate::ui::Page as PageView;
 use crate::ui::{
-    Account, AppWindow, EntryRow, Header, Home, Library, PageKind, Player, Queue, RepeatMode,
-    Results as ResultsView, Session, Shelf as LibraryShelf, ShelfRow, SidePanel, SongSource, Stage,
+    Account, AppWindow, EntryRow, Header, Home, Library, PageKind, Player, Preferences, Queue,
+    RepeatMode, Results as ResultsView, Session, Shelf as LibraryShelf, ShelfRow, SidePanel,
+    SongSource, Stage,
 };
+use crate::update::Release;
 
 const MEBIBYTE: usize = 1024 * 1024;
 const SHORTCUTS: usize = 8;
@@ -47,6 +58,7 @@ pub struct Links {
     pub queries: Sender<Query>,
     pub covers: Sender<CoverKey>,
     pub lyrics: Sender<lyrics::Request>,
+    pub discord: Sender<discord::Message>,
 }
 
 pub struct View {
@@ -80,11 +92,22 @@ pub struct View {
     own: Entries,
     missing: Vec<CoverKey>,
     second_look: Timer,
+    store: Option<Store>,
+    handle: Option<isize>,
+    discord: Sender<discord::Message>,
+    workshop: Workshop,
+    editing: Editing,
+    web: Option<WebPanel>,
+    web_frame: Frame,
+    release: Option<Release>,
+    update_checked: bool,
+    restarting: Rc<Cell<bool>>,
 }
 
 #[derive(Default)]
 struct Known {
     entities: HashMap<String, Entity>,
+    retouches: HashMap<String, Retouch>,
     avatar: Option<String>,
 }
 
@@ -111,7 +134,13 @@ impl Showcase {
 }
 
 impl View {
-    pub fn new(window: AppWindow, links: Links, settings: Settings) -> Rc<RefCell<Self>> {
+    pub fn new(
+        window: AppWindow,
+        links: Links,
+        settings: Settings,
+        store: Option<Store>,
+    ) -> Rc<RefCell<Self>> {
+        let wardrobe = Wardrobe::open(store.as_ref().map(Store::themes));
         let mut view = Self {
             window,
             commands: links.commands,
@@ -143,6 +172,16 @@ impl View {
             own: Entries::new(CoverSize::Card),
             missing: Vec::new(),
             second_look: Timer::default(),
+            store,
+            handle: None,
+            discord: links.discord,
+            workshop: Workshop::new(wardrobe),
+            editing: Editing::default(),
+            web: None,
+            web_frame: Frame::default(),
+            release: None,
+            update_checked: false,
+            restarting: Rc::default(),
         };
         Library::get(&view.window).set_entries(view.library_rows.model());
         Library::get(&view.window).set_playlists(view.playlist_rows.model());
@@ -151,10 +190,16 @@ impl View {
         ResultsView::get(&view.window).set_songs(view.result_songs.model());
         Queue::get(&view.window).set_songs(view.queue.model());
         view.present_settings();
+        view.present_discord();
+        view.prepare_workshop();
         let view = Rc::new(RefCell::new(view));
         wiring::connect(&view);
         singing::start(&view);
         view
+    }
+
+    pub fn restarting(&self) -> Rc<Cell<bool>> {
+        Rc::clone(&self.restarting)
     }
 
     pub fn apply(&mut self, event: Event) {
@@ -163,6 +208,10 @@ impl View {
             Event::Ready => {
                 session.set_stage(Stage::Ready);
                 self.ask(Query::Welcome);
+                if !Preferences::get(&self.window).get_cache().is_empty() {
+                    self.weigh_cache();
+                }
+                self.follow_update_policy();
             }
             Event::Installing(percent) => {
                 session.set_stage(Stage::Installing);
@@ -193,6 +242,8 @@ impl View {
                 self.gallery.piece(Some(&cover), CoverSize::Large);
             }
             Event::Memory(bytes) => {
+                let pages = self.web.as_ref().map(WebPanel::processes);
+                let bytes = bytes + memory_of(&pages.unwrap_or_default());
                 session.set_memory(format!("{} Mo de RAM utilisés", bytes / MEBIBYTE).into());
             }
             Event::Unavailable(message) => {
@@ -213,14 +264,20 @@ impl View {
                 self.known.avatar = avatar;
                 self.show_account();
             }
+            News::Created(playlist) => self.open(&playlist),
+            News::Edited { playlist, change } => self.retouch(playlist, change),
             News::Library(items) => {
                 self.library = items;
                 self.show_library();
             }
             News::Entities(entities) => {
-                let named = entities
-                    .into_iter()
-                    .map(|entity| (entity.uri.clone(), entity));
+                let retouches = &self.known.retouches;
+                let named = entities.into_iter().map(|mut entity| {
+                    if let Some(retouch) = retouches.get(&entity.uri) {
+                        retouch.apply(&mut entity);
+                    }
+                    (entity.uri.clone(), entity)
+                });
                 self.known.entities.extend(named);
                 self.show_library();
             }
@@ -236,6 +293,7 @@ impl View {
                 index: 0,
                 context: Context { uri, name },
             }),
+            News::Inspected { uri, sheet } => self.show_editing(&uri, sheet),
             News::HomeComplete => {
                 let home = Home::get(&self.window);
                 home.set_complete(true);
@@ -482,19 +540,9 @@ impl View {
             .then(|| (liked.clone(), None));
         self.library_rows
             .replace(pinned.into_iter().chain(shown), &mut self.gallery);
-        let mine = all.iter().filter(|(_, (row, _))| {
-            self.known
-                .entities
-                .get(row.uri.as_str())
-                .is_some_and(|entity| {
-                    entity
-                        .contributors
-                        .iter()
-                        .any(|owner| owner.uri == self.user.uri())
-                })
-        });
-        let mine: Vec<_> = mine
-            .filter(|(kind, _)| *kind == ItemKind::Playlist)
+        let mine: Vec<_> = all
+            .iter()
+            .filter(|(_, (row, _))| self.owns(row.uri.as_str()))
             .map(|(_, row)| row.clone())
             .collect();
         self.own.replace(mine.iter().cloned(), &mut self.gallery);
@@ -589,9 +637,12 @@ impl View {
         home.set_podcasts(rows(true));
     }
 
-    fn show_page(&mut self, page: Page) {
+    fn show_page(&mut self, mut page: Page) {
         if self.history.current() != &Place::Entity(page.entity.uri.clone()) {
             return;
+        }
+        if let Some(retouch) = self.known.retouches.get(&page.entity.uri) {
+            retouch.apply(&mut page.entity);
         }
         self.present(page, true);
     }
@@ -704,6 +755,7 @@ impl View {
             verified: page.entity.is_verified(),
             saved: page.saved,
             savable: !liked,
+            owned: self.is_mine(&page.entity),
         };
         let view = PageView::get(&self.window);
         let same = view.get_header().uri == header.uri;
@@ -797,6 +849,7 @@ impl View {
         let changed = playback.uri != self.playback.uri;
         self.playback = playback;
         self.show_outside();
+        self.update_discord();
         self.heard_at = Instant::now();
         self.sing_along();
         if changed && Queue::get(&self.window).get_panel() == SidePanel::Queue {
@@ -862,6 +915,13 @@ impl View {
             saved,
         });
         let song = ItemKind::of(uri) == ItemKind::Track;
+        if !saved && self.owns(uri) {
+            if self.history.current() == &Place::Entity(uri.to_owned()) {
+                self.go(Place::Home);
+            }
+            self.notify("Playlist supprimée");
+            return;
+        }
         self.notify(match (song, saved) {
             (true, true) => "Ajouté à Titres likés",
             (true, false) => "Supprimé de Titres likés",

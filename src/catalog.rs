@@ -5,8 +5,8 @@ use std::thread;
 use std::time::Duration;
 
 use crate::spotify::{
-    Client, ClientError, Entity, ItemKind, LibraryItem, Match, SearchKind, SearchPage, Song, User,
-    is_liked_songs, join,
+    Client, ClientError, Entity, ItemKind, LibraryItem, Match, PlaylistChange, PlaylistSheet,
+    SearchKind, SearchPage, Song, User, is_liked_songs, join,
 };
 
 const REMEMBERED_PAGES: usize = 40;
@@ -30,9 +30,28 @@ pub enum Query {
     Search(String),
     About(String),
     Describe(Vec<String>),
-    Save { uri: String, saved: bool },
-    AddToPlaylist { playlist: String, song: String },
-    CreatePlaylist(Option<String>),
+    Save {
+        uri: String,
+        saved: bool,
+    },
+    AddToPlaylist {
+        playlist: String,
+        uri: String,
+    },
+    RemoveFromPlaylist {
+        playlist: String,
+        position: usize,
+        song: String,
+    },
+    Inspect(String),
+    Update {
+        playlist: String,
+        change: PlaylistChange,
+    },
+    CreatePlaylist {
+        name: String,
+        content: Option<String>,
+    },
 }
 
 impl Query {
@@ -48,6 +67,11 @@ pub enum News {
         avatar: Option<String>,
     },
     Library(Vec<LibraryItem>),
+    Created(String),
+    Edited {
+        playlist: String,
+        change: PlaylistChange,
+    },
     Entities(Vec<Entity>),
     Shelf(Shelf),
     Page(Box<Page>),
@@ -66,6 +90,10 @@ pub enum News {
     Saved {
         uri: String,
         saved: bool,
+    },
+    Inspected {
+        uri: String,
+        sheet: PlaylistSheet,
     },
     HomeComplete,
     Notice(String),
@@ -233,31 +261,61 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 (self.publish)(News::Saved { uri, saved });
                 Ok(())
             }
-            Query::AddToPlaylist { playlist, song } => {
-                self.client.add_to_playlist(&playlist, &song)?;
+            Query::AddToPlaylist { playlist, uri } => {
+                self.add_to_playlist(&playlist, &uri)?;
                 self.tasks.push_front(Task::Refresh(playlist));
-                (self.publish)(News::Notice("Ajouté à la playlist".to_owned()));
+                self.announce("Ajouté à la playlist");
                 Ok(())
             }
-            Query::CreatePlaylist(song) => {
-                let playlist = self.client.create_playlist("Ma playlist")?;
+            Query::RemoveFromPlaylist {
+                playlist,
+                position,
+                song,
+            } => {
+                let outcome = self.client.remove_from_playlist(&playlist, position, &song);
+                self.tasks.push_front(Task::Refresh(playlist));
+                outcome?;
+                self.announce("Supprimé de la playlist");
+                Ok(())
+            }
+            Query::Inspect(uri) => {
+                let sheet = self.client.playlist_sheet(&uri)?;
+                (self.publish)(News::Inspected { uri, sheet });
+                Ok(())
+            }
+            Query::Update { playlist, change } => {
+                self.client.update_playlist(&playlist, &change)?;
+                self.tasks.push_front(Task::Refresh(playlist.clone()));
                 self.tasks.push_front(Task::Library);
-                let added = match (&playlist, &song) {
-                    (Some(playlist), Some(song)) => {
-                        self.client.add_to_playlist(playlist, song)?;
-                        true
-                    }
-                    _ => false,
-                };
-                let notice = if added {
-                    "Playlist créée avec ce titre"
-                } else {
-                    "Playlist créée"
-                };
-                (self.publish)(News::Notice(notice.to_owned()));
+                (self.publish)(News::Edited { playlist, change });
+                self.announce("Playlist modifiée");
+                Ok(())
+            }
+            Query::CreatePlaylist { name, content } => {
+                let playlist = self.client.create_playlist(&name)?;
+                self.tasks.push_front(Task::Library);
+                match (playlist, content) {
+                    (Some(playlist), Some(content)) => self.add_to_playlist(&playlist, &content)?,
+                    (Some(playlist), None) => (self.publish)(News::Created(playlist)),
+                    (None, _) => {}
+                }
+                self.announce("Playlist créée");
                 Ok(())
             }
         }
+    }
+
+    fn announce(&self, notice: &str) {
+        (self.publish)(News::Notice(notice.to_owned()));
+    }
+
+    fn add_to_playlist(&self, playlist: &str, uri: &str) -> CatalogResult {
+        if ItemKind::of(uri) == ItemKind::Track {
+            return self.client.add_to_playlist(playlist, &[uri]);
+        }
+        let songs = self.client.playlist(uri)?.songs;
+        let songs: Vec<&str> = songs.iter().map(|song| song.uri.as_str()).collect();
+        self.client.add_to_playlist(playlist, &songs)
     }
 
     fn work(&mut self) -> CatalogResult {
@@ -502,7 +560,10 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 .iter()
                 .map(|song| &song.uri)
                 .eq(page.songs.iter().map(|song| &song.uri));
-            if same_songs && known.saved == page.saved {
+            let same_sheet = known.entity.name == page.entity.name
+                && known.entity.description == page.entity.description
+                && known.entity.image_url == page.entity.image_url;
+            if same_songs && same_sheet && known.saved == page.saved {
                 return Ok(());
             }
             let described: HashMap<&str, &Song> = known
@@ -557,24 +618,29 @@ impl<P: Fn(News)> Catalog<'_, P> {
             uri
         };
         let names = [known];
-        let (songs, entities, saved) = thread::scope(|scope| {
-            let songs = scope.spawn(|| client.playlist(uri));
+        let (playlist, entities, saved) = thread::scope(|scope| {
+            let playlist = scope.spawn(|| client.playlist(uri));
             let entities = scope.spawn(|| client.lookup(&names));
             let saved = if is_liked_songs(uri) {
                 Ok(false)
             } else {
                 client.is_saved(uri)
             };
-            (join(songs), join(entities), saved)
+            (join(playlist), join(entities), saved)
         });
         let Some(mut entity) = entities?.into_iter().next() else {
             return Ok(None);
         };
         uri.clone_into(&mut entity.uri);
+        let playlist = playlist?;
+        if let Some(sheet) = playlist.sheet {
+            entity.name = sheet.name;
+            entity.description = sheet.description;
+        }
         Ok(Some(Page {
             kind: ItemKind::of(uri),
             entity,
-            songs: songs?,
+            songs: playlist.songs,
             saved: saved?,
             albums: Vec::new(),
             playlists: Vec::new(),

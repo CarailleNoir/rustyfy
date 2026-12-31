@@ -40,7 +40,7 @@ export component LyricsPage inherits Rectangle {
                 font-size: letter;
                 font-weight: 700;
                 wrap: word-wrap;
-                color: Lyrics.state != LyricsState.synced || active || touch.has-hover ? Theme.text : index < Lyrics.active ? #ffffffa6 : #000000a6;
+                color: Lyrics.state != LyricsState.synced || active || touch.has-hover ? #ffffff : index < Lyrics.active ? #ffffffa6 : #000000a6;
                 changed active => {
                     if (self.active) {
                         root.follow(self.y, self.height);
@@ -73,6 +73,7 @@ export component LyricsPage inherits Rectangle {
         width: root.width - 48px;
         text: Player.advertisement ? "Les paroles reviennent après la publicité" : Player.present ? "Pas de paroles pour ce titre" : "Lance un titre pour voir ses paroles";
         heading: true;
+        color: #ffffff;
         font-size: 24px;
         horizontal-alignment: center;
         wrap: word-wrap;

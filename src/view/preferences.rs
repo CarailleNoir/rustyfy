@@ -2,15 +2,20 @@ use std::rc::Rc;
 
 use slint::{Global, ModelRc, SharedString, VecModel};
 
-use super::View;
 use super::history::Place;
+use super::{Known, View};
+use crate::background;
 use crate::catalog::ShelfSlot;
 use crate::covers::CoverSize;
 use crate::host;
 use crate::player::Command;
+use crate::settings::UpdatePolicy;
 use crate::spotify::{ItemKind, User};
-use crate::ui::{Account, Library, Preferences, Queue, Session, ShelfRow, SidePanel};
+use crate::ui::{
+    Account, Library, Preferences, Queue, Session, ShelfRow, SidePanel, Site, UpdateMode, Updates,
+};
 
+const MEBIBYTE: u64 = 1024 * 1024;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 impl View {
@@ -25,6 +30,17 @@ impl View {
         view.set_startup_available(cfg!(windows));
         view.set_at_startup(host::starts_with_session());
         view.set_version(VERSION.into());
+        view.set_cache_limit(i32::try_from(settings.cache_limit).unwrap_or_default());
+        view.set_catalogue(settings.catalogue);
+        view.set_introduced(settings.introduced);
+        Site::get(&self.window).set_available(host::WebPanel::AVAILABLE);
+        let updates = Updates::get(&self.window);
+        updates.set_engine(settings.refresh_engine);
+        updates.set_mode(match settings.updates {
+            UpdatePolicy::Automatic => UpdateMode::Automatic,
+            UpdatePolicy::Ask => UpdateMode::Ask,
+            UpdatePolicy::Never => UpdateMode::Never,
+        });
         Library::get(&self.window).set_expanded(settings.wide_library);
         Queue::get(&self.window).set_panel(if settings.playing_panel {
             SidePanel::Playing
@@ -43,6 +59,17 @@ impl View {
         if let Ok(limit) = usize::try_from(view.get_memory_limit()) {
             self.settings.memory_limit = limit;
         }
+        if let Ok(limit) = u32::try_from(view.get_cache_limit()) {
+            self.settings.cache_limit = limit;
+        }
+        self.settings.catalogue = view.get_catalogue();
+        let updates = Updates::get(&self.window);
+        self.settings.refresh_engine = updates.get_engine();
+        self.settings.updates = match updates.get_mode() {
+            UpdateMode::Automatic => UpdatePolicy::Automatic,
+            UpdateMode::Ask => UpdatePolicy::Ask,
+            UpdateMode::Never => UpdatePolicy::Never,
+        };
         if view.get_at_startup() != host::starts_with_session() {
             host::set_startup(view.get_at_startup());
         }
@@ -54,6 +81,32 @@ impl View {
         self.singing.enable(self.settings.lyrics);
         self.order(Command::SkipSilent(self.settings.skip_silent));
         self.order(Command::LimitMemory(self.settings.memory_limit));
+        self.order(Command::LimitCache(self.settings.cache_limit));
+        self.order(Command::RefreshEngine(self.settings.refresh_engine));
+    }
+
+    pub(super) fn finish_setup(&mut self) {
+        self.settings.introduced = true;
+        Preferences::get(&self.window).set_introduced(true);
+        self.save_preferences();
+        self.follow_update_policy();
+    }
+
+    pub(super) fn weigh_cache(&self) {
+        Preferences::get(&self.window).set_cache("Calcul…".into());
+        background(host::cache_used, |view, bytes| {
+            let text = format!(
+                "{} Mo de musique et de pages gardés, nettoyés au démarrage",
+                bytes / MEBIBYTE
+            );
+            Preferences::get(&view.window).set_cache(text.into());
+        });
+    }
+
+    pub(super) fn clear_cache(&mut self) {
+        self.order(Command::EmptyCache);
+        Preferences::get(&self.window).set_cache("Nettoyage…".into());
+        self.notify("Nettoyage, la lecture revient dans quelques secondes");
     }
 
     pub(super) fn show_account(&mut self) {
@@ -102,13 +155,16 @@ impl View {
     pub(super) fn forget_user(&mut self) {
         self.user = User::default();
         self.library.clear();
-        self.known.entities.clear();
-        self.known.avatar = None;
+        self.known = Known::default();
         self.shelves.clear();
         self.page = None;
         self.show_library();
         self.show_account();
         Session::get(&self.window).set_avatar(slint::Image::default());
+        self.close_site();
+        if let Some(store) = &self.store {
+            let _ = std::fs::remove_dir_all(store.web());
+        }
         self.go(Place::Home);
     }
 }

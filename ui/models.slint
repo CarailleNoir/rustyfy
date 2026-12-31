@@ -1,5 +1,5 @@
 export enum Stage { starting, installing, ready, login, opened, failed }
-export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings }
+export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings, site, themes, editor, discord }
 export enum LyricsState { missing, loading, plain, synced }
 export enum SidePanel { hidden, playing, queue }
 export enum RepeatMode { off, context, track }
@@ -7,6 +7,15 @@ export enum Shelf { all, playlists, albums, artists }
 export enum HomeFilter { all, music, podcasts }
 export enum SearchFilter { all, songs, artists, albums, playlists }
 export enum SongSource { page, search, queue }
+export enum MenuKind { closed, song, entry, account, main }
+export enum EntryKind { playlist, liked, album, artist, show }
+export enum DialogKind { closed, edit, delete }
+export enum UpdateMode { automatic, ask, never }
+export enum UpdateState { idle, checking, current, available, downloading, ready, failed }
+export enum ThemeShelf { official, community, mine }
+export enum CatalogueState { idle, loading, loaded, failed }
+export enum DiscordState { off, unnamed, refused, searching, connected }
+export enum ActivityName { application, title, artist }
 
 export struct EntryRow {
     uri: string,
@@ -54,6 +63,48 @@ export struct Header {
     verified: bool,
     saved: bool,
     savable: bool,
+    owned: bool,
+}
+
+export struct MenuEntry {
+    uri: string,
+    title: string,
+    kind: EntryKind,
+    owned: bool,
+    saved: bool,
+}
+
+export struct ThemeCard {
+    name: string,
+    author: string,
+    description: string,
+    window: color,
+    panel: color,
+    surface: color,
+    raised: color,
+    text: color,
+    subdued: color,
+    accent: color,
+    panel-radius: length,
+    cover-radius: length,
+    library-right: bool,
+    player-top: bool,
+    active: bool,
+}
+
+export struct Swatch {
+    label: string,
+    detail: string,
+    shade: color,
+    code: string,
+}
+
+export struct Dial {
+    label: string,
+    detail: string,
+    value: int,
+    least: int,
+    most: int,
 }
 
 export global Session {
@@ -146,6 +197,10 @@ export global Preferences {
     in-out property <bool> wide-library;
     in-out property <bool> at-startup;
     in-out property <int> memory-limit;
+    in-out property <int> cache-limit;
+    in-out property <bool> catalogue;
+    in property <string> cache;
+    in property <bool> introduced: true;
     in property <bool> startup-available;
     in property <string> version;
 }
@@ -173,10 +228,89 @@ export global Queue {
 }
 
 export global Menu {
-    in-out property <bool> open;
+    in-out property <MenuKind> kind: MenuKind.closed;
     in-out property <length> x;
     in-out property <length> y;
     in-out property <SongRow> song;
+    in-out property <int> position: -1;
+    in property <MenuEntry> entry;
+    out property <bool> open: kind != MenuKind.closed;
+    out property <string> subject: kind == MenuKind.song ? song.uri : entry.uri;
+
+    public function close() { kind = MenuKind.closed; }
+
+    public function show(wanted: MenuKind, left: length, top: length) {
+        x = left;
+        y = top;
+        kind = wanted;
+    }
+}
+
+export global Dialog {
+    in-out property <DialogKind> kind: DialogKind.closed;
+    in property <string> uri;
+    in-out property <string> name;
+    in-out property <string> description;
+    in-out property <bool> public;
+    in property <image> picture;
+    in property <bool> pictures-available;
+    out property <bool> open: kind != DialogKind.closed;
+}
+
+export global Site {
+    in property <string> title;
+    in property <string> host;
+    in property <bool> available;
+    in property <bool> loading;
+    in property <string> problem;
+}
+
+export global Updates {
+    in-out property <UpdateMode> mode: UpdateMode.ask;
+    in-out property <bool> engine: true;
+    in property <UpdateState> state: UpdateState.idle;
+    in property <string> version;
+    in property <int> progress;
+    in property <string> problem;
+}
+
+export global Discord {
+    in-out property <bool> enabled;
+    in-out property <ActivityName> headline: ActivityName.title;
+    in-out property <string> first-line;
+    in-out property <string> second-line;
+    in-out property <bool> cover: true;
+    in-out property <bool> progress: true;
+    in-out property <bool> when-paused;
+    in-out property <bool> link: true;
+    in-out property <string> link-label;
+    in-out property <string> application;
+    in property <bool> built-in;
+    in property <DiscordState> state;
+    in property <string> shown-name;
+    in property <string> shown-first;
+    in property <string> shown-second;
+    in property <string> shown-label;
+}
+
+export global Workshop {
+    in-out property <ThemeShelf> shelf: ThemeShelf.official;
+    in property <[ThemeCard]> official;
+    in property <[ThemeCard]> community;
+    in property <[ThemeCard]> mine;
+    in property <CatalogueState> catalogue;
+    in property <string> name;
+    in property <string> author;
+    in property <string> description;
+    in property <string> font;
+    in property <[Swatch]> swatches;
+    in property <[Dial]> dials;
+    in property <bool> library-right;
+    in property <bool> player-top;
+    in property <bool> gradients;
+    in property <string> warning;
+    in property <bool> wallpapers-available;
+    in-out property <float> veil: 0.8;
 }
 
 export global Actions {
@@ -201,6 +335,42 @@ export global Actions {
     callback create-playlist(string);
     callback open-settings();
     callback save-preferences();
+    callback finish-setup();
+    callback clear-cache();
+    callback open-entry-menu(string, length, length);
+    callback edit-playlist(string);
+    callback choose-picture();
+    callback save-playlist();
+    callback delete-entry(string);
+    callback copy-link(string);
+    callback remove-song(int);
+    callback open-site(string);
+    callback reload-site();
+    callback place-site(length, length, length, length);
+    callback open-discord();
+    callback save-discord();
+    callback check-updates();
+    callback install-update();
+    callback restart-application();
+    callback open-themes();
+    callback refresh-catalogue();
+    callback wear-theme(ThemeShelf, int);
+    callback modify-theme(ThemeShelf, int);
+    callback delete-theme(int);
+    callback new-theme();
+    callback set-swatch(int, color);
+    callback set-swatch-code(int, string);
+    callback set-dial(int, int);
+    callback set-theme-text(string, string, string, string);
+    callback set-theme-layout(bool, bool, bool);
+    callback save-theme();
+    callback leave-editor();
+    callback publish-theme();
+    callback copy-theme();
+    callback paste-theme();
+    callback choose-wallpaper();
+    callback remove-wallpaper();
+    callback save-veil();
     callback log-in();
     callback log-out();
     callback restart();

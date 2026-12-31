@@ -1,13 +1,19 @@
 import { Theme } from "theme.slint";
-import { Session, Stage, Page, Account, Preferences, Lyrics, PageKind, Library, Home, Player, Queue, Results, Menu, Actions, SidePanel } from "models.slint";
+import { Session, Stage, Page, Account, Preferences, Lyrics, PageKind, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Actions, SidePanel } from "models.slint";
 import { TopBar } from "topbar.slint";
 import { LibraryPanel } from "library.slint";
 import { HomePage, CollectionPage, SearchPage } from "pages.slint";
 import { SideArea } from "side.slint";
 import { PlayerBar } from "playerbar.slint";
-import { SongMenu } from "menu.slint";
+import { MenuOverlay } from "menu.slint";
+import { DialogOverlay } from "dialogs.slint";
+import { SitePage } from "site.slint";
+import { ThemesPage, EditorPage } from "themes.slint";
+import { DiscordPage } from "discord.slint";
+import { SettingsPage } from "settings.slint";
+import { SetupPage } from "setup.slint";
 import { LyricsPage } from "lyrics.slint";
-import { AccountPage, ProfilePage, SettingsPage } from "account.slint";
+import { AccountPage, ProfilePage } from "account.slint";
 import { Welcome } from "welcome.slint";
 import { Label, PillButton } from "widgets.slint";
 
@@ -15,7 +21,7 @@ component Veil inherits Rectangle {
     private property <int> turn: Page.turn;
     private property <bool> covering;
 
-    background: Theme.base;
+    background: Theme.panel;
     opacity: 0;
     visible: self.opacity > 0;
     changed turn => { covering = true; lift.running = true; }
@@ -36,7 +42,7 @@ component Veil inherits Rectangle {
     ]
 }
 
-export { Theme, Lyrics, Account, Preferences, Session, Page, Library, Home, Player, Queue, Results, Menu, Actions }
+export { Theme, Lyrics, Account, Preferences, Session, Page, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Actions }
 
 component Grip inherits TouchArea {
     in property <int> edge;
@@ -55,16 +61,19 @@ export component AppWindow inherits Window {
     min-width: 800px;
     min-height: 600px;
     no-frame: true;
-    background: #000000;
+    background: Theme.window;
     default-font-family: Theme.body;
 
-    private property <length> body-height: root.height - 64px - 88px;
+    private property <length> gap: Theme.gap;
+    private property <length> body-top: 64px + (Theme.player-top ? 88px : 0px);
+    private property <length> body-height: root.height - 64px - 88px - (Theme.player-top ? gap : 0px);
     private property <bool> roomy: root.width >= library.width + 780px;
-    private property <bool> side-visible: Queue.panel != SidePanel.hidden && Player.present && roomy;
+    private property <bool> side-visible: Queue.panel != SidePanel.hidden && Player.present && roomy && Preferences.introduced;
     private property <bool> queue-over: Queue.panel == SidePanel.queue && Player.present && !roomy;
     private property <length> side-width: root.width >= 1300px ? 420px : 320px;
-    private property <length> main-x: library.width + 16px;
-    private property <length> main-width: root.width - main-x - 8px - (side-visible ? side-width + 8px : 0px);
+    private property <length> side-space: side-visible ? side-width + gap : 0px;
+    private property <length> main-x: Theme.library-right ? gap + side-space : library.width + 2 * gap;
+    private property <length> main-width: root.width - library.width - 3 * gap - side-space;
 
     public function release-focus() { keys.focus(); }
 
@@ -100,16 +109,18 @@ export component AppWindow inherits Window {
         }
     }
 
+    if Theme.decorated: Image { width: 100%; height: 100%; source: Theme.wallpaper; image-fit: cover; }
+
     TopBar { x: 0; y: 0; width: 100%; }
 
-    library := LibraryPanel { x: 8px; y: 64px; height: body-height; }
+    library := LibraryPanel { x: Theme.library-right ? root.width - self.width - gap : gap; y: body-top; height: body-height; }
 
     Rectangle {
         x: main-x;
-        y: 64px;
+        y: body-top;
         width: main-width;
         height: body-height;
-        border-radius: 8px;
+        border-radius: Theme.panel-radius;
         background: Theme.base;
         clip: true;
         if Page.kind == PageKind.home && (Session.ready || Session.stage == Stage.starting): HomePage { }
@@ -122,9 +133,13 @@ export component AppWindow inherits Window {
         if Page.kind == PageKind.account: AccountPage { }
         if Page.kind == PageKind.profile: ProfilePage { }
         if Page.kind == PageKind.settings: SettingsPage { }
+        if Page.kind == PageKind.discord: DiscordPage { }
+        if Page.kind == PageKind.themes: ThemesPage { }
+        if Page.kind == PageKind.editor: EditorPage { }
+        if Page.kind == PageKind.site: SitePage { }
         Veil { }
         if Page.failed: Rectangle {
-            background: Theme.base;
+            background: Theme.panel;
             TouchArea { }
             VerticalLayout {
                 alignment: center;
@@ -136,24 +151,26 @@ export component AppWindow inherits Window {
                 }
             }
         }
-        if !Session.ready && Session.stage != Stage.starting: Welcome { }
+        if !Session.ready && Session.stage != Stage.starting && Preferences.introduced: Welcome { }
+        if !Preferences.introduced: SetupPage { }
         if Session.message != "": Rectangle {
             y: parent.height - 64px;
             width: min(parent.width - 32px, note.preferred-width + 32px);
             height: 48px;
-            border-radius: 8px;
+            border-radius: min(Theme.panel-radius, 24px);
             background: Theme.text;
-            note := Label { width: parent.width - 32px; text: Session.message; color: #000000; horizontal-alignment: center; }
+            note := Label { width: parent.width - 32px; text: Session.message; color: Theme.on-text; horizontal-alignment: center; }
         }
     }
 
-    if queue-over: SideArea { x: main-x; y: 64px; width: main-width; height: body-height; }
-    if side-visible: SideArea { x: root.width - side-width - 8px; y: 64px; width: side-width; height: body-height; }
+    if queue-over: SideArea { x: main-x; y: body-top; width: main-width; height: body-height; }
+    if side-visible: SideArea { x: Theme.library-right ? gap : root.width - side-width - gap; y: body-top; width: side-width; height: body-height; }
 
-    PlayerBar { x: 0; y: root.height - 88px; width: 100%; }
+    PlayerBar { x: 0; y: Theme.player-top ? 64px : root.height - 88px; width: 100%; }
 
-    if Menu.open: SongMenu { width: 100%; height: 100%; }
-    property <bool> menu-open: Menu.open;
+    if Dialog.open: DialogOverlay { width: 100%; height: 100%; }
+    if Menu.open: MenuOverlay { width: 100%; height: 100%; }
+    property <bool> menu-open: Menu.open || Dialog.open;
     changed menu-open => {
         if (!menu-open) {
             keys.focus();

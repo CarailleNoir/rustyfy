@@ -15,6 +15,10 @@ const UNPACKING: &str = "engine.unpacking";
 const OUTDATED: &str = "engine.old";
 const EDITION: &str = "engine.edition";
 const SETTINGS: &str = "settings.json";
+const THEMES: &str = "themes";
+const WEB: &str = "web";
+const WALLPAPER: &str = "wallpaper.jpg";
+const PICTURE: &str = "picture.jpg";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_hours(1);
 const REFRESH_INTERVAL: Duration = Duration::from_hours(7 * 24);
@@ -34,6 +38,22 @@ impl Store {
 
     pub fn settings(&self) -> PathBuf {
         self.root.join(SETTINGS)
+    }
+
+    pub fn themes(&self) -> PathBuf {
+        self.root.join(THEMES)
+    }
+
+    pub fn web(&self) -> PathBuf {
+        self.root.join(WEB)
+    }
+
+    pub fn wallpaper(&self) -> PathBuf {
+        self.root.join(WALLPAPER)
+    }
+
+    pub fn picture(&self) -> PathBuf {
+        self.root.join(PICTURE)
     }
 
     pub fn engine(&self) -> PathBuf {

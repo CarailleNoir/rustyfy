@@ -45,8 +45,8 @@ const FACES: [Face; 4] = [
 pub fn dress(window: &AppWindow, engine: &Path) {
     if register(engine).is_some() {
         let theme = Theme::get(window);
-        theme.set_body(BODY.into());
-        theme.set_title(TITLE.into());
+        theme.set_spotify_body(BODY.into());
+        theme.set_spotify_title(TITLE.into());
     }
 }
 

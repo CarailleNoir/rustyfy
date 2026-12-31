@@ -1,7 +1,10 @@
 #[cfg(not(any(windows, target_os = "macos")))]
 mod absent;
+mod cache;
 #[cfg(windows)]
 mod claims;
+#[cfg(windows)]
+mod desk;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
@@ -20,6 +23,8 @@ mod store;
 #[cfg(windows)]
 mod taskbar;
 #[cfg(windows)]
+mod web;
+#[cfg(windows)]
 mod windows;
 
 use std::fmt;
@@ -32,11 +37,15 @@ use macos as platform;
 #[cfg(windows)]
 use windows as platform;
 
+pub use cache::used as cache_used;
+#[cfg(windows)]
+pub use desk::{PICTURES_AVAILABLE, copy, pasted, pick_picture, take_focus};
 #[cfg(windows)]
 pub use media::MediaPanel;
 #[cfg(not(windows))]
 pub use plain::{
-    Ear, Instance, MediaPanel, Taskbar, hide_console, set_startup, starts_with_session,
+    Ear, Frame, Instance, MediaPanel, PICTURES_AVAILABLE, Taskbar, WebPanel, copy, hide_console,
+    memory_of, pasted, pick_picture, set_startup, starts_with_session, take_focus,
 };
 pub use platform::{Engine, forget_login};
 #[cfg(windows)]
@@ -47,7 +56,9 @@ pub use store::{RESOURCES, Store};
 #[cfg(windows)]
 pub use taskbar::Taskbar;
 #[cfg(windows)]
-pub use windows::{Instance, hide_console};
+pub use web::{Frame, WebPanel};
+#[cfg(windows)]
+pub use windows::{Instance, hide_console, memory_of};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Appearance {
@@ -63,6 +74,14 @@ pub enum MediaKey {
     Toggle,
     Next,
     Previous,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub enum WebNews {
+    Loading(String),
+    Loaded,
+    Failed(String),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Session, Actions, Page, PageKind, Results } from "models.slint";
+import { Session, Actions, Page, PageKind, Results, Menu, MenuKind } from "models.slint";
 import { Icon, IconButton, Label, Cover } from "widgets.slint";
 
 component Caption inherits Rectangle {
@@ -9,7 +9,7 @@ component Caption inherits Rectangle {
     callback clicked;
 
     width: 45px;
-    background: !area.has-hover ? transparent : danger ? #e81123 : #1f1f1f;
+    background: !area.has-hover ? transparent : danger ? #e81123 : Theme.surface;
     accessible-role: button;
     accessible-label: name;
     accessible-action-default => { root.clicked(); }
@@ -17,26 +17,12 @@ component Caption inherits Rectangle {
     area := TouchArea { clicked => { root.clicked(); } }
 }
 
-component AccountLine inherits Rectangle {
-    in property <string> label;
-    callback clicked;
-
-    height: 40px;
-    border-radius: 2px;
-    background: area.has-hover ? #3e3e3e : transparent;
-    accessible-role: button;
-    accessible-label: label;
-    accessible-action-default => { root.clicked(); }
-    Label { x: 12px; width: root.width - 24px; text: label; }
-    area := TouchArea { clicked => { root.clicked(); } }
-}
-
 component SearchBox inherits Rectangle {
     private property <bool> focused: input.has-focus;
 
     height: 48px;
-    border-radius: 24px;
-    background: area.has-hover || focused ? Theme.elevated : Theme.highlight;
+    border-radius: Theme.round(48px);
+    background: area.has-hover || focused ? Theme.raised : Theme.surface;
     border-width: focused ? 2px : 0px;
     border-color: Theme.text;
 
@@ -56,7 +42,7 @@ component SearchBox inherits Rectangle {
         font-size: 16px;
         color: Theme.text;
         selection-background-color: Theme.accent;
-        selection-foreground-color: #000000;
+        selection-foreground-color: Theme.on-accent;
         edited => { pause.running = false; pause.running = true; }
         key-pressed(event) => {
             if (event.text == Key.Escape) {
@@ -106,36 +92,16 @@ export component TopBar inherits Rectangle {
         }
     }
 
-    IconButton { x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.text; clicked => { drop.show(); } }
+    IconButton { x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.text; clicked => { Menu.show(MenuKind.main, 12px, 52px); } }
     IconButton { x: 67px; glyph: Icons.chevron-left; size: 20px; name: "Reculer"; enabled: Session.can-go-back; clicked => { Actions.go-back(); } }
     IconButton { x: 101px; glyph: Icons.chevron-right; size: 20px; name: "Avancer"; enabled: Session.can-go-forward; clicked => { Actions.go-forward(); } }
-
-    drop := PopupWindow {
-        x: 12px;
-        y: 52px;
-        width: 216px;
-        height: 128px;
-        Rectangle {
-            background: Theme.menu;
-            border-radius: 4px;
-            VerticalLayout {
-                padding: 4px;
-                AccountLine { label: "Paramètres"; clicked => { Actions.open-settings(); } }
-                AccountLine { label: "Quitter"; clicked => { Actions.close(); } }
-                Rectangle {
-                    height: 40px;
-                    Label { x: 12px; text: Session.memory; color: Theme.subdued; }
-                }
-            }
-        }
-    }
 
     Rectangle {
         x: centre;
         width: 48px;
         height: 48px;
-        border-radius: 24px;
-        background: home.has-hover ? Theme.elevated : Theme.highlight;
+        border-radius: Theme.round(48px);
+        background: home.has-hover ? Theme.raised : Theme.surface;
         Icon {
             glyph: Page.kind == PageKind.home ? Icons.home-active : Icons.home;
             size: 24px;
@@ -150,36 +116,13 @@ export component TopBar inherits Rectangle {
         x: root.width - (Session.windowed ? 199px : 64px);
         width: 48px;
         height: 48px;
-        border-radius: 24px;
-        background: face.has-hover ? Theme.elevated : Theme.highlight;
+        border-radius: Theme.round(48px);
+        background: face.has-hover ? Theme.raised : Theme.surface;
         accessible-role: button;
         accessible-label: "Compte";
-        accessible-action-default => { account.show(); }
+        accessible-action-default => { Menu.show(MenuKind.account, root.width - (Session.windowed ? 367px : 232px), 60px); }
         Cover { width: 32px; height: 32px; round: true; source: Session.avatar; }
-        face := TouchArea { mouse-cursor: pointer; clicked => { account.show(); } }
-    }
-
-    account := PopupWindow {
-        x: root.width - (Session.windowed ? 367px : 232px);
-        y: 60px;
-        width: 216px;
-        height: 221px;
-        Rectangle {
-            background: Theme.menu;
-            border-radius: 4px;
-            VerticalLayout {
-                padding: 4px;
-                Rectangle {
-                    height: 44px;
-                    Label { x: 12px; width: parent.width - 24px; text: Session.user; strong: true; }
-                }
-                Rectangle { height: 1px; background: #ffffff1a; }
-                AccountLine { label: "Compte"; clicked => { Actions.open-account(); } }
-                AccountLine { label: "Profil"; clicked => { Actions.open-profile(); } }
-                AccountLine { label: "Paramètres"; clicked => { Actions.open-settings(); } }
-                AccountLine { label: "Quitter"; clicked => { Actions.close(); } }
-            }
-        }
+        face := TouchArea { mouse-cursor: pointer; clicked => { Menu.show(MenuKind.account, root.width - (Session.windowed ? 367px : 232px), 60px); } }
     }
 
     if Session.windowed: Rectangle {

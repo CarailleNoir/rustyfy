@@ -7,11 +7,15 @@ import { Bone } from "skeleton.slint";
 component EntryLine inherits Rectangle {
     in property <EntryRow> entry;
     in property <bool> compact;
+    in property <length> line-height;
+    private property <length> picture: line-height - 16px;
+    private property <length> text-x: picture + 20px;
+    private property <length> middle: line-height / 2;
     private property <bool> current: Page.header.uri == entry.uri;
 
-    height: 64px;
-    border-radius: 6px;
-    background: current ? (area.has-hover ? Theme.selected : Theme.elevated) : area.has-hover ? Theme.highlight : transparent;
+    height: line-height;
+    border-radius: max(4px, Theme.cover-radius);
+    background: current ? (area.has-hover ? Theme.selected : Theme.raised) : area.has-hover ? Theme.surface : transparent;
     accessible-role: button;
     accessible-label: entry.title;
     accessible-action-default => { Actions.open(entry.uri); }
@@ -20,20 +24,26 @@ component EntryLine inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { Actions.open(entry.uri); }
         double-clicked => { Actions.play-context(entry.uri); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                Actions.open-entry-menu(entry.uri, root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
     }
 
-    Cover { x: compact ? (parent.width - 48px) / 2 : 8px; y: 8px; width: 48px; height: 48px; source: entry.cover; round: entry.round; liked: entry.liked; }
-    if !compact: Label { x: 68px; y: 10px; height: 22px; width: root.width - 80px; text: entry.title; font-size: 16px; }
-    if !compact && entry.pinned: Icon { x: 68px; y: 37px; width: 12px; height: 12px; glyph: Icons.pin; size: 14px; tint: Theme.accent; }
-    if !compact: Label { x: entry.pinned ? 84px : 68px; y: 34px; height: 20px; width: root.width - 96px; text: entry.subtitle; color: Theme.subdued; }
+    Cover { x: compact ? (parent.width - picture) / 2 : 8px; y: 8px; width: picture; height: picture; source: entry.cover; round: entry.round; liked: entry.liked; }
+    if !compact: Label { x: text-x; y: middle - 22px; height: 22px; width: root.width - 80px; text: entry.title; font-size: 16px; }
+    if !compact && entry.pinned: Icon { x: text-x; y: middle + 5px; width: 12px; height: 12px; glyph: Icons.pin; size: 14px; tint: Theme.accent; }
+    if !compact: Label { x: text-x + (entry.pinned ? 16px : 0px); y: middle + 2px; height: 20px; width: root.width - 96px; text: entry.subtitle; color: Theme.subdued; }
 }
 
 export component LibraryPanel inherits Rectangle {
     private property <bool> compact: !Library.expanded;
     private property <length> list-top: compact ? 114px : 150px;
+    private property <length> line-height: Theme.row + 8px;
 
     width: compact ? 72px : 420px;
-    border-radius: 8px;
+    border-radius: Theme.panel-radius;
     background: Theme.base;
     clip: true;
 
@@ -43,8 +53,8 @@ export component LibraryPanel inherits Rectangle {
         y: 65px;
         width: 34px;
         height: 34px;
-        border-radius: 17px;
-        background: create.has-hover ? Theme.elevated : Theme.highlight;
+        border-radius: Theme.round(34px);
+        background: create.has-hover ? Theme.raised : Theme.surface;
         Icon { glyph: Icons.plus; tint: Theme.subdued; }
         create := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
     }
@@ -56,8 +66,8 @@ export component LibraryPanel inherits Rectangle {
         y: 16px;
         width: 92px;
         height: 36px;
-        border-radius: 18px;
-        background: add.has-hover ? Theme.elevated : Theme.highlight;
+        border-radius: Theme.round(36px);
+        background: add.has-hover ? Theme.raised : Theme.surface;
         Icon { x: 16px; glyph: Icons.plus; }
         Label { x: 40px; text: "Créer"; strong: true; }
         add := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
@@ -69,7 +79,7 @@ export component LibraryPanel inherits Rectangle {
         spacing: 8px;
         if Library.shelf != Shelf.all: Rectangle {
             width: 32px;
-            border-radius: 16px;
+            border-radius: Theme.round(32px);
             background: Theme.tinted;
             Icon { glyph: Icons.close; }
             TouchArea { mouse-cursor: pointer; clicked => { Library.shelf = Shelf.all; Actions.filter-library(Shelf.all); } }
@@ -84,10 +94,10 @@ export component LibraryPanel inherits Rectangle {
     list := ScrollArea {
         y: list-top;
         height: root.height - list-top;
-        content-height: Library.entries.length * 64px + 8px;
+        content-height: Library.entries.length * line-height + 8px;
         for index in (Session.ready || Session.stage == Stage.starting) && Library.entries.length == 0 && Library.shelf == Shelf.all ? 10 : 0: Rectangle {
-            y: index * 64px;
-            height: 64px;
+            y: index * line-height;
+            height: line-height;
             Bone { x: compact ? 12px : 16px; width: 48px; height: 48px; }
             if !compact: Bone { x: 76px; y: 14px; width: 120px + mod(index * 61, 130) * 1px; height: 14px; }
             if !compact: Bone { x: 76px; y: 37px; width: 80px + mod(index * 37, 70) * 1px; height: 11px; }
@@ -101,9 +111,10 @@ export component LibraryPanel inherits Rectangle {
         }
         for entry[index] in Library.entries: EntryLine {
             x: compact ? 0px : 8px;
-            y: index * 64px;
+            y: index * line-height;
             width: root.width - (compact ? 0px : 16px);
             entry: entry;
+            line-height: root.line-height;
             compact: compact;
         }
     }

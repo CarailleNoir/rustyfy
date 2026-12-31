@@ -12,6 +12,7 @@ const PIXEL_BYTES: usize = 4;
 pub struct Gallery {
     requests: Sender<CoverKey>,
     known: HashMap<CoverKey, Slot>,
+    chosen: HashMap<String, Piece>,
     moment: u64,
 }
 
@@ -35,13 +36,18 @@ impl Gallery {
         Self {
             requests,
             known: HashMap::new(),
+            chosen: HashMap::new(),
             moment: 0,
         }
     }
 
     pub fn piece(&mut self, url: Option<&str>, size: CoverSize) -> Option<Piece> {
+        let url = url?;
+        if let Some(piece) = self.chosen.get(url) {
+            return Some(piece.clone());
+        }
         let key = CoverKey {
-            url: url?.to_owned(),
+            url: url.to_owned(),
             size,
         };
         self.moment += 1;
@@ -104,6 +110,19 @@ impl Gallery {
         piece
     }
 
+    pub fn choose(&mut self, owner: &str, artwork: Artwork) -> String {
+        let prefix = format!("{owner}#");
+        self.chosen.retain(|url, _| !url.starts_with(&prefix));
+        self.moment += 1;
+        let url = format!("{prefix}{}", self.moment);
+        let piece = Piece {
+            image: Image::from_rgba8(artwork.pixels),
+            tint: artwork.tint,
+        };
+        self.chosen.insert(url.clone(), piece);
+        url
+    }
+
     pub fn forget(&mut self, key: &CoverKey) {
         self.known.remove(key);
     }
@@ -155,6 +174,21 @@ mod tests {
             url: number.to_string(),
             size: CoverSize::Card,
         }
+    }
+
+    #[test]
+    fn a_chosen_cover_replaces_the_previous_one() {
+        let (requests, asked) = mpsc::channel();
+        let mut gallery = Gallery::new(requests);
+        let mut choose = || {
+            let artwork = Artwork::of(Pixels::new(8, 8));
+            gallery.choose("spotify:playlist:a", artwork)
+        };
+        let (first, second) = (choose(), choose());
+        assert_ne!(first, second);
+        assert!(gallery.piece(Some(&second), CoverSize::Row).is_some());
+        assert_eq!(asked.try_iter().count(), 0);
+        assert!(gallery.piece(Some(&first), CoverSize::Row).is_none());
     }
 
     #[test]

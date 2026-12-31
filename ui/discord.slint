@@ -1,0 +1,103 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Discord, DiscordState, ActivityName, Player, Actions } from "models.slint";
+import { Label, Cover, Field, Icon } from "widgets.slint";
+import { Section, Line, Choice, Options, Sheet, Note } from "sheet.slint";
+
+component Entry inherits Line {
+    in-out property <string> text;
+    in property <string> hint;
+    callback changed-text;
+
+    height: 56px;
+    reserved: root.width * 0.55 + 16px;
+    Field { x: root.width * 0.45; y: 10px; width: root.width * 0.55; labelled: false; name: root.label; hint: root.hint; text <=> root.text; edited => { root.changed-text(); } }
+}
+
+component Preview inherits Rectangle {
+    height: 148px;
+    border-radius: 8px;
+    background: #232428;
+    Label { x: 16px; y: 12px; height: 18px; font-size: 12px; strong: true; color: #dbdee1; text: "Écoute " + Discord.shown-name; }
+    if Discord.cover: Cover { x: 16px; y: 40px; width: 80px; height: 80px; radius: 8px; source: Player.cover; }
+    if !Discord.cover: Rectangle {
+        x: 16px;
+        y: 40px;
+        width: 80px;
+        height: 80px;
+        border-radius: 8px;
+        background: #35373c;
+        Icon { glyph: Icons.note; size: 36px; tint: #dbdee1; }
+    }
+    VerticalLayout {
+        x: 112px;
+        y: 40px;
+        width: root.width - 128px;
+        height: 80px;
+        alignment: start;
+        Label { height: 20px; text: Discord.shown-first; strong: true; color: #f2f3f5; }
+        Label { height: 20px; text: Discord.shown-second; color: #dbdee1; }
+        if Discord.progress: Rectangle {
+            height: 20px;
+            Rectangle { x: 0; width: min(parent.width, 260px); height: 3px; border-radius: 1.5px; background: #4e5058; }
+            Rectangle { x: 0; width: min(parent.width, 260px) * (Player.duration > 0 && Player.position > 0 ? Player.position / Player.duration : 0.3); height: 3px; border-radius: 1.5px; background: #f2f3f5; }
+        }
+    }
+    if Discord.link: Rectangle {
+        x: root.width - self.width - 16px;
+        y: 10px;
+        width: min(200px, words.preferred-width + 24px);
+        height: 26px;
+        border-radius: 4px;
+        background: #4e5058;
+        words := Label { width: parent.width - 16px; text: Discord.shown-label; font-size: 12px; color: #ffffff; horizontal-alignment: center; }
+    }
+}
+
+export component DiscordPage inherits Sheet {
+    title: "Discord";
+    Section {
+        title: "Activité";
+        Choice {
+            label: "Afficher ce que j'écoute";
+            detail: Discord.state == DiscordState.connected ? "Connecté à Discord."
+                : Discord.state == DiscordState.searching ? "Discord n'est pas ouvert sur ce PC."
+                : Discord.state == DiscordState.unnamed ? "Il manque l'identifiant d'application, plus bas."
+                : Discord.state == DiscordState.refused ? "Discord ne connaît pas cet identifiant d'application."
+                : "Rien n'est envoyé à Discord.";
+            on: Discord.enabled;
+            toggled => { Discord.enabled = !Discord.enabled; Actions.save-discord(); }
+        }
+        Rectangle { height: 8px; }
+        Preview { }
+    }
+    Section {
+        title: "Texte";
+        Options {
+            label: "Écoute…";
+            detail: "Ce qui s'affiche dans la liste d'amis";
+            choices: ["Le nom", "Ligne 1", "Ligne 2"];
+            chosen: Discord.headline == ActivityName.application ? 0 : Discord.headline == ActivityName.title ? 1 : 2;
+            picked(index) => {
+                Discord.headline = index == 0 ? ActivityName.application : index == 1 ? ActivityName.title : ActivityName.artist;
+                Actions.save-discord();
+            }
+        }
+        Entry { label: "Première ligne"; hint: "{titre}"; text <=> Discord.first-line; changed-text => { Actions.save-discord(); } }
+        Entry { label: "Deuxième ligne"; hint: "{artiste}"; text <=> Discord.second-line; changed-text => { Actions.save-discord(); } }
+        Note { text: "Écris ce que tu veux. {titre}, {artiste} et {playlist} sont remplacés par la musique en cours."; }
+    }
+    Section {
+        title: "Contenu";
+        Choice { label: "Pochette"; on: Discord.cover; toggled => { Discord.cover = !Discord.cover; Actions.save-discord(); } }
+        Choice { label: "Barre de progression"; on: Discord.progress; toggled => { Discord.progress = !Discord.progress; Actions.save-discord(); } }
+        Choice { label: "Rester affiché en pause"; on: Discord.when-paused; toggled => { Discord.when-paused = !Discord.when-paused; Actions.save-discord(); } }
+        Choice { label: "Bouton vers le titre"; detail: "Tes amis peuvent l'ouvrir dans Spotify."; on: Discord.link; toggled => { Discord.link = !Discord.link; Actions.save-discord(); } }
+        if Discord.link: Entry { label: "Texte du bouton"; hint: "Écouter sur Spotify"; text <=> Discord.link-label; changed-text => { Actions.save-discord(); } }
+    }
+    Section {
+        title: "Application Discord";
+        Entry { label: "Identifiant"; hint: Discord.built-in ? "Celui de Rustyfy" : "Application ID"; text <=> Discord.application; changed-text => { Actions.save-discord(); } }
+        Note { text: "Le nom affiché par Discord est celui de cette application. Pour avoir la tienne : discord.com/developers, « New Application », puis copie l'Application ID ici."; }
+    }
+}

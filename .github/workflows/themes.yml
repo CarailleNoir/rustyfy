@@ -1,0 +1,57 @@
+name: Themes
+
+on:
+  pull_request:
+    paths: ["themes/**"]
+  push:
+    branches: [main]
+    paths: ["themes/**", "theme/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only community themes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.author_association }}
+        run: |
+          foreign=$(git diff --name-only "$BASE...HEAD" | grep -vE '^themes/community/[a-z0-9-]+\.json$' || true)
+          if [ -n "$foreign" ] && [ "$AUTHOR" != "OWNER" ]; then
+            echo "Une proposition de thème ne touche que themes/community :"
+            echo "$foreign"
+            exit 1
+          fi
+      - name: Trusted checker
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add "$RUNNER_TEMP/trusted" "$BASE"
+          cargo run --manifest-path "$RUNNER_TEMP/trusted/Cargo.toml" --locked -p rustyfy-theme -- check themes
+
+  index:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: themes-index
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo run --locked -p rustyfy-theme -- index themes
+      - run: |
+          if git diff --quiet -- themes/index.json; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add themes/index.json
+          git commit -m "Update theme catalogue"
+          git push

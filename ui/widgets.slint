@@ -93,12 +93,12 @@ export component PlayButton inherits Rectangle {
     Rectangle {
         width: area.has-hover && enabled ? root.size * 1.04 : root.size;
         height: self.width;
-        border-radius: self.width / 2;
-        background: light ? (enabled ? Theme.text : #ffffff80) : area.has-hover ? Theme.accent-hover : Theme.accent;
+        border-radius: Theme.round(self.width);
+        background: light ? (enabled ? Theme.text : Theme.text.with-alpha(0.5)) : area.has-hover ? Theme.accent-hover : Theme.accent;
         Icon {
             glyph: playing ? Icons.pause : Icons.play;
             size: root.size > 40px ? 24px : 16px;
-            tint: #000000;
+            tint: light ? Theme.on-text : Theme.on-accent;
         }
     }
 
@@ -116,7 +116,7 @@ export component Chip inherits Rectangle {
 
     height: 32px;
     width: text.preferred-width + 24px;
-    border-radius: 16px;
+    border-radius: Theme.round(32px);
     background: selected ? Theme.text : area.has-hover ? Theme.tinted-hover : Theme.tinted;
     accessible-role: button;
     accessible-label: label;
@@ -124,7 +124,7 @@ export component Chip inherits Rectangle {
 
     text := Label {
         text: label;
-        color: selected ? #000000 : Theme.text;
+        color: selected ? Theme.on-text : Theme.text;
         horizontal-alignment: center;
     }
 
@@ -138,9 +138,9 @@ export component PillButton inherits Rectangle {
 
     height: 32px;
     width: text.preferred-width + 32px;
-    border-radius: 16px;
+    border-radius: Theme.round(32px);
     border-width: filled ? 0px : 1px;
-    border-color: area.has-hover ? Theme.text : #7c7c7c;
+    border-color: area.has-hover ? Theme.text : Theme.outline;
     background: filled ? Theme.text : transparent;
     accessible-role: button;
     accessible-label: label;
@@ -149,7 +149,7 @@ export component PillButton inherits Rectangle {
     text := Label {
         text: label;
         strong: true;
-        color: filled ? #000000 : Theme.text;
+        color: filled ? Theme.on-text : Theme.text;
         horizontal-alignment: center;
     }
 
@@ -176,13 +176,13 @@ export component Cover inherits Rectangle {
     in property <image> source;
     in property <bool> round;
     in property <bool> liked;
-    in property <length> radius: 4px;
+    in property <length> radius: Theme.cover-radius;
 
     clip: true;
     border-radius: round ? self.width / 2 : radius;
-    background: liked ? @linear-gradient(135deg, #4100f5 0%, #7d6df0 50%, #c4efd9 100%) : #292929;
+    background: liked ? @linear-gradient(135deg, #4100f5 0%, #7d6df0 50%, #c4efd9 100%) : Theme.raised;
 
-    if liked: Icon { glyph: Icons.heart; size: root.width * 0.36; tint: Theme.text; }
+    if liked: Icon { glyph: Icons.heart; size: root.width * 0.36; tint: #ffffff; }
     if !liked && source.width == 0: Icon { glyph: round ? Icons.artist : Icons.note; size: root.width * 0.42; }
     if !liked && source.width > 0: Image {
         source: root.source;
@@ -197,7 +197,7 @@ export component Badge inherits Rectangle {
     width: 16px;
     height: 16px;
     border-radius: 2px;
-    background: #3a3a3a;
+    background: Theme.track;
     Text { text: "E"; font-family: Theme.body; font-size: 10px; font-weight: 700; color: Theme.text; }
 }
 
@@ -321,7 +321,7 @@ export component ScrollArea inherits Rectangle {
             y: (root.height - thumb) * (root.offset / travel);
             width: bar.has-hover || bar.pressed ? 8px : 6px;
             height: thumb;
-            background: bar.pressed ? #ffffffb3 : #ffffff4d;
+            background: Theme.text.with-alpha(bar.pressed ? 0.7 : 0.3);
             visible: moving || bar.has-hover || bar.pressed;
         }
         bar := TouchArea {
@@ -337,20 +337,28 @@ export component ScrollArea inherits Rectangle {
 
 export component Card inherits Rectangle {
     in property <EntryRow> entry;
-    in property <length> cover-size: 154px;
+    in property <length> cover-size: Theme.card;
     private property <bool> lit: area.has-hover || start.has-hover;
     private property <bool> titled: entry.title != "" && !entry.untitled;
     private property <bool> loaded: Player.hosts(entry.uri, entry.title);
 
     width: cover-size + 16px;
     height: cover-size + 76px;
-    border-radius: 6px;
+    border-radius: max(6px, Theme.cover-radius);
     background: lit ? Theme.tinted : transparent;
     accessible-role: button;
     accessible-label: entry.title;
     accessible-action-default => { Actions.open(entry.uri); }
 
-    area := TouchArea { mouse-cursor: pointer; clicked => { Actions.open(entry.uri); } }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.open(entry.uri); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                Actions.open-entry-menu(entry.uri, root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
 
     Cover {
         x: 8px;
@@ -360,7 +368,7 @@ export component Card inherits Rectangle {
         source: entry.cover;
         round: entry.round;
         liked: entry.liked;
-        radius: 6px;
+        radius: Theme.cover-radius * 1.5;
     }
     Label { x: 8px; y: cover-size + 14px; width: cover-size; height: 20px; font-size: 16px; text: entry.title; visible: titled; }
     Text {
@@ -380,11 +388,11 @@ export component Card inherits Rectangle {
         y: cover-size - 48px;
         width: 48px;
         height: 48px;
-        border-radius: 24px;
+        border-radius: Theme.round(48px);
         background: start.has-hover ? Theme.accent-hover : Theme.accent;
         drop-shadow-blur: 8px;
         drop-shadow-color: #0000004d;
-        Icon { glyph: loaded && Player.playing ? Icons.pause : Icons.play; size: 24px; tint: #000000; }
+        Icon { glyph: loaded && Player.playing ? Icons.pause : Icons.play; size: 24px; tint: Theme.on-accent; }
     }
     start := TouchArea {
         x: cover-size - 48px;
@@ -410,7 +418,7 @@ export component Switch inherits Rectangle {
     width: 42px;
     height: 24px;
     border-radius: 12px;
-    background: on ? (area.has-hover ? Theme.accent-hover : Theme.accent) : area.has-hover ? #878787 : #727272;
+    background: on ? (area.has-hover ? Theme.accent-hover : Theme.accent) : Theme.text.with-alpha(area.has-hover ? 0.5 : 0.4);
     animate background { duration: 120ms; }
     accessible-role: switch;
     accessible-label: name;
@@ -423,8 +431,54 @@ export component Switch inherits Rectangle {
         width: 20px;
         height: 20px;
         border-radius: 10px;
-        background: Theme.text;
+        background: #ffffff;
         animate x { duration: 120ms; easing: ease-out; }
     }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+}
+
+export component Field inherits Rectangle {
+    in property <string> name;
+    in property <string> hint;
+    in-out property <string> text;
+    in property <bool> tall;
+    in property <bool> labelled: true;
+    callback edited(string);
+    callback accepted(string);
+
+    height: labelled ? 48px : 36px;
+    border-radius: min(Theme.button-radius, 4px);
+    background: Theme.text.with-alpha(area.has-hover || input.has-focus ? 0.14 : 0.1);
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.outline : transparent;
+    clip: true;
+
+    area := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    if labelled: Label { x: 12px; y: 4px; height: 16px; text: name; font-size: 11px; color: Theme.subdued; }
+    if input.text == "" && hint != "": Label { x: 12px; y: labelled ? 20px : 0px; height: labelled ? 24px : root.height; width: root.width - 24px; text: hint; color: Theme.subdued; }
+    input := TextInput {
+        x: 12px;
+        y: labelled ? 20px : 0px;
+        width: root.width - 24px;
+        height: root.height - (labelled ? 24px : 0px);
+        text <=> root.text;
+        single-line: !tall;
+        wrap: tall ? word-wrap : no-wrap;
+        vertical-alignment: tall ? top : center;
+        accessible-label: name;
+        font-family: Theme.body;
+        font-size: 14px;
+        color: Theme.text;
+        selection-background-color: Theme.accent;
+        selection-foreground-color: Theme.on-accent;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(self.text); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                self.clear-focus();
+                return accept;
+            }
+            reject
+        }
+    }
 }

@@ -1,0 +1,18 @@
+{
+  "name": "Spotify",
+  "author": "Rustyfy",
+  "description": "L'apparence d'origine",
+  "colors": {
+    "window": "#000000",
+    "panel": "#121212",
+    "surface": "#1f1f1f",
+    "raised": "#2a2a2a",
+    "menu": "#282828",
+    "selected": "#474747",
+    "text": "#ffffff",
+    "subdued": "#b3b3b3",
+    "track": "#4d4d4d",
+    "accent": "#1ed760",
+    "on-accent": "#000000"
+  }
+}

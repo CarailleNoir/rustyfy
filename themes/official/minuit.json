@@ -1,0 +1,18 @@
+{
+  "name": "Minuit",
+  "author": "Rustyfy",
+  "description": "Bleu profond et calme",
+  "colors": {
+    "window": "#05070f",
+    "panel": "#0d1220",
+    "surface": "#161d30",
+    "raised": "#202940",
+    "menu": "#1a2236",
+    "selected": "#35415f",
+    "text": "#eef3ff",
+    "subdued": "#9fadcc",
+    "track": "#3c4866",
+    "accent": "#5b9dff",
+    "on-accent": "#04102a"
+  }
+}

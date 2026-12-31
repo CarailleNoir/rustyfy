@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem::{discriminant, replace};
 use std::slice;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
@@ -16,6 +16,7 @@ use crate::host::{self, Appearance, Ear, Engine, Store};
 use crate::spotify::{Client, ClientError, Current, Repeat, Song, join};
 
 const DEFAULT_MEMORY: usize = 250;
+const DEFAULT_CACHE: u32 = 1000;
 const UPDATE_DELAY: Duration = Duration::from_mins(2);
 const START_TIMEOUT: Duration = Duration::from_secs(20);
 const START_POLL: Duration = Duration::from_millis(500);
@@ -46,10 +47,13 @@ pub fn run(
     let Some((engine, early)) = start(store, commands, &notify) else {
         return;
     };
-    let updates = store.clone();
+    let refreshing = Arc::new(AtomicBool::new(true));
+    let (updates, allowed) = (store.clone(), Arc::clone(&refreshing));
     thread::spawn(move || {
         thread::sleep(UPDATE_DELAY);
-        let _ = updates.refresh();
+        if allowed.load(Ordering::Relaxed) {
+            let _ = updates.refresh();
+        }
     });
     let limit = AtomicUsize::new(DEFAULT_MEMORY);
     let (stop, stopped) = mpsc::channel();
@@ -61,6 +65,7 @@ pub fn run(
             });
         });
         let mut worker = Worker::new(&engine, client, &limit, &notify);
+        worker.refreshing = refreshing;
         for command in early {
             worker.receive(command);
         }
@@ -75,8 +80,19 @@ fn start(
     commands: &Receiver<Command>,
     notify: &impl Fn(Event),
 ) -> Option<(Engine, Vec<Command>)> {
-    let mut early = Vec::new();
+    let mut early: Vec<Command> = commands.try_iter().collect();
+    if early.iter().any(|command| matches!(command, Command::Quit)) {
+        return None;
+    }
     loop {
+        let cache_limit = early
+            .iter()
+            .rev()
+            .find_map(|command| match command {
+                Command::LimitCache(limit) => Some(*limit),
+                _ => None,
+            })
+            .unwrap_or(DEFAULT_CACHE);
         let fresh = !store.is_ready();
         let engine = store
             .prepare(|percent| notify(Event::Installing(percent)))
@@ -84,7 +100,7 @@ fn start(
                 if fresh {
                     notify(Event::Installed(store.engine()));
                 }
-                Engine::launch(&store.engine())
+                Engine::launch(&store.engine(), cache_limit)
             });
         match engine {
             Ok(engine) => return Some((engine, early)),
@@ -125,6 +141,8 @@ struct Worker<'a, N> {
     silent_in_a_row: Vec<String>,
     modes_sent: bool,
     skip_silent: bool,
+    refreshing: Arc<AtomicBool>,
+    resuming: Option<Duration>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -167,6 +185,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             silent_in_a_row: Vec::new(),
             modes_sent: false,
             skip_silent: true,
+            refreshing: Arc::default(),
+            resuming: None,
         }
     }
 
@@ -196,6 +216,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         match command {
             Command::SkipSilent(skip) => self.skip_silent = skip,
             Command::LimitMemory(mebibytes) => self.limit.store(mebibytes, Ordering::Relaxed),
+            Command::LimitCache(mebibytes) => self.engine.cache().limit(mebibytes),
+            Command::EmptyCache => self.empty_cache(),
+            Command::RefreshEngine(allowed) => self.refreshing.store(allowed, Ordering::Relaxed),
             Command::LogIn => self.log_in(),
             Command::LogOut => self.log_out(),
             Command::Quit | Command::Retry => {}
@@ -226,6 +249,20 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.clock = Clock::default();
         self.publish();
         (self.notify)(Event::LoginRequired);
+    }
+
+    fn empty_cache(&mut self) {
+        self.engine.cache().empty_next();
+        if self.connection != Connection::Ready {
+            return;
+        }
+        let position = self.clock.position(Instant::now());
+        self.resuming = self.playback.playing.then(|| position.unwrap_or_default());
+        self.report(Self::forget_sequence);
+        self.restart(Appearance::Hidden, Connection::Starting);
+        self.playback = Playback::default();
+        self.clock = Clock::default();
+        self.publish();
     }
 
     fn restart(&mut self, appearance: Appearance, connection: Connection) {
@@ -279,6 +316,11 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             self.engine.give_back_claims();
             (self.notify)(Event::Ready);
             self.refresh_or_retry();
+            if let Some(position) = self.resuming.take() {
+                self.obey(Command::SetPlaying(true));
+                let position = u64::try_from(position.as_millis()).unwrap_or_default();
+                self.obey(Command::Seek(position));
+            }
         } else if self.connection == Connection::Starting && self.launched.elapsed() > START_TIMEOUT
         {
             self.connection = Connection::LoggedOut;

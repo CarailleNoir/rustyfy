@@ -11,7 +11,7 @@ export component Bone inherits Rectangle {
     private property <float> presence: 0;
 
     border-radius: 4px;
-    background: #ffffff.with-alpha(Pulse.level * presence);
+    background: Theme.text.with-alpha(Pulse.level * presence);
     init => { presence = 1; }
     animate presence { duration: 180ms; delay: 90ms; }
 }
@@ -36,7 +36,7 @@ export component SongBones inherits Rectangle {
 }
 
 export component CardBones inherits Rectangle {
-    in property <length> cover-size: 154px;
+    in property <length> cover-size: Theme.card;
     in property <length> inset: 40px;
     in property <bool> titled: true;
     private property <length> stride: cover-size + 24px;

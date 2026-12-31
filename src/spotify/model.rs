@@ -1,8 +1,10 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Deserializer};
 
 const IMAGE_HOST: &str = "https://i.scdn.co/image/";
+const WEB_PLAYER: &str = "https://open.spotify.com/";
 const MOSAIC_HOST: &str = "https://mosaic.scdn.co/300/";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +32,19 @@ impl ItemKind {
             _ => Self::Other,
         }
     }
+}
+
+pub fn web_link(uri: &str) -> Option<String> {
+    let mut parts = uri.strip_prefix("spotify:")?.split(':');
+    let (kind, identifier) = (parts.next()?, parts.next()?);
+    let shareable = matches!(
+        kind,
+        "track" | "episode" | "album" | "artist" | "playlist" | "show"
+    );
+    let plain =
+        !identifier.is_empty() && identifier.bytes().all(|byte| byte.is_ascii_alphanumeric());
+    (shareable && plain && parts.next().is_none())
+        .then(|| format!("{WEB_PLAYER}{kind}/{identifier}"))
 }
 
 pub fn liked_songs(user: &str) -> String {
@@ -133,10 +148,36 @@ impl Song {
 
 #[derive(Deserialize)]
 pub(super) struct PlaylistPage {
+    #[serde(flatten)]
+    pub sheet: Option<PlaylistSheet>,
+    #[serde(default, rename = "is_owned")]
+    pub owned: bool,
     #[serde(default)]
     pub tracks: Vec<Song>,
     #[serde(default)]
     pub track_count: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct PlaylistSheet {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default, rename = "is_public")]
+    pub public: bool,
+}
+
+pub struct Playlist {
+    pub sheet: Option<PlaylistSheet>,
+    pub songs: Vec<Song>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlaylistChange {
+    pub name: Option<String>,
+    pub description: Option<String>,
+    pub public: Option<bool>,
+    pub picture: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

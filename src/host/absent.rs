@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::cache::Cache;
 use super::{Appearance, HostError};
 
 pub const DOWNLOAD: &str = "";
@@ -8,15 +9,12 @@ pub const CLIENT: &str = "spotify_cli";
 pub const RESOURCES: &str = "Apps/xpui.spa";
 pub const AVAILABLE: bool = false;
 
-#[cfg(target_os = "ios")]
-const PERSONAL_DATA: &str = "Library/Application Support";
-#[cfg(not(target_os = "ios"))]
 const PERSONAL_DATA: &str = ".local/share";
 
 pub enum Engine {}
 
 impl Engine {
-    pub fn launch(_: &Path) -> Result<Self, HostError> {
+    pub fn launch(_: &Path, _: u32) -> Result<Self, HostError> {
         Err(HostError::Unsupported)
     }
 
@@ -29,6 +27,10 @@ impl Engine {
     }
 
     pub fn release_unused_memory(&self) {
+        match *self {}
+    }
+
+    pub fn cache(&self) -> &Cache {
         match *self {}
     }
 
@@ -53,6 +55,14 @@ pub fn data_directory() -> Option<PathBuf> {
     let shared = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from);
     let personal = std::env::var_os("HOME").map(|home| PathBuf::from(home).join(PERSONAL_DATA));
     shared.or(personal).or_else(|| Some(std::env::temp_dir()))
+}
+
+pub fn cache_directory() -> Option<PathBuf> {
+    None
+}
+
+pub fn preferences() -> Option<PathBuf> {
+    None
 }
 
 pub fn unpack(_: &Path, _: &Path) -> Result<(), HostError> {
