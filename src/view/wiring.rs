@@ -187,6 +187,14 @@ fn connect_playlists(view: &SharedView, actions: &Actions) {
     actions.on_delete_entry(on_text(view, View::ask_deletion));
     actions.on_copy_link(on_text(view, View::copy_link));
     let weak = Rc::downgrade(view);
+    actions.on_move_song(move |source, from, to, uri| {
+        if let (Some(view), Ok(from), Ok(to)) =
+            (weak.upgrade(), usize::try_from(from), usize::try_from(to))
+        {
+            view.borrow_mut().move_song(source, from, to, &uri);
+        }
+    });
+    let weak = Rc::downgrade(view);
     actions.on_remove_song(move |position, uri| {
         if let (Some(view), Ok(position)) = (weak.upgrade(), usize::try_from(position)) {
             view.borrow_mut().remove_song(position, &uri);

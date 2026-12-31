@@ -45,6 +45,7 @@
   "parts": {
     "all": { "fill": "#ffffff 55%", "hover": "#ffffff 88%", "border": 1, "border-fill": "#ffffff 85%", "shadow": 8, "shadow-fill": "#3a5590 14%" },
     "chips": { "active": "text" },
+    "buttons": { "border-fill": "text 24%" },
     "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 60%", "border": 0, "shadow": 0, "radius": 22 },
     "play": { "fill": ["#5b8bff", "accent"], "shadow": 18, "shadow-fill": "accent 45%" },
     "rows": { "hover": "#ffffff 55%", "active": "#ffffff 80%", "radius": 14 },

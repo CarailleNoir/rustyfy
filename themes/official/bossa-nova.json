@@ -1,0 +1,114 @@
+{
+  "name": "Bossa nova",
+  "author": "Rustyfy",
+  "description": "Sable, écume et une fin d’après-midi au bord de l’eau",
+  "font": "Corbel",
+  "colors": {
+    "window": "#fbf6ea",
+    "panel": "#fffaf0",
+    "surface": "#efe7d6",
+    "raised": "#e4dac5",
+    "menu": "#fffdf7",
+    "selected": "#d8ccb2",
+    "text": "#1d2f33",
+    "subdued": "#465659",
+    "track": "#b9c2b6",
+    "accent": "#d8482b",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Corbel",
+    "title-weight": 400
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 2,
+    "buttons": 16,
+    "gap": 6,
+    "rows": 60,
+    "cards": 168
+  },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 22,
+    "player-width": 58,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#fdf8ec",
+      "#fbf1dc",
+      "#f8eed8",
+      "#def0e6",
+      "#5fb9b4"
+    ],
+    "angle": 172,
+    "lights": [
+      {
+        "color": "#ff9a6b 55%",
+        "x": 84,
+        "y": 14,
+        "size": 20
+      },
+      {
+        "color": "#ffffff 80%",
+        "x": 30,
+        "y": 78,
+        "size": 30
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff 0%"
+    },
+    "player": {
+      "fill": "#fffdf7",
+      "radius": 44,
+      "shadow": 28,
+      "shadow-fill": "#1d5a5c 40%"
+    },
+    "menu": {
+      "fill": "#fffdf7",
+      "shadow": 30,
+      "shadow-fill": "#1d5a5c 35%",
+      "radius": 14
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 60%",
+      "hover": "#ffffff",
+      "active": "text"
+    },
+    "chips": {
+      "fill": "#ffffff 0%",
+      "border": 1,
+      "border-fill": "text 45%",
+      "active": "accent"
+    },
+    "fields": {
+      "fill": "text 8%",
+      "hover": "text 13%"
+    },
+    "tiles": {
+      "fill": "#ffffff 55%",
+      "radius": 2
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#ffffff 65%",
+      "radius": 2
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#ec6044"
+    },
+    "rows": {
+      "hover": "#ffffff 60%",
+      "active": "#5fb9b4 34%",
+      "radius": 2
+    }
+  }
+}

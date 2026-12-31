@@ -1,0 +1,119 @@
+{
+  "name": "Ambient",
+  "author": "Rustyfy",
+  "description": "Brume pâle, la pochette n’est plus qu’une lueur",
+  "font": "Segoe UI",
+  "colors": {
+    "window": "#e9ebee",
+    "panel": "#f1f3f5",
+    "surface": "#e3e6ea",
+    "raised": "#d7dbe1",
+    "menu": "#f8f9fa",
+    "selected": "#c8ced6",
+    "text": "#20262e",
+    "subdued": "#464f5a",
+    "track": "#b4bcc6",
+    "accent": "#20262e",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Segoe UI",
+    "title-weight": 400,
+    "weight": 400
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 16,
+    "buttons": 16,
+    "gap": 0,
+    "rows": 64,
+    "cards": 172
+  },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 20,
+    "player-width": 50,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#f4f5f7",
+      "#e2e6ea"
+    ],
+    "lights": [
+      {
+        "color": "cover 46%",
+        "x": 6,
+        "y": 96,
+        "size": 44
+      },
+      {
+        "color": "cover 34%",
+        "x": 98,
+        "y": 10,
+        "size": 40
+      },
+      {
+        "color": "#ffffff 90%",
+        "x": 50,
+        "y": 40,
+        "size": 34
+      }
+    ],
+    "grain": 14
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff 0%"
+    },
+    "player": {
+      "fill": "#ffffff 62%",
+      "blur": 40,
+      "radius": 44,
+      "shadow": 26,
+      "shadow-fill": "cover 30%"
+    },
+    "menu": {
+      "fill": "#fafbfc",
+      "radius": 20,
+      "shadow": 34,
+      "shadow-fill": "#20262e 22%"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 52%",
+      "hover": "#ffffff 85%",
+      "active": "accent"
+    },
+    "fields": {
+      "fill": "text 8%",
+      "hover": "text 13%"
+    },
+    "tiles": {
+      "fill": [
+        "#ffffff 70%",
+        "#ffffff 10%"
+      ],
+      "angle": 90,
+      "radius": 20
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#ffffff 60%",
+      "radius": 22
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#3a4450",
+      "shadow": 24,
+      "shadow-fill": "cover 60%"
+    },
+    "rows": {
+      "hover": "#ffffff 50%",
+      "active": "#ffffff 78%",
+      "radius": 20
+    }
+  }
+}

@@ -9,6 +9,7 @@ mod journal;
 mod lyrics;
 mod pictures;
 mod player;
+mod safe;
 mod settings;
 mod spotify;
 mod themes;

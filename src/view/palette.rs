@@ -193,6 +193,7 @@ impl View {
             return;
         }
         self.notify("Je cherche dans tes playlists…");
+        self.sought = Some(song.to_owned());
         self.ask(Query::Whereabouts {
             song: song.to_owned(),
             playlists,

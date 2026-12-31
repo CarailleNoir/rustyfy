@@ -234,6 +234,26 @@ impl Client {
         ])
     }
 
+    pub fn move_in_playlist(
+        &self,
+        playlist: &str,
+        song: &str,
+        from: usize,
+        to: usize,
+    ) -> Result<()> {
+        let page: PlaylistPage = self.playlist_part(playlist, from, 1)?;
+        if page.tracks.first().is_none_or(|found| found.uri != song) {
+            return Err(ClientError::Outdated);
+        }
+        let (place, leftover) = if to > from {
+            (to + 1, from)
+        } else {
+            (to, from + 1)
+        };
+        self.put_back(playlist, place, song)?;
+        self.remove_from_playlist(playlist, &[(leftover, song.to_owned())])
+    }
+
     pub fn put_back(&self, playlist: &str, position: usize, song: &str) -> Result<()> {
         self.send(&[
             "playlist",

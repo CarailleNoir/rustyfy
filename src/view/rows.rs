@@ -169,6 +169,15 @@ impl Songs {
         self.reveal(first, gallery);
     }
 
+    pub fn shift(&mut self, from: usize, to: usize, gallery: &mut Gallery) {
+        if from.max(to) < self.list.len() && !self.is_arranged() {
+            let song = self.list.remove(from);
+            self.list.insert(to, song);
+            self.lay_out();
+            self.unveil(gallery);
+        }
+    }
+
     pub fn describe(&mut self, details: &Details, gallery: &mut Gallery) {
         details.apply(&mut self.list);
         if self.is_arranged() && self.arrangement.apply(&self.list) != self.shown {

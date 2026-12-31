@@ -6,7 +6,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::host;
 use crate::player::{Playback, Program, milliseconds};
+use crate::safe;
 use crate::spotify::{Song, SongDetails};
 
 const MOST: usize = 5000;
@@ -34,6 +36,8 @@ pub struct Listen {
     pub album: String,
     pub cover: Option<String>,
     pub length_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
 }
 
 impl Listen {
@@ -48,6 +52,7 @@ impl Listen {
             album: playback.album.clone(),
             cover: playback.cover.clone(),
             length_ms: playback.duration_ms,
+            offset: Some(host::clock_offset()),
         }
     }
 
@@ -173,8 +178,10 @@ impl Journal {
     pub fn open(file: Option<PathBuf>) -> Self {
         let text = file
             .as_ref()
-            .and_then(|file| fs::read_to_string(file).ok())
+            .and_then(|file| fs::read(file).ok())
             .unwrap_or_default();
+        let text = String::from_utf8_lossy(&text);
+        let torn = !text.is_empty() && !text.ends_with('\n');
         let mut listens: Vec<Listen> = text
             .lines()
             .filter_map(|line| serde_json::from_str(line).ok())
@@ -184,7 +191,7 @@ impl Journal {
             listens.drain(..listens.len() - MOST);
         }
         let journal = Self { file, listens };
-        if excess {
+        if excess || torn {
             let _ = journal.rewrite();
         }
         journal
@@ -215,7 +222,7 @@ impl Journal {
             text.push_str(&serde_json::to_string(listen)?);
             text.push('\n');
         }
-        fs::write(path, text)
+        safe::write(path, &text)
     }
 
     pub fn recent(&self, most: usize) -> Vec<Song> {
@@ -242,7 +249,9 @@ impl Journal {
         };
         let mut calendar = BTreeMap::new();
         for listen in kept() {
-            let local = listen.at.saturating_add_signed(offset);
+            let local = listen
+                .at
+                .saturating_add_signed(listen.offset.unwrap_or(offset));
             let hour = usize::try_from(local % DAY / HOUR).unwrap_or_default();
             summary.hours[hour] += listen.seconds;
             *calendar.entry(local / DAY).or_insert(0) += listen.seconds;

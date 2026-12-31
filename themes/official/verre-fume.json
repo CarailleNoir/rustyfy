@@ -33,6 +33,7 @@
   "parts": {
     "all": { "fill": "text 5%", "hover": "text 12%" },
     "chips": { "fill": "text 0%", "active": "accent", "border": 1, "border-fill": "text 18%" },
+    "buttons": { "active": "accent" },
     "cards": { "fill": "text 0%", "hover": "text 7%", "radius": 4 },
     "tiles": { "fill": "text 4%", "hover": "text 11%", "border": 1, "border-fill": "text 8%" },
     "rows": { "hover": "text 6%", "active": "accent 14%", "radius": 2 },

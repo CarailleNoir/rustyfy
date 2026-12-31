@@ -231,6 +231,8 @@ export component AppWindow inherits Window {
                 Actions.open-settings();
             } else if (!keys.has-focus) {
                 return reject;
+            } else if (event.text == "z") {
+                Actions.undo();
             } else if (event.text == "p" && !Session.immersive) {
                 Actions.toggle-lyrics();
             } else if (event.text == "n" && !Session.immersive) {

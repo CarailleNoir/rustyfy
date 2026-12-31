@@ -309,6 +309,130 @@
       }
     },
     {
+      "name": "Ambient",
+      "author": "Rustyfy",
+      "description": "Brume pâle, la pochette n’est plus qu’une lueur",
+      "colors": {
+        "window": "#e9ebee",
+        "panel": "#f1f3f5",
+        "surface": "#e3e6ea",
+        "raised": "#d7dbe1",
+        "menu": "#f8f9fa",
+        "selected": "#c8ced6",
+        "text": "#20262e",
+        "subdued": "#464f5a",
+        "track": "#b4bcc6",
+        "accent": "#20262e",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 16,
+        "buttons": 16,
+        "gap": 0,
+        "rows": 64,
+        "cards": 172
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 20,
+        "player-width": 50,
+        "gradients": false
+      },
+      "font": "Segoe UI",
+      "text": {
+        "title-font": "Segoe UI",
+        "title-weight": 400,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#f4f5f7",
+          "#e2e6ea"
+        ],
+        "angle": 180,
+        "lights": [
+          {
+            "color": "cover 46%",
+            "x": 6,
+            "y": 96,
+            "size": 44
+          },
+          {
+            "color": "cover 34%",
+            "x": 98,
+            "y": 10,
+            "size": 40
+          },
+          {
+            "color": "#ffffff 90%",
+            "x": 50,
+            "y": 40,
+            "size": 34
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 14
+      },
+      "zones": {
+        "all": {
+          "fill": "#ffffff 0%"
+        },
+        "player": {
+          "fill": "#ffffff 62%",
+          "blur": 40,
+          "shadow": 26,
+          "shadow-fill": "cover 30%",
+          "radius": 44
+        },
+        "menu": {
+          "fill": "#fafbfc",
+          "shadow": 34,
+          "shadow-fill": "#20262e 22%",
+          "radius": 20
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#ffffff 52%",
+          "hover": "#ffffff 85%",
+          "active": "accent"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#3a4450",
+          "shadow": 24,
+          "shadow-fill": "cover 60%"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#ffffff 60%",
+          "radius": 22
+        },
+        "tiles": {
+          "fill": [
+            "#ffffff 70%",
+            "#ffffff 10%"
+          ],
+          "angle": 90,
+          "radius": 20
+        },
+        "rows": {
+          "hover": "#ffffff 50%",
+          "active": "#ffffff 78%",
+          "radius": 20
+        },
+        "fields": {
+          "fill": "text 8%",
+          "hover": "text 13%"
+        }
+      }
+    },
+    {
       "name": "Ampli vintage",
       "author": "Rustyfy",
       "description": "Façade alu brossé, flancs noyer, cadran ambré",
@@ -1438,6 +1562,140 @@
       }
     },
     {
+      "name": "Blues en jean",
+      "author": "Rustyfy",
+      "description": "Toile denim, surpiqûres orange et rivets de cuivre",
+      "colors": {
+        "window": "#16233a",
+        "panel": "#24395c",
+        "surface": "#314a74",
+        "raised": "#3f5b8a",
+        "menu": "#22365a",
+        "selected": "#4d6b9d",
+        "text": "#f7f0e2",
+        "subdued": "#b9c6dc",
+        "track": "#54709c",
+        "accent": "#e58a3c",
+        "on-accent": "#1d0f03"
+      },
+      "shape": {
+        "panels": 9,
+        "covers": 4,
+        "buttons": 16,
+        "gap": 10,
+        "rows": 56,
+        "cards": 152
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 10,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "Constantia",
+        "title-weight": 700,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#33507f",
+          "#1c2f50",
+          "#2b4672",
+          "#182844"
+        ],
+        "angle": 100,
+        "lights": [
+          {
+            "color": "#6f93c8 45%",
+            "x": 60,
+            "y": 30,
+            "size": 40
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 100
+      },
+      "zones": {
+        "all": {
+          "fill": "#24395c 62%",
+          "border": 2,
+          "border-fill": "#e58a3c 85%",
+          "shadow": 14,
+          "shadow-fill": "#060d1a 70%"
+        },
+        "top": {
+          "fill": "#ffffff 0%",
+          "border": 0,
+          "shadow": 0
+        },
+        "library": {
+          "fill": "#14213a 72%"
+        },
+        "page": {
+          "fill": [
+            "#4b6ea6 45%",
+            "#24395c 62%"
+          ]
+        },
+        "side": {
+          "fill": "#1b2c4b 66%"
+        },
+        "player": {
+          "fill": [
+            "#7a4a24",
+            "#5a3217"
+          ],
+          "border-fill": "#f3c48a 75%"
+        },
+        "menu": {
+          "fill": "#22365a"
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#0e1a30 48%",
+          "hover": "#0e1a30 78%",
+          "active": "accent",
+          "border": 1,
+          "border-fill": "accent 70%"
+        },
+        "bubbles": {
+          "border": 2
+        },
+        "play": {
+          "fill": [
+            "#f6b27a",
+            "#c0622a",
+            "#8a3f17"
+          ],
+          "hover": [
+            "#ffc592",
+            "#d2733a",
+            "#a04f22"
+          ],
+          "angle": 145,
+          "shine": 60,
+          "border": 2,
+          "border-fill": "#5a2810"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#0e1a30 45%",
+          "border": 0
+        },
+        "rows": {
+          "hover": "#0e1a30 40%",
+          "active": "accent 34%",
+          "radius": 4
+        }
+      }
+    },
+    {
       "name": "Bonbon",
       "author": "Rustyfy",
       "description": "Pastels sucrés et formes toutes rondes",
@@ -1565,6 +1823,126 @@
           "hover": "#ffc9e1 60%",
           "active": "#ffc9e1",
           "radius": 20
+        }
+      }
+    },
+    {
+      "name": "Bossa nova",
+      "author": "Rustyfy",
+      "description": "Sable, écume et une fin d’après-midi au bord de l’eau",
+      "colors": {
+        "window": "#fbf6ea",
+        "panel": "#fffaf0",
+        "surface": "#efe7d6",
+        "raised": "#e4dac5",
+        "menu": "#fffdf7",
+        "selected": "#d8ccb2",
+        "text": "#1d2f33",
+        "subdued": "#465659",
+        "track": "#b9c2b6",
+        "accent": "#d8482b",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 2,
+        "buttons": 16,
+        "gap": 6,
+        "rows": 60,
+        "cards": 168
+      },
+      "layout": {
+        "library": "right",
+        "player": "bottom",
+        "player-margin": 22,
+        "player-width": 58,
+        "gradients": false
+      },
+      "font": "Corbel",
+      "text": {
+        "title-font": "Corbel",
+        "title-weight": 400,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#fdf8ec",
+          "#fbf1dc",
+          "#f8eed8",
+          "#def0e6",
+          "#5fb9b4"
+        ],
+        "angle": 172,
+        "lights": [
+          {
+            "color": "#ff9a6b 55%",
+            "x": 84,
+            "y": 14,
+            "size": 20
+          },
+          {
+            "color": "#ffffff 80%",
+            "x": 30,
+            "y": 78,
+            "size": 30
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "#ffffff 0%"
+        },
+        "player": {
+          "fill": "#fffdf7",
+          "shadow": 28,
+          "shadow-fill": "#1d5a5c 40%",
+          "radius": 44
+        },
+        "menu": {
+          "fill": "#fffdf7",
+          "shadow": 30,
+          "shadow-fill": "#1d5a5c 35%",
+          "radius": 14
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#ffffff 60%",
+          "hover": "#ffffff",
+          "active": "text"
+        },
+        "chips": {
+          "fill": "#ffffff 0%",
+          "active": "accent",
+          "border": 1,
+          "border-fill": "text 45%"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#ec6044"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#ffffff 65%",
+          "radius": 2
+        },
+        "tiles": {
+          "fill": "#ffffff 55%",
+          "radius": 2
+        },
+        "rows": {
+          "hover": "#ffffff 60%",
+          "active": "#5fb9b4 34%",
+          "radius": 2
+        },
+        "fields": {
+          "fill": "text 8%",
+          "hover": "text 13%"
         }
       }
     },
@@ -2386,6 +2764,152 @@
         "tiles": {
           "fill": "text 6%",
           "hover": "text 12%"
+        }
+      }
+    },
+    {
+      "name": "Club de jazz",
+      "author": "Rustyfy",
+      "description": "Fumée bleue, lampe basse et cuivre du saxophone",
+      "colors": {
+        "window": "#060b16",
+        "panel": "#0c1524",
+        "surface": "#16233a",
+        "raised": "#22324e",
+        "menu": "#101a2c",
+        "selected": "#2c3f60",
+        "text": "#f6ecd9",
+        "subdued": "#a9b3c4",
+        "track": "#3c4c68",
+        "accent": "#e8a94b",
+        "on-accent": "#1c1002"
+      },
+      "shape": {
+        "panels": 16,
+        "covers": 3,
+        "buttons": 16,
+        "gap": 4,
+        "rows": 56,
+        "cards": 164
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 18,
+        "player-width": 66,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "Palatino Linotype",
+        "title-weight": 700,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#050912",
+          "#0a1730",
+          "#0b1c33",
+          "#080d18"
+        ],
+        "angle": 160,
+        "lights": [
+          {
+            "color": "#f0a040 62%",
+            "x": 50,
+            "y": 0,
+            "size": 24
+          },
+          {
+            "color": "#2f5f9e 40%",
+            "x": 14,
+            "y": 40,
+            "size": 36
+          },
+          {
+            "color": "#3d6fae 34%",
+            "x": 84,
+            "y": 64,
+            "size": 42
+          },
+          {
+            "color": "#7a2f1a 45%",
+            "x": 50,
+            "y": 100,
+            "size": 34
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 38
+      },
+      "zones": {
+        "all": {
+          "fill": "#ffffff 0%"
+        },
+        "player": {
+          "fill": [
+            "#7d5320",
+            "#5b3710",
+            "#3d230a"
+          ],
+          "shine": 55,
+          "border": 1,
+          "border-fill": "#ffd58a 45%",
+          "shadow": 34,
+          "shadow-fill": "#000000 60%",
+          "radius": 44
+        },
+        "menu": {
+          "fill": "#101a2c 96%",
+          "border": 1,
+          "border-fill": "accent 45%",
+          "shadow": 36
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#8fb4e8 12%",
+          "hover": "#8fb4e8 22%",
+          "active": "accent"
+        },
+        "play": {
+          "fill": [
+            "#ffd58a",
+            "#d8892c"
+          ],
+          "hover": [
+            "#ffe2a8",
+            "#e89a3c"
+          ],
+          "shine": 50,
+          "shadow": 22,
+          "shadow-fill": "#f0a040 50%"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "accent 16%"
+        },
+        "tiles": {
+          "fill": [
+            "#8fb4e8 16%",
+            "#8fb4e8 3%"
+          ],
+          "hover": [
+            "accent 40%",
+            "accent 8%"
+          ],
+          "angle": 90
+        },
+        "rows": {
+          "hover": "#8fb4e8 12%",
+          "active": [
+            "accent 34%",
+            "accent 4%"
+          ],
+          "angle": 90
         }
       }
     },
@@ -3405,6 +3929,160 @@
       }
     },
     {
+      "name": "Funk",
+      "author": "Rustyfy",
+      "description": "Mandarine, moutarde et rose vif, tout en grosses courbes",
+      "colors": {
+        "window": "#e8590c",
+        "panel": "#ffb52e",
+        "surface": "#ffc861",
+        "raised": "#ffd98e",
+        "menu": "#ffd98e",
+        "selected": "#ff9a3d",
+        "text": "#34130a",
+        "subdued": "#6b2d12",
+        "track": "#b8641a",
+        "accent": "#8a0f4e",
+        "on-accent": "#ffe3a8"
+      },
+      "shape": {
+        "panels": 40,
+        "covers": 22,
+        "buttons": 24,
+        "gap": 14,
+        "rows": 62,
+        "cards": 158
+      },
+      "layout": {
+        "library": "right",
+        "player": "bottom",
+        "player-margin": 14,
+        "player-width": 86,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "Trebuchet MS",
+        "title-weight": 900,
+        "weight": 500
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#ffa040",
+          "#f0701a",
+          "#c8420c",
+          "#a82c08"
+        ],
+        "angle": 190,
+        "lights": [
+          {
+            "color": "#ffb52e 70%",
+            "x": 0,
+            "y": 100,
+            "size": 30
+          },
+          {
+            "color": "#7a1c08 55%",
+            "x": 100,
+            "y": 100,
+            "size": 30
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "radius": 40
+        },
+        "top": {
+          "fill": "#ffffff 0%"
+        },
+        "library": {
+          "fill": [
+            "#ff86ac",
+            "#ffb0a0"
+          ]
+        },
+        "page": {
+          "fill": [
+            "#ffca5c",
+            "#ffb52e",
+            "#ff9d2e"
+          ],
+          "angle": 160
+        },
+        "side": {
+          "fill": [
+            "#ffa3bd",
+            "#ff9d6a"
+          ]
+        },
+        "player": {
+          "fill": [
+            "#fff0cc",
+            "#ffdb94"
+          ],
+          "shadow": 20,
+          "shadow-fill": "#5a1a06 55%",
+          "radius": 44
+        },
+        "menu": {
+          "fill": "#ffe6b3",
+          "shadow": 30,
+          "shadow-fill": "#5a1a06 50%",
+          "radius": 22
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#fff0cc 75%",
+          "hover": "#fff6e0",
+          "active": "accent"
+        },
+        "play": {
+          "fill": [
+            "#b8195f",
+            "#8a0f4e"
+          ],
+          "hover": [
+            "#cc2a72",
+            "#a01a5e"
+          ],
+          "radius": 44
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#fff0cc 60%",
+          "radius": 28
+        },
+        "tiles": {
+          "fill": [
+            "#ff9db8",
+            "#ffdb94"
+          ],
+          "hover": [
+            "#ffb4c9",
+            "#ffe9bd"
+          ],
+          "angle": 90,
+          "radius": 28
+        },
+        "rows": {
+          "hover": "#fff0cc 55%",
+          "active": "#fff0cc 85%",
+          "radius": 28
+        },
+        "fields": {
+          "fill": "#ffffff 50%",
+          "hover": "#ffffff 75%"
+        }
+      }
+    },
+    {
       "name": "Galerie",
       "author": "Rustyfy",
       "description": "Cadres blancs accrochés devant la pochette",
@@ -3785,6 +4463,171 @@
         "rows": {
           "hover": "#ffffff 9%",
           "active": "cover 38%"
+        }
+      }
+    },
+    {
+      "name": "House d'été",
+      "author": "Rustyfy",
+      "description": "Bassin turquoise, serviette blanche et bouée jaune",
+      "colors": {
+        "window": "#1fb4cc",
+        "panel": "#f4fdff",
+        "surface": "#dcf6fa",
+        "raised": "#c5eef5",
+        "menu": "#ffffff",
+        "selected": "#a6e0ea",
+        "text": "#06343f",
+        "subdued": "#34616b",
+        "track": "#6fb0bc",
+        "accent": "#d63a16",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 18,
+        "covers": 12,
+        "buttons": 16,
+        "gap": 12,
+        "rows": 58,
+        "cards": 152
+      },
+      "layout": {
+        "library": "right",
+        "player": "bottom",
+        "player-margin": 16,
+        "player-width": 64,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "",
+        "title-weight": 900,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#7be6ea",
+          "#25bdd6",
+          "#0c8fb8"
+        ],
+        "angle": 165,
+        "lights": [
+          {
+            "color": "#e8fffb 75%",
+            "x": 22,
+            "y": 16,
+            "size": 18
+          },
+          {
+            "color": "#b8fff4 60%",
+            "x": 62,
+            "y": 64,
+            "size": 22
+          },
+          {
+            "color": "#e8fffb 55%",
+            "x": 88,
+            "y": 34,
+            "size": 14
+          },
+          {
+            "color": "#0a78a6 60%",
+            "x": 10,
+            "y": 92,
+            "size": 30
+          },
+          {
+            "color": "#c8fff8 50%",
+            "x": 40,
+            "y": 100,
+            "size": 16
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "#ffffff 58%",
+          "blur": 14,
+          "saturation": 150,
+          "refraction": 100,
+          "shine": 70
+        },
+        "top": {
+          "fill": "#ffffff 0%",
+          "blur": 0,
+          "saturation": 100,
+          "refraction": 0,
+          "shine": 0
+        },
+        "page": {
+          "fill": [
+            "#ffffff 90%",
+            "#ffffff 62%"
+          ],
+          "refraction": 40
+        },
+        "player": {
+          "fill": [
+            "#ffe45c",
+            "#ffc91f"
+          ],
+          "shine": 80,
+          "shadow": 26,
+          "shadow-fill": "#04506a 55%",
+          "radius": 44
+        },
+        "menu": {
+          "fill": "#ffffff",
+          "shadow": 30,
+          "shadow-fill": "#04506a 40%"
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#ffffff 72%",
+          "hover": "#ffffff",
+          "active": "accent"
+        },
+        "chips": {
+          "fill": "#25bdd6 20%",
+          "hover": "#25bdd6 34%"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#ea5531",
+          "shadow": 16,
+          "shadow-fill": "accent 45%"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#7be6ea 36%",
+          "radius": 16
+        },
+        "tiles": {
+          "fill": [
+            "#7be6ea 45%",
+            "#7be6ea 14%"
+          ],
+          "hover": [
+            "#7be6ea 75%",
+            "#7be6ea 35%"
+          ],
+          "angle": 90,
+          "radius": 14
+        },
+        "rows": {
+          "hover": "#25bdd6 16%",
+          "active": "#ffd83d 60%",
+          "radius": 14
+        },
+        "fields": {
+          "fill": "#25bdd6 18%",
+          "hover": "#25bdd6 28%"
         }
       }
     },
@@ -4893,6 +5736,200 @@
       }
     },
     {
+      "name": "Métal",
+      "author": "Rustyfy",
+      "description": "Acier poli, arêtes vives et braises en dessous",
+      "colors": {
+        "window": "#0a0a0c",
+        "panel": "#17181b",
+        "surface": "#26282d",
+        "raised": "#363940",
+        "menu": "#1a1b1f",
+        "selected": "#484c55",
+        "text": "#f4f5f7",
+        "subdued": "#a9adb6",
+        "track": "#50545e",
+        "accent": "#d5d9e0",
+        "on-accent": "#0c0d10"
+      },
+      "shape": {
+        "panels": 3,
+        "covers": 2,
+        "buttons": 3,
+        "gap": 11,
+        "rows": 54,
+        "cards": 150
+      },
+      "layout": {
+        "library": "right",
+        "player": "bottom",
+        "player-margin": 11,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "Bahnschrift",
+        "title-weight": 700,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#0a0506",
+          "#4a0a05",
+          "#d4300c"
+        ],
+        "angle": 180,
+        "lights": [
+          {
+            "color": "#ff3a12 75%",
+            "x": 20,
+            "y": 100,
+            "size": 26
+          },
+          {
+            "color": "#ff5a1a 60%",
+            "x": 72,
+            "y": 100,
+            "size": 32
+          },
+          {
+            "color": "#8a0f08 50%",
+            "x": 100,
+            "y": 60,
+            "size": 26
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": [
+            "#33363d",
+            "#1b1d21",
+            "#101114",
+            "#1a1c20"
+          ],
+          "angle": 155,
+          "shine": 75,
+          "border": 1,
+          "border-fill": "#dfe5ee 34%"
+        },
+        "top": {
+          "fill": [
+            "#2c2f35",
+            "#0c0d0f"
+          ],
+          "angle": 180,
+          "shine": 30,
+          "border": 0,
+          "radius": 0
+        },
+        "library": {
+          "fill": [
+            "#5c616c",
+            "#1c1e22",
+            "#484c56"
+          ],
+          "angle": 90
+        },
+        "page": {
+          "fill": [
+            "#41454d",
+            "#24272c",
+            "#141518",
+            "#1a1414",
+            "#4a130a"
+          ],
+          "angle": 170
+        },
+        "side": {
+          "fill": [
+            "#4a4f59",
+            "#1c1e22",
+            "#101114",
+            "#451209"
+          ],
+          "angle": 190
+        },
+        "player": {
+          "fill": [
+            "#747a86",
+            "#33363d",
+            "#17181b",
+            "#3b3f47"
+          ],
+          "angle": 180
+        },
+        "menu": {
+          "fill": [
+            "#2c2f35",
+            "#141518"
+          ],
+          "shadow": 30
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": [
+            "#4d525c",
+            "#1d1f23"
+          ],
+          "hover": [
+            "#6a707c",
+            "#2c2f35"
+          ],
+          "active": [
+            "#ffffff",
+            "#9aa1ad"
+          ],
+          "shine": 60,
+          "border": 1,
+          "border-fill": "#000000 80%"
+        },
+        "play": {
+          "fill": [
+            "#ffffff",
+            "#8e95a1",
+            "#dfe3ea"
+          ],
+          "hover": [
+            "#ffffff",
+            "#b5bbc6",
+            "#ffffff"
+          ],
+          "shine": 70
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": [
+            "#ffffff 16%",
+            "#ffffff 4%"
+          ],
+          "shine": 0,
+          "border": 0
+        },
+        "rows": {
+          "hover": "#dfe5ee 13%",
+          "active": [
+            "#e02a10 55%",
+            "#e02a10 0%"
+          ],
+          "angle": 90
+        },
+        "fields": {
+          "fill": [
+            "#08090a",
+            "#1f2125"
+          ],
+          "shine": 20
+        }
+      }
+    },
+    {
       "name": "Métro de nuit",
       "author": "Rustyfy",
       "description": "Carreaux sombres, plaque bleue et ligne jaune",
@@ -5141,6 +6178,137 @@
           "hover": "accent 10%",
           "active": "accent 18%",
           "radius": 10
+        }
+      }
+    },
+    {
+      "name": "Musique de chambre",
+      "author": "Rustyfy",
+      "description": "Salon vert amande, moulures blanches, filet doré",
+      "colors": {
+        "window": "#b9c7b2",
+        "panel": "#f1f4ea",
+        "surface": "#dfe7d8",
+        "raised": "#cfdac8",
+        "menu": "#f7f8f1",
+        "selected": "#bccab4",
+        "text": "#233026",
+        "subdued": "#56655a",
+        "track": "#a9b8a4",
+        "accent": "#8a6a24",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 2,
+        "covers": 1,
+        "buttons": 4,
+        "gap": 16,
+        "rows": 58,
+        "cards": 150
+      },
+      "layout": {
+        "library": "left",
+        "player": "top",
+        "player-margin": 16,
+        "gradients": false
+      },
+      "font": "Constantia",
+      "text": {
+        "title-font": "Palatino Linotype",
+        "title-weight": 400,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#c9d5c2",
+          "#b3c2ab"
+        ],
+        "angle": 180,
+        "lights": [
+          {
+            "color": "#ffffff 60%",
+            "x": 24,
+            "y": 20,
+            "size": 40
+          },
+          {
+            "color": "#93a78a 60%",
+            "x": 92,
+            "y": 92,
+            "size": 40
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "#eef2e6",
+          "border": 4,
+          "border-fill": "#ffffff",
+          "shadow": 12,
+          "shadow-fill": "#4b5f48 42%"
+        },
+        "top": {
+          "fill": "#ffffff 0%",
+          "border": 0,
+          "shadow": 0
+        },
+        "library": {
+          "fill": "#d3dfcc"
+        },
+        "page": {
+          "fill": [
+            "#f8faf3",
+            "#e9efe1"
+          ]
+        },
+        "side": {
+          "fill": "#dbe5d4"
+        },
+        "player": {
+          "fill": [
+            "#fbfbf5",
+            "#e6edde"
+          ]
+        },
+        "menu": {
+          "fill": "#fbfcf7",
+          "border": 1,
+          "border-fill": "accent 60%",
+          "shadow": 26
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#ffffff 70%",
+          "hover": "#ffffff",
+          "active": "#3d5542",
+          "border": 1,
+          "border-fill": "accent 55%"
+        },
+        "chips": {
+          "active": "accent"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#a37f31",
+          "border": 2,
+          "border-fill": "#ffffff",
+          "shadow": 8
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#ffffff 80%",
+          "border": 0
+        },
+        "rows": {
+          "hover": "#7d9676 20%",
+          "active": "accent 22%",
+          "radius": 0
         }
       }
     },
@@ -5530,7 +6698,7 @@
         "selected": "#222222",
         "text": "#ffffff",
         "subdued": "#a3a3a3",
-        "track": "#2b2b2b",
+        "track": "#444444",
         "accent": "#ffffff",
         "on-accent": "#000000"
       },
@@ -5829,6 +6997,9 @@
         "chips": {
           "active": "accent"
         },
+        "buttons": {
+          "active": "accent"
+        },
         "play": {
           "fill": [
             "#8fbcbb",
@@ -5899,7 +7070,7 @@
         "angle": 180,
         "blur": 70,
         "saturation": 115,
-        "dim": 55,
+        "dim": 72,
         "grain": 45
       },
       "zones": {
@@ -5940,7 +7111,7 @@
         "play": {
           "fill": "accent",
           "hover": "#c4432a",
-          "radius": 22
+          "radius": 44
         },
         "cards": {
           "fill": "#fffdf6 0%",
@@ -5949,6 +7120,10 @@
         "rows": {
           "hover": "#fffdf6 60%",
           "active": "#a8321c 16%"
+        },
+        "fields": {
+          "border": 1,
+          "border-fill": "text 26%"
         }
       }
     },
@@ -6017,7 +7192,7 @@
           "border-fill": "text 70%"
         },
         "player": {
-          "border-fill": "accent 80%"
+          "border-fill": "accent"
         },
         "menu": {
           "fill": "menu",
@@ -6045,6 +7220,119 @@
         "rows": {
           "hover": "text 10%",
           "active": "text 16%"
+        }
+      }
+    },
+    {
+      "name": "Pluie lofi",
+      "author": "Rustyfy",
+      "description": "Vitre mouillée, lampe de bureau, pochette dans la buée",
+      "colors": {
+        "window": "#1d2230",
+        "panel": "#272d3d",
+        "surface": "#363d50",
+        "raised": "#454d63",
+        "menu": "#2b3142",
+        "selected": "#525b74",
+        "text": "#f3ece2",
+        "subdued": "#bfc0cb",
+        "track": "#7d85a2",
+        "accent": "#f2b98a",
+        "on-accent": "#2b1608"
+      },
+      "shape": {
+        "panels": 22,
+        "covers": 12,
+        "buttons": 12,
+        "gap": 14,
+        "rows": 60,
+        "cards": 150
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 14,
+        "player-width": 74,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "Candara",
+        "title-weight": 700,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "cover",
+        "fill": [
+          "#3a4260",
+          "#6a5a72"
+        ],
+        "angle": 180,
+        "blur": 92,
+        "saturation": 55,
+        "dim": 42,
+        "grain": 60
+      },
+      "zones": {
+        "all": {
+          "fill": "#2a3145 58%",
+          "blur": 46,
+          "saturation": 80,
+          "refraction": 45,
+          "border": 1,
+          "border-fill": "#dfe6ff 14%"
+        },
+        "top": {
+          "fill": "#ffffff 0%",
+          "blur": 0,
+          "refraction": 0,
+          "border": 0
+        },
+        "library": {
+          "fill": [
+            "#f2b98a 14%",
+            "#2a3145 60%"
+          ]
+        },
+        "side": {
+          "fill": [
+            "#2a3145 58%",
+            "#4a4a66 62%"
+          ]
+        },
+        "player": {
+          "fill": "#1e2434 74%",
+          "shadow": 24,
+          "radius": 26
+        },
+        "menu": {
+          "fill": "#2b3142 96%"
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#dfe6ff 12%",
+          "hover": "#dfe6ff 22%",
+          "active": "accent"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#ffcfa6",
+          "shadow": 20,
+          "shadow-fill": "accent 45%"
+        },
+        "cards": {
+          "fill": "#dfe6ff 7%",
+          "hover": "#dfe6ff 16%",
+          "radius": 18
+        },
+        "tiles": {
+          "radius": 16
+        },
+        "rows": {
+          "hover": "#dfe6ff 11%",
+          "active": "accent 24%",
+          "radius": 14
         }
       }
     },
@@ -6305,6 +7593,120 @@
         "rows": {
           "hover": "#ffffff 45%",
           "active": "#6b3fa0 18%"
+        },
+        "fields": {
+          "border": 1,
+          "border-fill": "accent 40%"
+        }
+      }
+    },
+    {
+      "name": "Punk photocopié",
+      "author": "Rustyfy",
+      "description": "Papier rose fluo, colle, ciseaux et machine à écrire",
+      "colors": {
+        "window": "#8f8f8c",
+        "panel": "#ffffff",
+        "surface": "#f1f1ee",
+        "raised": "#dededa",
+        "menu": "#ffffff",
+        "selected": "#c9c9c4",
+        "text": "#0a0a0a",
+        "subdued": "#2b2b2b",
+        "track": "#9a9a96",
+        "accent": "#0a0a0a",
+        "on-accent": "#ffe600"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 0,
+        "buttons": 0,
+        "gap": 18,
+        "rows": 54,
+        "cards": 146
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 10,
+        "player-width": 84,
+        "gradients": false
+      },
+      "font": "Courier New",
+      "text": {
+        "title-font": "Courier New",
+        "title-weight": 900,
+        "weight": 700
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#d6d6d2",
+          "#7c7c79",
+          "#c4c4c0",
+          "#6a6a67"
+        ],
+        "angle": 128,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 100
+      },
+      "zones": {
+        "all": {
+          "shadow": 14,
+          "shadow-fill": "#000000 62%"
+        },
+        "top": {
+          "fill": "#ffffff 88%",
+          "shadow": 0
+        },
+        "library": {
+          "fill": "#ffe600"
+        },
+        "page": {
+          "fill": "#ff7fb6"
+        },
+        "side": {
+          "fill": [
+            "#ffffff",
+            "#e4e4e0"
+          ]
+        },
+        "player": {
+          "fill": "#ffe600"
+        },
+        "menu": {
+          "fill": "#ffffff",
+          "border": 2,
+          "border-fill": "text",
+          "shadow": 20
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#ffffff",
+          "hover": "#ffe600",
+          "active": "#0a0a0a",
+          "shadow": 7,
+          "shadow-fill": "#000000 50%"
+        },
+        "play": {
+          "fill": "#0a0a0a",
+          "hover": "#3a3a3a"
+        },
+        "cards": {
+          "fill": "#ffffff",
+          "hover": "#ffe600",
+          "radius": 0
+        },
+        "tiles": {
+          "fill": "#ffffff",
+          "hover": "#ffe600"
+        },
+        "rows": {
+          "hover": "#ffffff 55%",
+          "active": "#ffe600"
         }
       }
     },
@@ -6404,6 +7806,269 @@
         "rows": {
           "hover": "accent 14%",
           "active": "accent 24%"
+        }
+      }
+    },
+    {
+      "name": "Rave fluo",
+      "author": "Rustyfy",
+      "description": "Surligneurs sur papier blanc, vert acide et rose vif",
+      "colors": {
+        "window": "#e2ff4a",
+        "panel": "#ffffff",
+        "surface": "#f3ffc0",
+        "raised": "#e6ff85",
+        "menu": "#ffffff",
+        "selected": "#d3f24a",
+        "text": "#10140a",
+        "subdued": "#4a5236",
+        "track": "#a3b85a",
+        "accent": "#d6006c",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 26,
+        "covers": 6,
+        "buttons": 16,
+        "gap": 10,
+        "rows": 54,
+        "cards": 150
+      },
+      "layout": {
+        "library": "right",
+        "player": "top",
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "Verdana",
+        "title-weight": 900,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#c9ff1a",
+          "#eaff2e",
+          "#fff04a",
+          "#7dffb0"
+        ],
+        "angle": 120,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "#ffffff"
+        },
+        "top": {
+          "fill": "#ffffff 0%"
+        },
+        "library": {
+          "fill": [
+            "#ffa9d2",
+            "#ffc27a"
+          ]
+        },
+        "side": {
+          "fill": [
+            "#f4ffc4",
+            "#a8ffd0"
+          ]
+        },
+        "player": {
+          "fill": [
+            "#7dffb0",
+            "#d8ff2b",
+            "#ffe838",
+            "#ffab4a",
+            "#ff9ccb"
+          ],
+          "angle": 90,
+          "radius": 0
+        },
+        "menu": {
+          "fill": "#ffffff",
+          "border": 3,
+          "border-fill": "#c9ff1a",
+          "shadow": 30
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#e2ff4a",
+          "hover": "#c9ff1a",
+          "active": "accent"
+        },
+        "bubbles": {
+          "fill": "#ffffff",
+          "hover": "#fffbd0"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#f01a86"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#e2ff4a",
+          "radius": 12
+        },
+        "tiles": {
+          "fill": [
+            "#d8ff2b",
+            "#d8ff2b 18%"
+          ],
+          "hover": [
+            "#ff9ccb",
+            "#ff9ccb 30%"
+          ],
+          "angle": 90,
+          "radius": 44
+        },
+        "rows": {
+          "hover": "#e2ff4a 60%",
+          "active": [
+            "#ff9ccb 80%",
+            "#ff9ccb 10%"
+          ],
+          "angle": 90,
+          "radius": 44
+        },
+        "fields": {
+          "fill": "#f3ffc0",
+          "hover": "#e2ff4a"
+        }
+      }
+    },
+    {
+      "name": "Reggae",
+      "author": "Rustyfy",
+      "description": "Vert, or, rouge peints à la main, soleil et bois noir",
+      "colors": {
+        "window": "#120d08",
+        "panel": "#19140d",
+        "surface": "#2a2317",
+        "raised": "#3a3122",
+        "menu": "#1c160e",
+        "selected": "#4b402c",
+        "text": "#fff4d6",
+        "subdued": "#c9bb95",
+        "track": "#5c5038",
+        "accent": "#ffc21f",
+        "on-accent": "#1a1000"
+      },
+      "shape": {
+        "panels": 14,
+        "covers": 8,
+        "buttons": 16,
+        "gap": 12,
+        "rows": 58,
+        "cards": 156
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 12,
+        "gradients": false
+      },
+      "font": "Trebuchet MS",
+      "text": {
+        "title-font": "Trebuchet MS",
+        "title-weight": 900,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#0f8a3c",
+          "#1fa54a",
+          "#ffc21f",
+          "#e2341d",
+          "#b81d14"
+        ],
+        "angle": 118,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "#17120b 97%"
+        },
+        "top": {
+          "fill": "#120d08 97%",
+          "radius": 0
+        },
+        "library": {
+          "fill": [
+            "#0c4a24",
+            "#17120b"
+          ]
+        },
+        "page": {
+          "fill": [
+            "#221a0f",
+            "#15100a"
+          ]
+        },
+        "side": {
+          "fill": [
+            "#17120b",
+            "#5e150d"
+          ]
+        },
+        "player": {
+          "fill": [
+            "#0d5529",
+            "#4d3f0c",
+            "#6e180f"
+          ],
+          "angle": 90
+        },
+        "menu": {
+          "fill": "#1c160e",
+          "border": 2,
+          "border-fill": "accent",
+          "shadow": 30
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "text 11%",
+          "hover": "text 20%",
+          "active": "accent"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#ffd661",
+          "border": 3,
+          "border-fill": "#e2341d"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "#1fa54a 26%"
+        },
+        "tiles": {
+          "fill": [
+            "#1fa54a 42%",
+            "#ffc21f 22%"
+          ],
+          "hover": [
+            "#1fa54a 70%",
+            "#ffc21f 40%"
+          ],
+          "angle": 90
+        },
+        "rows": {
+          "hover": "text 9%",
+          "active": [
+            "#e2341d 60%",
+            "#e2341d 6%"
+          ],
+          "angle": 90
         }
       }
     },
@@ -6875,6 +8540,114 @@
       }
     },
     {
+      "name": "Slow",
+      "author": "Rustyfy",
+      "description": "Tout baigne dans la couleur de la chanson, en grand",
+      "colors": {
+        "window": "#0b0a0c",
+        "panel": "#141216",
+        "surface": "#242128",
+        "raised": "#342f3a",
+        "menu": "#1a181d",
+        "selected": "#46404e",
+        "text": "#fff8f2",
+        "subdued": "#c8c0c4",
+        "track": "#57515c",
+        "accent": "#fff8f2",
+        "on-accent": "#141216"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 28,
+        "buttons": 20,
+        "gap": 0,
+        "rows": 70,
+        "cards": 196
+      },
+      "layout": {
+        "library": "right",
+        "player": "bottom",
+        "gradients": true
+      },
+      "font": "",
+      "text": {
+        "title-font": "Georgia",
+        "title-weight": 400,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#0b0a0c",
+          "#0b0a0c"
+        ],
+        "angle": 180,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "cover 26%"
+        },
+        "top": {
+          "fill": "cover 40%"
+        },
+        "library": {
+          "fill": "cover 40%"
+        },
+        "page": {
+          "fill": [
+            "cover 58%",
+            "cover 20%"
+          ]
+        },
+        "side": {
+          "fill": [
+            "cover 40%",
+            "cover 66%"
+          ]
+        },
+        "player": {
+          "fill": "cover 66%"
+        },
+        "menu": {
+          "fill": "#1a181d",
+          "border": 2,
+          "border-fill": "cover",
+          "shadow": 36,
+          "radius": 24
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "text 13%",
+          "hover": "text 24%",
+          "active": "accent"
+        },
+        "play": {
+          "fill": "accent",
+          "hover": "#ead9cc"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "text 11%",
+          "radius": 32
+        },
+        "tiles": {
+          "fill": "#000000 26%",
+          "hover": "text 18%",
+          "radius": 28
+        },
+        "rows": {
+          "hover": "text 11%",
+          "active": "text 20%",
+          "radius": 30
+        }
+      }
+    },
+    {
       "name": "Sous-marin",
       "author": "Rustyfy",
       "description": "Hublots de laiton ouverts sur les profondeurs",
@@ -7130,7 +8903,7 @@
             "#1c0a40 80%"
           ],
           "border-fill": "accent 80%",
-          "shadow-fill": "#2de2e6 40%",
+          "shadow-fill": "#7a1fd0 60%",
           "radius": 38
         },
         "menu": {
@@ -7302,6 +9075,132 @@
         "rows": {
           "hover": "text 10%",
           "active": "accent 20%"
+        }
+      }
+    },
+    {
+      "name": "Techno berlinoise",
+      "author": "Rustyfy",
+      "description": "Hangar noir, stroboscope blanc, aucune couleur",
+      "colors": {
+        "window": "#000000",
+        "panel": "#0b0b0c",
+        "surface": "#1a1a1c",
+        "raised": "#2a2a2d",
+        "menu": "#0b0b0c",
+        "selected": "#3a3a3e",
+        "text": "#ffffff",
+        "subdued": "#a3a3a8",
+        "track": "#48484d",
+        "accent": "#ffffff",
+        "on-accent": "#000000"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 0,
+        "buttons": 0,
+        "gap": 2,
+        "rows": 48,
+        "cards": 128
+      },
+      "layout": {
+        "library": "right",
+        "player": "top",
+        "gradients": false
+      },
+      "font": "Bahnschrift",
+      "text": {
+        "title-font": "Bahnschrift",
+        "title-weight": 700,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#3a3a3e",
+          "#6e6e74",
+          "#1a1a1c"
+        ],
+        "angle": 90,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "#0b0b0c"
+        },
+        "top": {
+          "fill": "#000000"
+        },
+        "library": {
+          "fill": "#000000"
+        },
+        "page": {
+          "fill": [
+            "#000000",
+            "#101012",
+            "#34343a",
+            "#0c0c0e",
+            "#000000"
+          ],
+          "angle": 112
+        },
+        "side": {
+          "fill": [
+            "#17171a",
+            "#000000"
+          ]
+        },
+        "player": {
+          "fill": [
+            "#000000",
+            "#1c1c1f",
+            "#5c5c63",
+            "#1c1c1f",
+            "#000000"
+          ],
+          "angle": 90
+        },
+        "menu": {
+          "fill": "#0b0b0c",
+          "border": 2,
+          "border-fill": "text"
+        }
+      },
+      "parts": {
+        "all": {
+          "fill": "#000000 60%",
+          "hover": "text 24%",
+          "active": "text",
+          "border": 1,
+          "border-fill": "text 38%"
+        },
+        "play": {
+          "fill": "text",
+          "hover": "#c8c8cc"
+        },
+        "cards": {
+          "fill": "#ffffff 0%",
+          "hover": "text 14%",
+          "border": 0
+        },
+        "tiles": {
+          "fill": [
+            "#ffffff 22%",
+            "#ffffff 4%"
+          ],
+          "angle": 90,
+          "border": 0
+        },
+        "rows": {
+          "hover": "text 14%",
+          "active": [
+            "text 40%",
+            "text 0%"
+          ],
+          "angle": 90
         }
       }
     },
@@ -7531,6 +9430,9 @@
           "active": "#bb9af7",
           "border": 1,
           "border-fill": "#bb9af7 60%"
+        },
+        "buttons": {
+          "active": "accent"
         },
         "play": {
           "fill": [
@@ -7809,6 +9711,9 @@
         "chips": {
           "active": "text"
         },
+        "buttons": {
+          "border-fill": "text 24%"
+        },
         "play": {
           "fill": [
             "#5b8bff",
@@ -7928,6 +9833,9 @@
           "active": "accent",
           "border": 1,
           "border-fill": "text 18%"
+        },
+        "buttons": {
+          "active": "accent"
         },
         "cards": {
           "fill": "text 0%",
@@ -8053,6 +9961,9 @@
         "chips": {
           "active": "accent"
         },
+        "buttons": {
+          "active": "accent"
+        },
         "play": {
           "fill": [
             "#f3d58d",
@@ -8085,7 +9996,7 @@
         "selected": "#4a3a70",
         "text": "#fff8ea",
         "subdued": "#d8cde0",
-        "track": "#5a4e72",
+        "track": "#9a86a4",
         "accent": "#ffc83d",
         "on-accent": "#1a0e00"
       },

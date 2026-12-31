@@ -1,0 +1,128 @@
+{
+  "name": "Rave fluo",
+  "author": "Rustyfy",
+  "description": "Surligneurs sur papier blanc, vert acide et rose vif",
+  "colors": {
+    "window": "#e2ff4a",
+    "panel": "#ffffff",
+    "surface": "#f3ffc0",
+    "raised": "#e6ff85",
+    "menu": "#ffffff",
+    "selected": "#d3f24a",
+    "text": "#10140a",
+    "subdued": "#4a5236",
+    "track": "#a3b85a",
+    "accent": "#d6006c",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Verdana",
+    "title-weight": 900
+  },
+  "shape": {
+    "panels": 26,
+    "covers": 6,
+    "buttons": 16,
+    "gap": 10,
+    "rows": 54,
+    "cards": 150
+  },
+  "layout": {
+    "library": "right",
+    "player": "top",
+    "player-margin": 0,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#c9ff1a",
+      "#eaff2e",
+      "#fff04a",
+      "#7dffb0"
+    ],
+    "angle": 120
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff"
+    },
+    "top": {
+      "fill": "#ffffff 0%"
+    },
+    "player": {
+      "fill": [
+        "#7dffb0",
+        "#d8ff2b",
+        "#ffe838",
+        "#ffab4a",
+        "#ff9ccb"
+      ],
+      "angle": 90,
+      "radius": 0
+    },
+    "library": {
+      "fill": [
+        "#ffa9d2",
+        "#ffc27a"
+      ]
+    },
+    "side": {
+      "fill": [
+        "#f4ffc4",
+        "#a8ffd0"
+      ]
+    },
+    "menu": {
+      "fill": "#ffffff",
+      "border": 3,
+      "border-fill": "#c9ff1a",
+      "shadow": 30
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#e2ff4a",
+      "hover": "#c9ff1a",
+      "active": "accent"
+    },
+    "bubbles": {
+      "fill": "#ffffff",
+      "hover": "#fffbd0"
+    },
+    "fields": {
+      "fill": "#f3ffc0",
+      "hover": "#e2ff4a"
+    },
+    "tiles": {
+      "fill": [
+        "#d8ff2b",
+        "#d8ff2b 18%"
+      ],
+      "hover": [
+        "#ff9ccb",
+        "#ff9ccb 30%"
+      ],
+      "angle": 90,
+      "radius": 44
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#e2ff4a",
+      "radius": 12
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#f01a86"
+    },
+    "rows": {
+      "hover": "#e2ff4a 60%",
+      "active": [
+        "#ff9ccb 80%",
+        "#ff9ccb 10%"
+      ],
+      "angle": 90,
+      "radius": 44
+    }
+  }
+}

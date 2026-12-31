@@ -34,6 +34,7 @@
     "tiles": { "fill": "#f6e3ae", "hover": "#f7d477", "radius": 12 },
     "cards": { "fill": "#ffffff 0%", "hover": "#efe2fa", "radius": 16 },
     "play": { "fill": ["#8d5cc6", "#5d3391"], "shadow": 10 },
-    "rows": { "hover": "#ffffff 45%", "active": "#6b3fa0 18%" }
+    "rows": { "hover": "#ffffff 45%", "active": "#6b3fa0 18%" },
+    "fields": { "border": 1, "border-fill": "accent 40%" }
   }
 }

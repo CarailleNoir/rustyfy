@@ -1,0 +1,110 @@
+{
+  "name": "Pluie lofi",
+  "author": "Rustyfy",
+  "description": "Vitre mouillée, lampe de bureau, pochette dans la buée",
+  "colors": {
+    "window": "#1d2230",
+    "panel": "#272d3d",
+    "surface": "#363d50",
+    "raised": "#454d63",
+    "menu": "#2b3142",
+    "selected": "#525b74",
+    "text": "#f3ece2",
+    "subdued": "#bfc0cb",
+    "track": "#7d85a2",
+    "accent": "#f2b98a",
+    "on-accent": "#2b1608"
+  },
+  "text": {
+    "title-font": "Candara",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 22,
+    "covers": 12,
+    "buttons": 12,
+    "gap": 14,
+    "rows": 60,
+    "cards": 150
+  },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 14,
+    "player-width": 74,
+    "gradients": false
+  },
+  "backdrop": {
+    "source": "cover",
+    "blur": 92,
+    "saturation": 55,
+    "dim": 42,
+    "grain": 60,
+    "fill": [
+      "#3a4260",
+      "#6a5a72"
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#2a3145 58%",
+      "blur": 46,
+      "saturation": 80,
+      "refraction": 45,
+      "border": 1,
+      "border-fill": "#dfe6ff 14%"
+    },
+    "top": {
+      "fill": "#ffffff 0%",
+      "blur": 0,
+      "refraction": 0,
+      "border": 0
+    },
+    "library": {
+      "fill": [
+        "#f2b98a 14%",
+        "#2a3145 60%"
+      ]
+    },
+    "side": {
+      "fill": [
+        "#2a3145 58%",
+        "#4a4a66 62%"
+      ]
+    },
+    "player": {
+      "fill": "#1e2434 74%",
+      "radius": 26,
+      "shadow": 24
+    },
+    "menu": {
+      "fill": "#2b3142 96%"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#dfe6ff 12%",
+      "hover": "#dfe6ff 22%",
+      "active": "accent"
+    },
+    "cards": {
+      "fill": "#dfe6ff 7%",
+      "hover": "#dfe6ff 16%",
+      "radius": 18
+    },
+    "tiles": {
+      "radius": 16
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#ffcfa6",
+      "shadow": 20,
+      "shadow-fill": "accent 45%"
+    },
+    "rows": {
+      "hover": "#dfe6ff 11%",
+      "active": "accent 24%",
+      "radius": 14
+    }
+  }
+}

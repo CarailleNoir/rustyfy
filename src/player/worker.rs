@@ -24,6 +24,8 @@ const LOGIN_POLL: Duration = Duration::from_secs(2);
 const RELAUNCH_INTERVAL: Duration = Duration::from_secs(15);
 const PLAYING_POLL: Duration = Duration::from_secs(2);
 const PAUSED_POLL: Duration = Duration::from_secs(5);
+const IDLE_POLL: Duration = Duration::from_secs(20);
+const IDLE_AFTER: Duration = Duration::from_mins(3);
 const AWAITING_POLL: Duration = Duration::from_millis(250);
 const CHANGE_TIMEOUT: Duration = Duration::from_secs(4);
 const TRACK_END_MARGIN: Duration = Duration::from_millis(300);
@@ -149,6 +151,7 @@ struct Worker<'a, N> {
     bans: Arc<Bans>,
     dodges: usize,
     ended: bool,
+    active: Instant,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -198,6 +201,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             bans: Arc::default(),
             dodges: 0,
             ended: false,
+            active: Instant::now(),
         }
     }
 
@@ -214,6 +218,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
                     return;
                 }
                 Ok(command) => {
+                    self.active = Instant::now();
                     let (command, next) = latest(command, commands);
                     postponed = next;
                     self.receive(command);
@@ -325,7 +330,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             return AWAITING_POLL;
         }
         if !self.playback.playing {
-            return PAUSED_POLL;
+            let idle = self.active.elapsed() > IDLE_AFTER;
+            return if idle { IDLE_POLL } else { PAUSED_POLL };
         }
         if self.listening.is_some() {
             return LISTENING_POLL;
@@ -412,6 +418,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::Enqueue(song) => self.enqueue(*song),
             Command::PlayNext(song) => self.play_next(*song),
             Command::Unqueue { rank, uri } => self.unqueue(rank, &uri),
+            Command::Rearrange { from, to, uri } => self.rearrange(from, to, &uri),
             Command::SavedChanged { uri, saved } => {
                 if self.playback.uri == uri {
                     self.playback.saved = saved;
@@ -527,24 +534,56 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     }
 
     fn play_next(&mut self, song: Song) -> ClientResult {
+        self.seat_guests(|guests| guests.push_front(song))?;
+        self.match_queue()?;
+        self.show_queue()
+    }
+
+    fn seat_guests(&mut self, change: impl FnOnce(&mut VecDeque<Song>)) -> ClientResult {
         self.withdraw_queued()?;
         for guest in &self.guests {
             self.client.dequeue(&guest.uri)?;
         }
-        self.guests.push_front(song);
-        for guest in &self.guests {
-            self.client.enqueue(&guest.uri)?;
-        }
+        change(&mut self.guests);
         self.upcoming = Upcoming::Unknown;
+        self.guests
+            .iter()
+            .try_for_each(|guest| self.client.enqueue(&guest.uri))
+    }
+
+    fn rearrange(&mut self, from: usize, to: usize, uri: &str) -> ClientResult {
+        let count = self.guests.len();
+        let guest = self.guests.get(from).is_some_and(|song| song.uri == uri);
+        let Some(sequence) = &mut self.sequence else {
+            return self.show_queue();
+        };
+        if guest {
+            self.seat_guests(|guests| {
+                if let Some(song) = guests.remove(from) {
+                    guests.insert(to.min(count - 1), song);
+                }
+            })?;
+        } else if from >= count && sequence.is_next(from - count, uri) {
+            if to >= count {
+                sequence.rearrange(from - count, to - count);
+            } else if let Some(song) = sequence.take(from - count) {
+                self.seat_guests(|guests| guests.insert(to, song))?;
+            }
+            self.upcoming = Upcoming::Unknown;
+        }
         self.match_queue()?;
         self.show_queue()
     }
 
     fn unqueue(&mut self, rank: usize, uri: &str) -> ClientResult {
-        if let Some(guest) = self.guests.remove(rank) {
-            self.client.dequeue(&guest.uri)?;
+        let count = self.guests.len();
+        if self.guests.get(rank).is_some_and(|song| song.uri == uri) {
+            self.client.dequeue(uri)?;
+            self.guests.remove(rank);
         } else if let Some(sequence) = &mut self.sequence {
-            sequence.withdraw(rank - self.guests.len());
+            if rank >= count && sequence.is_next(rank - count, uri) {
+                sequence.withdraw(rank - count);
+            }
         } else {
             self.client.withdraw(rank, uri)?;
         }
@@ -585,7 +624,10 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         for song in &mut songs {
             song.saved = self.is_saved(song);
         }
-        (self.notify)(Event::Queue(songs));
+        (self.notify)(Event::Queue {
+            songs,
+            movable: self.sequence.is_some(),
+        });
         Ok(())
     }
 
@@ -793,7 +835,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             return Ok(());
         }
         let first = !expecting && self.heard.is_empty() && before.uri.is_empty();
-        self.ended = !expecting && !first && before.program == Program::Music;
+        self.ended =
+            !expecting && !first && !self.heard.is_empty() && before.program == Program::Music;
         self.heard.clone_from(&current.uri);
         if current.is_ad() {
             self.show_advertisement(current.is_playing);
@@ -1119,6 +1162,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
 
     fn publish_if_changed(&mut self, before: &Playback) {
         if self.playback != *before {
+            self.active = Instant::now();
             self.publish();
         }
     }

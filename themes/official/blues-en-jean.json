@@ -1,0 +1,129 @@
+{
+  "name": "Blues en jean",
+  "author": "Rustyfy",
+  "description": "Toile denim, surpiqûres orange et rivets de cuivre",
+  "colors": {
+    "window": "#16233a",
+    "panel": "#24395c",
+    "surface": "#314a74",
+    "raised": "#3f5b8a",
+    "menu": "#22365a",
+    "selected": "#4d6b9d",
+    "text": "#f7f0e2",
+    "subdued": "#b9c6dc",
+    "track": "#54709c",
+    "accent": "#e58a3c",
+    "on-accent": "#1d0f03"
+  },
+  "text": {
+    "title-font": "Constantia",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 9,
+    "covers": 4,
+    "buttons": 16,
+    "gap": 10,
+    "rows": 56,
+    "cards": 152
+  },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 10,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#33507f",
+      "#1c2f50",
+      "#2b4672",
+      "#182844"
+    ],
+    "angle": 100,
+    "grain": 100,
+    "lights": [
+      {
+        "color": "#6f93c8 45%",
+        "x": 60,
+        "y": 30,
+        "size": 40
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#24395c 62%",
+      "border": 2,
+      "border-fill": "#e58a3c 85%",
+      "shadow": 14,
+      "shadow-fill": "#060d1a 70%"
+    },
+    "top": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "shadow": 0
+    },
+    "library": {
+      "fill": "#14213a 72%"
+    },
+    "page": {
+      "fill": [
+        "#4b6ea6 45%",
+        "#24395c 62%"
+      ]
+    },
+    "side": {
+      "fill": "#1b2c4b 66%"
+    },
+    "player": {
+      "fill": [
+        "#7a4a24",
+        "#5a3217"
+      ],
+      "border-fill": "#f3c48a 75%"
+    },
+    "menu": {
+      "fill": "#22365a"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#0e1a30 48%",
+      "hover": "#0e1a30 78%",
+      "active": "accent",
+      "border": 1,
+      "border-fill": "accent 70%"
+    },
+    "bubbles": {
+      "border": 2
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "hover": "#0e1a30 45%"
+    },
+    "play": {
+      "fill": [
+        "#f6b27a",
+        "#c0622a",
+        "#8a3f17"
+      ],
+      "hover": [
+        "#ffc592",
+        "#d2733a",
+        "#a04f22"
+      ],
+      "angle": 145,
+      "shine": 60,
+      "border": 2,
+      "border-fill": "#5a2810"
+    },
+    "rows": {
+      "hover": "#0e1a30 40%",
+      "active": "accent 34%",
+      "radius": 4
+    }
+  }
+}

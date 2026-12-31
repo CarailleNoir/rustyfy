@@ -75,6 +75,8 @@ component QueuePanel inherits Rectangle {
             width: root.width - 32px;
             songs: Queue.songs;
             source: SongSource.queue;
+            movable: Queue.movable;
+            nudge(step) => { list.nudge(step); }
             bare: true;
             scrolled: list.offset - 156px;
             window: root.height;

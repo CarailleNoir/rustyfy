@@ -19,7 +19,7 @@
   "text": { "title-font": "Constantia", "title-weight": 400 },
   "shape": { "panels": 4, "covers": 3, "buttons": 16, "gap": 14, "rows": 62, "cards": 168 },
   "layout": { "library": "left", "player": "bottom", "player-margin": 18, "player-width": 78, "gradients": false },
-  "backdrop": { "source": "cover", "blur": 70, "saturation": 115, "dim": 55, "fill": ["#e9a58c", "#d8c3a0", "#8fa3b8"], "grain": 45 },
+  "backdrop": { "source": "cover", "blur": 70, "saturation": 115, "dim": 72, "fill": ["#e9a58c", "#d8c3a0", "#8fa3b8"], "grain": 45 },
   "zones": {
     "all": { "fill": ["#fdfaf2 88%", "#f6efe0 74%"], "angle": 120, "blur": 40, "saturation": 130, "shadow": 16, "shadow-fill": "#4a3820 28%" },
     "library": { "fill": "#fdfaf2 50%" },
@@ -30,7 +30,8 @@
   "parts": {
     "all": { "fill": "#fffdf6 60%", "hover": "#fffdf6 95%", "active": "#29231c" },
     "cards": { "fill": "#fffdf6 0%", "hover": "#fffdf6 70%" },
-    "play": { "fill": "accent", "hover": "#c4432a", "radius": 22 },
-    "rows": { "hover": "#fffdf6 60%", "active": "#a8321c 16%" }
+    "play": { "fill": "accent", "hover": "#c4432a", "radius": 44 },
+    "rows": { "hover": "#fffdf6 60%", "active": "#a8321c 16%" },
+    "fields": { "border": 1, "border-fill": "text 26%" }
   }
 }

@@ -35,7 +35,7 @@
   },
   "zones": {
     "all": { "fill": "#ffffff 3%", "border": 1, "border-fill": "text 70%" },
-    "player": { "border-fill": "accent 80%" },
+    "player": { "border-fill": "accent" },
     "menu": { "fill": "menu", "border-fill": "text" }
   },
   "parts": {

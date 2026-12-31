@@ -2,9 +2,10 @@ use std::fs;
 use std::io;
 use std::path::PathBuf;
 
-use rustyfy_theme::{Catalogue, Theme};
+use rustyfy_theme::{Catalogue, Text, Theme};
 
 use crate::github;
+use crate::safe;
 
 const LARGEST_CATALOGUE: u64 = 4 * 1024 * 1024;
 const NOT_FOUND: u16 = 404;
@@ -66,10 +67,29 @@ impl Wardrobe {
             .any(|known| known.slug() == theme.slug())
     }
 
+    pub fn is_mine(&self, slug: &str) -> bool {
+        self.mine.iter().any(|known| known.slug() == slug)
+    }
+
+    pub fn free_name(&self, wanted: &str) -> String {
+        let named = |number: usize| match number {
+            1 => wanted.to_owned(),
+            number => format!("{wanted} {number}"),
+        };
+        (1..=self.mine.len() + self.official.len() + 1)
+            .map(named)
+            .find(|name| {
+                let mut theme = Theme::default();
+                theme.name = Text::cleaned(name);
+                !self.is_official(&theme) && !self.is_mine(&theme.slug())
+            })
+            .unwrap_or_else(|| named(1))
+    }
+
     pub fn keep(&mut self, theme: Theme) -> io::Result<()> {
         if let Some(folder) = &self.folder {
             fs::create_dir_all(folder)?;
-            fs::write(folder.join(file_name(&theme)), theme.to_json())?;
+            safe::write(&folder.join(file_name(&theme)), &theme.to_json())?;
         }
         self.mine.retain(|known| known.slug() != theme.slug());
         self.mine.push(theme);
@@ -77,14 +97,15 @@ impl Wardrobe {
         Ok(())
     }
 
-    pub fn discard(&mut self, index: usize) {
+    pub fn discard(&mut self, index: usize) -> Option<Theme> {
         if index >= self.mine.len() {
-            return;
+            return None;
         }
         let theme = self.mine.remove(index);
         if let Some(folder) = &self.folder {
             let _ = fs::remove_file(folder.join(file_name(&theme)));
         }
+        Some(theme)
     }
 }
 

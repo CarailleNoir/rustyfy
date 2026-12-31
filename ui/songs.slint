@@ -12,20 +12,25 @@ component SongLine inherits Plaque {
     in property <bool> bare;
     in property <bool> artwork: true;
     in property <bool> roomy;
+    in property <bool> movable;
     callback play;
+    callback dragged(length, length);
+    callback dropped;
+    callback abandoned;
+    private property <bool> dragging;
+    private property <bool> strayed;
     private property <bool> current: Player.uri != "" && song.uri == Player.uri;
     lit: area.has-hover || start.has-hover || singer.has-hover || record.has-hover || save.hovered || more.hovered;
     private property <length> text-x: bare ? 0px : 49px;
     private property <length> picture: roomy ? 48px : 40px;
     private property <length> title-x: text-x + (artwork ? picture + 13px : 0px);
     private property <length> album-x: root.width * 0.56;
-    private property <length> spared: root.width >= 340px ? 132px : root.lit ? 88px : 60px;
+    private property <length> spared: root.width >= 340px ? 132px : 92px;
     private property <length> title-width: (wide ? album-x - 24px : root.width - spared) - title-x;
 
     height: roomy ? 64px : Theme.row;
     finish: Theme.song;
     natural: Theme.cover-radius == 0px ? 0px : 4px;
-    opacity: song.blocked ? 0.4 : 1;
     accessible-role: button;
     accessible-label: song.title + ", " + song.artists;
     accessible-action-default => { root.play(); }
@@ -38,6 +43,28 @@ component SongLine inherits Plaque {
         Menu.show(MenuKind.song, x, y);
     }
 
+    function pull(way: length, x: length, y: length) {
+        if (root.movable && !root.dragging && abs(way) > 6px) {
+            root.dragging = true;
+            root.strayed = true;
+        }
+        if (root.dragging) {
+            root.dragged(x, y);
+        }
+    }
+
+    function feel(kind: PointerEventKind) {
+        if (kind == PointerEventKind.down) {
+            root.strayed = false;
+        } else if (root.dragging && kind == PointerEventKind.up) {
+            root.dragging = false;
+            root.dropped();
+        } else if (root.dragging && kind == PointerEventKind.cancel) {
+            root.dragging = false;
+            root.abandoned();
+        }
+    }
+
     bounce := Timer {
         interval: 450ms;
         running: false;
@@ -45,8 +72,11 @@ component SongLine inherits Plaque {
     }
 
     area := TouchArea {
+        mouse-cursor: root.dragging ? grabbing : default;
         double-clicked => { root.play(); }
+        moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
         pointer-event(event) => {
+            root.feel(event.kind);
             if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
                 root.open-menu(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
             }
@@ -63,9 +93,11 @@ component SongLine inherits Plaque {
     start := TouchArea {
         x: bare ? 1px : 8px;
         width: bare ? picture : 33px;
-        mouse-cursor: pointer;
+        mouse-cursor: root.dragging ? grabbing : pointer;
+        moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+        pointer-event(event) => { root.feel(event.kind); }
         clicked => {
-            if (bounce.running) {
+            if (bounce.running || root.strayed) {
                 return;
             }
             if (current) {
@@ -101,8 +133,14 @@ component SongLine inherits Plaque {
         y: roomy ? 34px : 29px;
         width: min(performer.preferred-width, performer.width);
         height: 20px;
-        mouse-cursor: pointer;
-        clicked => { Actions.open-artist-of(song.uri); }
+        mouse-cursor: root.dragging ? grabbing : pointer;
+        moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+        pointer-event(event) => { root.feel(event.kind); }
+        clicked => {
+            if (!root.strayed) {
+                Actions.open-artist-of(song.uri);
+            }
+        }
     }
     if wide: Label { x: album-x; width: root.width - album-x - 140px; text: song.album; color: root.lit ? Theme.text : Theme.subdued; }
     record := TouchArea {
@@ -110,8 +148,14 @@ component SongLine inherits Plaque {
         width: root.width - album-x - 140px;
         height: 24px;
         visible: wide;
-        mouse-cursor: pointer;
-        clicked => { Actions.open-album-of(song.uri); }
+        mouse-cursor: root.dragging ? grabbing : pointer;
+        moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+        pointer-event(event) => { root.feel(event.kind); }
+        clicked => {
+            if (!root.strayed) {
+                Actions.open-album-of(song.uri);
+            }
+        }
     }
 
     save := Rectangle {
@@ -151,11 +195,25 @@ export component SongTable inherits Rectangle {
     in property <bool> roomy;
     private property <length> pitch: roomy ? 64px : Theme.row;
     in property <int> limit: 100000;
+    in property <bool> movable;
+    callback nudge(length);
+    private property <int> held: -1;
+    private property <length> hand-x;
+    private property <length> hand-y;
+    private property <int> gap: clamp(round((hand-y - root.absolute-position.y) / pitch), 0, total);
+    private property <length> height-shown: hand-y - root.absolute-position.y - scrolled;
     private property <int> total: min(songs.length, limit);
-    private property <int> first: clamp(floor(scrolled / pitch) - 1, 0, max(0, total - 1));
-    private property <int> shown: clamp(ceil(window / pitch) + 3, 0, max(0, total - first));
+    private property <int> first: clamp(floor(scrolled / pitch) - 1, 0, total - shown);
+    private property <int> shown: min(ceil(window / pitch) + 3, total);
 
     height: total * pitch;
+
+    function release() {
+        if (gap != held && gap != held + 1) {
+            Actions.move-song(source, held, gap > held ? gap - 1 : gap, songs[held].uri);
+        }
+        held = -1;
+    }
 
     changed first => { Actions.songs-visible(source, first); }
 
@@ -170,6 +228,45 @@ export component SongTable inherits Rectangle {
         artwork: root.artwork;
         bare: root.bare;
         roomy: root.roomy;
+        movable: root.movable;
+        opacity: held == first + slot || self.song.blocked ? 0.55 : 1;
         play => { Actions.play-song(source, first + slot); }
+        dragged(x, y) => {
+            if (held < 0) {
+                held = first + slot;
+            }
+            hand-x = x;
+            hand-y = y;
+        }
+        dropped => {
+            root.release();
+        }
+        abandoned => { held = -1; }
+    }
+
+    if held >= 0: Rectangle {
+        y: clamp(gap * pitch - 1px, 0px, root.height - 2px);
+        height: 2px;
+        background: Theme.accent;
+    }
+    if held >= 0: Plaque {
+        x: clamp(hand-x - root.absolute-position.x + 12px, 0px, max(0px, root.width - self.width));
+        y: hand-y - root.absolute-position.y + (height-shown > window - 48px ? -40px : 8px);
+        width: min(name.preferred-width + 24px, 280px);
+        height: 32px;
+        finish: Theme.slab;
+        natural: 4px;
+        name := Label { x: 12px; width: parent.width - 24px; text: songs[held].title; strong: true; }
+    }
+    Timer {
+        interval: 16ms;
+        running: held >= 0;
+        triggered => {
+            if (height-shown < 40px) {
+                root.nudge(-8px);
+            } else if (height-shown > window - 40px) {
+                root.nudge(8px);
+            }
+        }
     }
 }

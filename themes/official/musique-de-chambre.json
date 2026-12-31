@@ -1,0 +1,125 @@
+{
+  "name": "Musique de chambre",
+  "author": "Rustyfy",
+  "description": "Salon vert amande, moulures blanches, filet doré",
+  "font": "Constantia",
+  "colors": {
+    "window": "#b9c7b2",
+    "panel": "#f1f4ea",
+    "surface": "#dfe7d8",
+    "raised": "#cfdac8",
+    "menu": "#f7f8f1",
+    "selected": "#bccab4",
+    "text": "#233026",
+    "subdued": "#56655a",
+    "track": "#a9b8a4",
+    "accent": "#8a6a24",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Palatino Linotype",
+    "title-weight": 400
+  },
+  "shape": {
+    "panels": 2,
+    "covers": 1,
+    "buttons": 4,
+    "gap": 16,
+    "rows": 58,
+    "cards": 150
+  },
+  "layout": {
+    "library": "left",
+    "player": "top",
+    "player-margin": 16,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#c9d5c2",
+      "#b3c2ab"
+    ],
+    "lights": [
+      {
+        "color": "#ffffff 60%",
+        "x": 24,
+        "y": 20,
+        "size": 40
+      },
+      {
+        "color": "#93a78a 60%",
+        "x": 92,
+        "y": 92,
+        "size": 40
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#eef2e6",
+      "border": 4,
+      "border-fill": "#ffffff",
+      "shadow": 12,
+      "shadow-fill": "#4b5f48 42%"
+    },
+    "top": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "shadow": 0
+    },
+    "page": {
+      "fill": [
+        "#f8faf3",
+        "#e9efe1"
+      ]
+    },
+    "library": {
+      "fill": "#d3dfcc"
+    },
+    "side": {
+      "fill": "#dbe5d4"
+    },
+    "player": {
+      "fill": [
+        "#fbfbf5",
+        "#e6edde"
+      ]
+    },
+    "menu": {
+      "fill": "#fbfcf7",
+      "border": 1,
+      "border-fill": "accent 60%",
+      "shadow": 26
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 70%",
+      "hover": "#ffffff",
+      "active": "#3d5542",
+      "border": 1,
+      "border-fill": "accent 55%"
+    },
+    "chips": {
+      "active": "accent"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "hover": "#ffffff 80%"
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#a37f31",
+      "border": 2,
+      "border-fill": "#ffffff",
+      "shadow": 8
+    },
+    "rows": {
+      "hover": "#7d9676 20%",
+      "active": "accent 22%",
+      "radius": 0
+    }
+  }
+}

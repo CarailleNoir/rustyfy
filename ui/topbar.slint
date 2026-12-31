@@ -30,7 +30,8 @@ component SearchBox inherits Plaque {
     area := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
 
     Icon { x: 12px; glyph: Icons.search; size: 24px; tint: focused || area.has-hover ? Theme.text : Theme.subdued; }
-    if input.text == "": Label { x: 48px; width: parent.width - 112px; text: root.width < 400px ? "Rechercher" : "Que souhaitez-vous écouter ou regarder ?"; font-size: 16px; color: Theme.subdued; }
+    long := Label { visible: false; width: self.preferred-width; text: "Que souhaitez-vous écouter ou regarder ?"; font-size: 16px; }
+    if input.text == "": Label { x: 48px; width: parent.width - 60px; text: root.width - 60px < long.preferred-width ? "Rechercher" : long.text; font-size: 16px; color: Theme.subdued; }
     input := TextInput {
         x: 48px;
         width: parent.width - 104px;
@@ -41,6 +42,7 @@ component SearchBox inherits Plaque {
         vertical-alignment: center;
         font-family: Theme.body;
         font-size: 16px;
+        font-weight: Theme.weight;
         color: Theme.text;
         selection-background-color: Theme.accent;
         selection-foreground-color: Theme.on-accent;

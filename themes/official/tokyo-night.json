@@ -52,6 +52,7 @@
       "border": 1,
       "border-fill": "#bb9af7 60%"
     },
+    "buttons": { "active": "accent" },
     "play": { "fill": ["#7dcfff", "accent"], "shadow": 18, "shadow-fill": "accent 55%" },
     "tiles": { "border": 1, "border-fill": "accent 28%" },
     "rows": { "hover": "accent 14%", "active": "accent 22%", "radius": 6 },

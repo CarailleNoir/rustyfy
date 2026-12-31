@@ -46,6 +46,12 @@ pub enum Query {
         playlist: String,
         songs: Vec<(usize, String)>,
     },
+    Move {
+        playlist: String,
+        song: String,
+        from: usize,
+        to: usize,
+    },
     Whereabouts {
         song: String,
         playlists: Vec<String>,
@@ -103,6 +109,10 @@ pub enum News {
         sheet: PlaylistSheet,
     },
     Removed {
+        playlist: String,
+        songs: Vec<(usize, String)>,
+    },
+    StillRemoved {
         playlist: String,
         songs: Vec<(usize, String)>,
     },
@@ -174,7 +184,9 @@ pub struct Artist {
 }
 
 enum Task {
-    Welcome { attempts: u32 },
+    Welcome {
+        attempts: u32,
+    },
     Library,
     Refresh(String),
     Prepare(String),
@@ -182,8 +194,20 @@ enum Task {
     MadeForYou,
     Radios(VecDeque<String>, Vec<Match>),
     Podcasts,
-    PageSongs { page: String, uris: Vec<String> },
-    SearchSongs { text: String, uris: Vec<String> },
+    PageSongs {
+        page: String,
+        uris: Vec<String>,
+    },
+    SearchSongs {
+        text: String,
+        uris: Vec<String>,
+    },
+    Locate {
+        song: String,
+        left: Vec<String>,
+        holders: Vec<String>,
+        failure: Option<ClientError>,
+    },
 }
 
 pub fn run(client: &Client, queries: &Receiver<Query>, publish: impl Fn(News)) {
@@ -233,22 +257,45 @@ struct Catalog<'a, P> {
 }
 
 impl<P: Fn(News)> Catalog<'_, P> {
-    fn locate(&self, song: String, mut playlists: Vec<String>) -> CatalogResult {
-        let mut failure = None;
-        playlists.retain(|playlist| match self.client.playlist(playlist) {
-            Ok(page) => page.songs.iter().any(|held| held.uri == song),
-            Err(error) => {
-                failure = Some(error);
-                false
-            }
-        });
-        match failure {
-            Some(error) if playlists.is_empty() => Err(error),
-            _ => {
-                (self.publish)(News::Whereabouts { song, playlists });
-                Ok(())
-            }
+    fn locate(
+        &mut self,
+        song: String,
+        mut left: Vec<String>,
+        mut holders: Vec<String>,
+        mut failure: Option<ClientError>,
+    ) -> CatalogResult {
+        let Some(playlist) = left.pop() else {
+            return match failure {
+                Some(error) if holders.is_empty() => Err(error),
+                _ => {
+                    (self.publish)(News::Whereabouts {
+                        song,
+                        playlists: holders,
+                    });
+                    Ok(())
+                }
+            };
+        };
+        let held = |songs: &[Song]| songs.iter().any(|held| held.uri == song);
+        let held = match self.recall(&playlist) {
+            Some(page) => Ok(held(&page.songs)),
+            None => self
+                .client
+                .playlist(&playlist)
+                .map(|page| held(&page.songs)),
+        };
+        match held {
+            Ok(true) => holders.push(playlist),
+            Ok(false) => {}
+            Err(error) => failure = Some(error),
         }
+        self.tasks.push_back(Task::Locate {
+            song,
+            left,
+            holders,
+            failure,
+        });
+        Ok(())
     }
 
     fn answer(&mut self, query: Query) -> CatalogResult {
@@ -294,6 +341,28 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 (self.publish)(News::Saved { uri, saved });
                 Ok(())
             }
+            Query::Whereabouts { song, playlists } => {
+                self.tasks
+                    .retain(|task| !matches!(task, Task::Locate { .. }));
+                self.tasks.push_back(Task::Locate {
+                    song,
+                    left: playlists,
+                    holders: Vec::new(),
+                    failure: None,
+                });
+                Ok(())
+            }
+            Query::Inspect(uri) => {
+                let sheet = self.client.playlist_sheet(&uri)?;
+                (self.publish)(News::Inspected { uri, sheet });
+                Ok(())
+            }
+            query => self.change_playlist(query),
+        }
+    }
+
+    fn change_playlist(&mut self, query: Query) -> CatalogResult {
+        match query {
             Query::AddToPlaylist { playlist, uri } => {
                 self.add_to_playlist(&playlist, &uri)?;
                 self.tasks.push_front(Task::Refresh(playlist));
@@ -312,19 +381,35 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 mut songs,
             } => {
                 songs.sort_unstable();
-                let outcome = songs.iter().try_for_each(|(position, song)| {
-                    self.client.put_back(&playlist, *position, song)
-                });
-                self.tasks.push_front(Task::Refresh(playlist));
-                outcome?;
+                let restored = songs
+                    .iter()
+                    .take_while(|(position, song)| {
+                        self.client.put_back(&playlist, *position, song).is_ok()
+                    })
+                    .count();
+                self.tasks.push_front(Task::Refresh(playlist.clone()));
+                songs.drain(..restored);
+                if !songs.is_empty() {
+                    (self.publish)(News::StillRemoved { playlist, songs });
+                    return Ok(());
+                }
                 self.announce("Remis à sa place");
                 Ok(())
             }
-            Query::Whereabouts { song, playlists } => self.locate(song, playlists),
-            Query::Inspect(uri) => {
-                let sheet = self.client.playlist_sheet(&uri)?;
-                (self.publish)(News::Inspected { uri, sheet });
-                Ok(())
+            Query::Move {
+                playlist,
+                song,
+                from,
+                to,
+            } => {
+                let outcome = self.client.move_in_playlist(&playlist, &song, from, to);
+                if outcome.is_err()
+                    && let Some(page) = self.recall(&playlist).cloned()
+                {
+                    self.show_page(&playlist, page);
+                }
+                self.tasks.push_front(Task::Refresh(playlist));
+                Ok(outcome?)
             }
             Query::Update { playlist, change } => {
                 self.client.update_playlist(&playlist, &change)?;
@@ -345,6 +430,7 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 self.announce("Playlist créée");
                 Ok(())
             }
+            _ => Ok(()),
         }
     }
 
@@ -379,6 +465,12 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 Ok(())
             }
             Some(Task::Refresh(uri)) => self.refresh(&uri),
+            Some(Task::Locate {
+                song,
+                left,
+                holders,
+                failure,
+            }) => self.locate(song, left, holders, failure),
             Some(Task::Prepare(uri)) => {
                 let _ = self.prepare(&uri);
                 Ok(())

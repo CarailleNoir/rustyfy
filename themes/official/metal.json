@@ -1,0 +1,187 @@
+{
+  "name": "Métal",
+  "author": "Rustyfy",
+  "description": "Acier poli, arêtes vives et braises en dessous",
+  "colors": {
+    "window": "#0a0a0c",
+    "panel": "#17181b",
+    "surface": "#26282d",
+    "raised": "#363940",
+    "menu": "#1a1b1f",
+    "selected": "#484c55",
+    "text": "#f4f5f7",
+    "subdued": "#a9adb6",
+    "track": "#50545e",
+    "accent": "#d5d9e0",
+    "on-accent": "#0c0d10"
+  },
+  "text": {
+    "title-font": "Bahnschrift",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 3,
+    "covers": 2,
+    "buttons": 3,
+    "gap": 11,
+    "rows": 54,
+    "cards": 150
+  },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 11,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#0a0506",
+      "#4a0a05",
+      "#d4300c"
+    ],
+    "lights": [
+      {
+        "color": "#ff3a12 75%",
+        "x": 20,
+        "y": 100,
+        "size": 26
+      },
+      {
+        "color": "#ff5a1a 60%",
+        "x": 72,
+        "y": 100,
+        "size": 32
+      },
+      {
+        "color": "#8a0f08 50%",
+        "x": 100,
+        "y": 60,
+        "size": 26
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#33363d",
+        "#1b1d21",
+        "#101114",
+        "#1a1c20"
+      ],
+      "angle": 155,
+      "shine": 75,
+      "border": 1,
+      "border-fill": "#dfe5ee 34%"
+    },
+    "top": {
+      "fill": [
+        "#2c2f35",
+        "#0c0d0f"
+      ],
+      "angle": 180,
+      "radius": 0,
+      "border": 0,
+      "shine": 30
+    },
+    "page": {
+      "fill": [
+        "#41454d",
+        "#24272c",
+        "#141518",
+        "#1a1414",
+        "#4a130a"
+      ],
+      "angle": 170
+    },
+    "library": {
+      "fill": [
+        "#5c616c",
+        "#1c1e22",
+        "#484c56"
+      ],
+      "angle": 90
+    },
+    "side": {
+      "fill": [
+        "#4a4f59",
+        "#1c1e22",
+        "#101114",
+        "#451209"
+      ],
+      "angle": 190
+    },
+    "player": {
+      "fill": [
+        "#747a86",
+        "#33363d",
+        "#17181b",
+        "#3b3f47"
+      ],
+      "angle": 180
+    },
+    "menu": {
+      "fill": [
+        "#2c2f35",
+        "#141518"
+      ],
+      "shadow": 30
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": [
+        "#4d525c",
+        "#1d1f23"
+      ],
+      "hover": [
+        "#6a707c",
+        "#2c2f35"
+      ],
+      "active": [
+        "#ffffff",
+        "#9aa1ad"
+      ],
+      "shine": 60,
+      "border": 1,
+      "border-fill": "#000000 80%"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": [
+        "#ffffff 16%",
+        "#ffffff 4%"
+      ],
+      "shine": 0,
+      "border": 0
+    },
+    "fields": {
+      "fill": [
+        "#08090a",
+        "#1f2125"
+      ],
+      "shine": 20
+    },
+    "play": {
+      "fill": [
+        "#ffffff",
+        "#8e95a1",
+        "#dfe3ea"
+      ],
+      "hover": [
+        "#ffffff",
+        "#b5bbc6",
+        "#ffffff"
+      ],
+      "shine": 70
+    },
+    "rows": {
+      "hover": "#dfe5ee 13%",
+      "active": [
+        "#e02a10 55%",
+        "#e02a10 0%"
+      ],
+      "angle": 90
+    }
+  }
+}

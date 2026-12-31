@@ -46,7 +46,7 @@
       "fill": ["#1c0a40 88%", "#1c0a40 80%"],
       "radius": 38,
       "border-fill": "accent 80%",
-      "shadow-fill": "#2de2e6 40%"
+      "shadow-fill": "#7a1fd0 60%"
     },
     "menu": { "fill": ["#2a1160", "#3d1468"], "border-fill": "#2de2e6 60%" }
   },

@@ -45,6 +45,7 @@
     "all": { "fill": "text 7%", "hover": "text 13%" },
     "bubbles": { "fill": "window 62%", "hover": "raised" },
     "chips": { "active": "accent" },
+    "buttons": { "active": "accent" },
     "play": { "fill": ["#8fbcbb", "accent", "#81a1c1"], "angle": 135 },
     "tiles": { "fill": "#81a1c1 16%", "hover": "#81a1c1 30%" },
     "rows": { "hover": "#81a1c1 16%", "active": "#81a1c1 26%" },

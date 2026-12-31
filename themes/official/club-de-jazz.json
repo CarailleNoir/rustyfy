@@ -1,0 +1,140 @@
+{
+  "name": "Club de jazz",
+  "author": "Rustyfy",
+  "description": "Fumée bleue, lampe basse et cuivre du saxophone",
+  "colors": {
+    "window": "#060b16",
+    "panel": "#0c1524",
+    "surface": "#16233a",
+    "raised": "#22324e",
+    "menu": "#101a2c",
+    "selected": "#2c3f60",
+    "text": "#f6ecd9",
+    "subdued": "#a9b3c4",
+    "track": "#3c4c68",
+    "accent": "#e8a94b",
+    "on-accent": "#1c1002"
+  },
+  "text": {
+    "title-font": "Palatino Linotype",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 16,
+    "covers": 3,
+    "buttons": 16,
+    "gap": 4,
+    "rows": 56,
+    "cards": 164
+  },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 18,
+    "player-width": 66,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#050912",
+      "#0a1730",
+      "#0b1c33",
+      "#080d18"
+    ],
+    "angle": 160,
+    "lights": [
+      {
+        "color": "#f0a040 62%",
+        "x": 50,
+        "y": 0,
+        "size": 24
+      },
+      {
+        "color": "#2f5f9e 40%",
+        "x": 14,
+        "y": 40,
+        "size": 36
+      },
+      {
+        "color": "#3d6fae 34%",
+        "x": 84,
+        "y": 64,
+        "size": 42
+      },
+      {
+        "color": "#7a2f1a 45%",
+        "x": 50,
+        "y": 100,
+        "size": 34
+      }
+    ],
+    "grain": 38
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff 0%"
+    },
+    "player": {
+      "fill": [
+        "#7d5320",
+        "#5b3710",
+        "#3d230a"
+      ],
+      "radius": 44,
+      "shine": 55,
+      "border": 1,
+      "border-fill": "#ffd58a 45%",
+      "shadow": 34,
+      "shadow-fill": "#000000 60%"
+    },
+    "menu": {
+      "fill": "#101a2c 96%",
+      "border": 1,
+      "border-fill": "accent 45%",
+      "shadow": 36
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#8fb4e8 12%",
+      "hover": "#8fb4e8 22%",
+      "active": "accent"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "accent 16%"
+    },
+    "tiles": {
+      "fill": [
+        "#8fb4e8 16%",
+        "#8fb4e8 3%"
+      ],
+      "hover": [
+        "accent 40%",
+        "accent 8%"
+      ],
+      "angle": 90
+    },
+    "play": {
+      "fill": [
+        "#ffd58a",
+        "#d8892c"
+      ],
+      "hover": [
+        "#ffe2a8",
+        "#e89a3c"
+      ],
+      "shine": 50,
+      "shadow": 22,
+      "shadow-fill": "#f0a040 50%"
+    },
+    "rows": {
+      "hover": "#8fb4e8 12%",
+      "active": [
+        "accent 34%",
+        "accent 4%"
+      ],
+      "angle": 90
+    }
+  }
+}

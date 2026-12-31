@@ -336,6 +336,8 @@ export component CollectionPage inherits Rectangle {
             width: root.width - 2 * inset;
             songs: Page.songs;
             source: SongSource.page;
+            movable: Page.header.owned && Page.sort == SortKey.original && !Page.descending && Page.words == "" && !Page.loading;
+            nudge(step) => { scroll.nudge(step); }
             limit: song-limit;
             artwork: Page.header.category != "Album";
             scrolled: scroll.offset - songs-top;
@@ -356,6 +358,7 @@ export component CollectionPage inherits Rectangle {
             text: Page.header.footer;
             font-family: Theme.body;
             font-size: 12px;
+            font-weight: Theme.weight;
             color: Theme.subdued;
             wrap: word-wrap;
         }

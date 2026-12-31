@@ -4,6 +4,7 @@ use rustyfy_theme::Theme;
 use slint::{Global, TimerMode};
 
 use super::View;
+use super::history::Place;
 use crate::host;
 use crate::ui::{ThemeShelf, Workshop as WorkshopView};
 use crate::with_view;
@@ -70,11 +71,16 @@ impl View {
         }
         self.workshop.dusk.start(TimerMode::Repeated, PACE, || {
             with_view(|view| {
-                if view.workshop.draft.is_none() && !view.stage.wears(view.worn()) {
+                if !view.is_trying() && !view.stage.wears(view.worn()) {
                     view.change_clothes();
                 }
             });
         });
+    }
+
+    fn is_trying(&self) -> bool {
+        self.workshop.draft.is_some()
+            && (self.workshop.bench.is_open() || self.history.current() == &Place::Editor)
     }
 
     fn change_clothes(&mut self) {

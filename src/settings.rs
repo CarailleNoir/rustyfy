@@ -4,9 +4,11 @@ use std::path::PathBuf;
 use rustyfy_theme::Theme;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::{Map, Value};
 
 use crate::discord::Style;
 use crate::player::{Ban, Moment};
+use crate::safe;
 
 const DEFAULT_VEIL: u8 = 80;
 
@@ -82,21 +84,38 @@ impl Default for Settings {
 
 impl Settings {
     pub fn load(file: Option<PathBuf>) -> Self {
-        let saved = file
-            .as_ref()
-            .and_then(|file| fs::read_to_string(file).ok())
-            .and_then(|text| serde_json::from_str::<Self>(&text).ok());
+        let text = file.as_ref().and_then(|file| fs::read(file).ok());
+        let saved = text.map(|text| {
+            serde_json::from_slice::<Self>(&text).unwrap_or_else(|_| {
+                if let Some(file) = &file {
+                    safe::set_aside(file);
+                }
+                Self::salvage(&text)
+            })
+        });
         Self {
             file,
             ..saved.unwrap_or_default()
         }
     }
 
+    fn salvage(text: &[u8]) -> Self {
+        let fields: Map<String, Value> = serde_json::from_slice(text).unwrap_or_default();
+        let sound = fields
+            .into_iter()
+            .filter(|(key, value)| {
+                let alone = Map::from_iter([(key.clone(), value.clone())]);
+                serde_json::from_value::<Self>(alone.into()).is_ok()
+            })
+            .collect::<Map<_, _>>();
+        serde_json::from_value(sound.into()).unwrap_or_default()
+    }
+
     pub fn save(&self) {
         if let Some(file) = &self.file
             && let Ok(text) = serde_json::to_string_pretty(self)
         {
-            let _ = fs::write(file, text);
+            let _ = safe::write(file, &text);
         }
     }
 }
@@ -106,7 +125,7 @@ where
     D: Deserializer<'de>,
     T: DeserializeOwned + Default,
 {
-    let value = serde_json::Value::deserialize(deserializer)?;
+    let value = Value::deserialize(deserializer)?;
     Ok(serde_json::from_value(value).unwrap_or_default())
 }
 
@@ -131,6 +150,14 @@ mod tests {
         assert_eq!(settings.theme, Theme::default());
         assert_eq!(settings.updates, UpdatePolicy::Ask);
         Ok(())
+    }
+
+    #[test]
+    fn one_bad_field_does_not_lose_the_others() {
+        let settings = Settings::salvage(br#"{"lyrics":false,"veil":300,"memory_limit":"x"}"#);
+        assert!(!settings.lyrics);
+        assert_eq!((settings.veil, settings.memory_limit), (DEFAULT_VEIL, 250));
+        assert_eq!(Settings::salvage(b"{\"lyr"), Settings::default());
     }
 
     #[test]

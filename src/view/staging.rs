@@ -15,7 +15,7 @@ use crate::with_view;
 
 const FADE: Duration = Duration::from_millis(900);
 const TILE: (u32, u32) = (440, 208);
-const MOST_TILES: usize = 60;
+const MOST_TILES: usize = 160;
 const BLURRED: u16 = 20;
 const BURST: Duration = Duration::from_millis(250);
 const REST: Duration = Duration::from_millis(90);

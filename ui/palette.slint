@@ -43,10 +43,20 @@ export component PaletteOverlay inherits Rectangle {
     private property <length> line: 48px;
     private property <int> count: Palette.rows.length;
 
+    private property <length> top: max(24px, root.height * 0.16);
+    private property <int> shown: min(count, max(3, floor((root.height - top - 100px) / line)));
+    private property <int> first;
+    changed count => { first = 0; }
+
     function move(step: int) {
         if (count > 0) {
             Palette.chosen = mod(Palette.chosen + step + count, count);
+            first = clamp(first, Palette.chosen - shown + 1, Palette.chosen);
         }
+    }
+
+    function slide(step: int) {
+        first = clamp(first + step, 0, count - shown);
     }
 
     background: #00000066;
@@ -54,12 +64,15 @@ export component PaletteOverlay inherits Rectangle {
 
     TouchArea {
         clicked => { Actions.close-palette(); }
-        scroll-event(event) => { accept }
+        scroll-event(event) => {
+            root.slide(event.delta-y < 0px ? 1 : -1);
+            accept
+        }
     }
     Slab {
-        y: max(24px, root.height * 0.16);
+        y: top;
         width: min(620px, root.width - 48px);
-        height: 64px + count * line + (count > 0 ? 12px : 0px);
+        height: 64px + shown * line + (count > 0 ? 12px : 0px);
 
         Icon { x: 20px; y: 22px; size: 20px; glyph: Icons.search; }
         if input.text == "": Label { x: 56px; y: 16px; height: 32px; width: parent.width - 80px; text: Palette.hint; font-size: 17px; color: Theme.subdued; }
@@ -97,7 +110,8 @@ export component PaletteOverlay inherits Rectangle {
         if count > 0: Rectangle { y: 63px; height: 1px; background: Theme.line; }
         for row[index] in Palette.rows: PaletteLine {
             x: 8px;
-            y: 70px + index * line;
+            y: 70px + (index - first) * line;
+            visible: index >= first && index < first + shown;
             width: parent.width - 16px;
             entry: row;
             chosen: index == Palette.chosen;

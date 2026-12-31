@@ -43,6 +43,7 @@
     "all": { "fill": "accent 10%", "hover": "accent 20%", "border": 1, "border-fill": "accent 38%" },
     "bubbles": { "fill": "#1a0c06 62%", "hover": "#1a0c06 86%" },
     "chips": { "active": "accent" },
+    "buttons": { "active": "accent" },
     "play": { "fill": ["#f3d58d", "accent", "#a87a2c"], "angle": 145 },
     "cards": { "fill": "text 0%", "hover": "accent 14%", "border": 0 },
     "rows": { "hover": "accent 12%", "active": "accent 22%" }

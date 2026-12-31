@@ -1,0 +1,123 @@
+{
+  "name": "Techno berlinoise",
+  "author": "Rustyfy",
+  "description": "Hangar noir, stroboscope blanc, aucune couleur",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#000000",
+    "panel": "#0b0b0c",
+    "surface": "#1a1a1c",
+    "raised": "#2a2a2d",
+    "menu": "#0b0b0c",
+    "selected": "#3a3a3e",
+    "text": "#ffffff",
+    "subdued": "#a3a3a8",
+    "track": "#48484d",
+    "accent": "#ffffff",
+    "on-accent": "#000000"
+  },
+  "text": {
+    "title-font": "Bahnschrift",
+    "title-weight": 700,
+    "weight": 400
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 0,
+    "buttons": 0,
+    "gap": 2,
+    "rows": 48,
+    "cards": 128
+  },
+  "layout": {
+    "library": "right",
+    "player": "top",
+    "player-margin": 0,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#3a3a3e",
+      "#6e6e74",
+      "#1a1a1c"
+    ],
+    "angle": 90
+  },
+  "zones": {
+    "all": {
+      "fill": "#0b0b0c"
+    },
+    "top": {
+      "fill": "#000000"
+    },
+    "player": {
+      "fill": [
+        "#000000",
+        "#1c1c1f",
+        "#5c5c63",
+        "#1c1c1f",
+        "#000000"
+      ],
+      "angle": 90
+    },
+    "page": {
+      "fill": [
+        "#000000",
+        "#101012",
+        "#34343a",
+        "#0c0c0e",
+        "#000000"
+      ],
+      "angle": 112
+    },
+    "side": {
+      "fill": [
+        "#17171a",
+        "#000000"
+      ]
+    },
+    "library": {
+      "fill": "#000000"
+    },
+    "menu": {
+      "fill": "#0b0b0c",
+      "border": 2,
+      "border-fill": "text"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#000000 60%",
+      "hover": "text 24%",
+      "active": "text",
+      "border": 1,
+      "border-fill": "text 38%"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "hover": "text 14%"
+    },
+    "tiles": {
+      "fill": [
+        "#ffffff 22%",
+        "#ffffff 4%"
+      ],
+      "angle": 90,
+      "border": 0
+    },
+    "play": {
+      "fill": "text",
+      "hover": "#c8c8cc"
+    },
+    "rows": {
+      "hover": "text 14%",
+      "active": [
+        "text 40%",
+        "text 0%"
+      ],
+      "angle": 90
+    }
+  }
+}

@@ -6,8 +6,9 @@ use crate::catalog::Query;
 use crate::covers::{Artwork, CoverSize, Pixels};
 use crate::host;
 use crate::pictures;
+use crate::player::Command;
 use crate::spotify::{Entity, ItemKind, PlaylistChange, PlaylistSheet, is_liked_songs, web_link};
-use crate::ui::{Dialog, DialogKind, EntryKind, Menu, MenuEntry, MenuKind};
+use crate::ui::{Dialog, DialogKind, EntryKind, Menu, MenuEntry, MenuKind, SongSource};
 
 const NEW_PLAYLIST: &str = "Ma playlist";
 
@@ -25,7 +26,14 @@ pub struct Retouch {
 }
 
 impl Retouch {
-    pub fn apply(&self, entity: &mut Entity) {
+    pub fn settle(&mut self, entity: &mut Entity) {
+        self.name.take_if(|name| *name == entity.name);
+        self.description
+            .take_if(|description| *description == entity.description);
+        self.apply(entity);
+    }
+
+    fn apply(&self, entity: &mut Entity) {
         if let Some(name) = &self.name {
             entity.name.clone_from(name);
         }
@@ -90,6 +98,7 @@ impl View {
         let me = self.user.uri();
         !self.user.username.is_empty()
             && ItemKind::of(&entity.uri) == ItemKind::Playlist
+            && !is_liked_songs(&entity.uri)
             && entity.contributors.iter().any(|owner| owner.uri == me)
     }
 
@@ -199,6 +208,38 @@ impl View {
             self.show_header();
         }
         self.show_library();
+    }
+
+    pub(super) fn move_song(&mut self, source: SongSource, from: usize, to: usize, uri: &str) {
+        let uri = uri.to_owned();
+        if from == to {
+            return;
+        }
+        match source {
+            SongSource::Queue => {
+                self.queue.shift(from, to, &mut self.gallery);
+                self.order(Command::Rearrange { from, to, uri });
+            }
+            SongSource::Page => {
+                let Some(playlist) = self.page.as_ref().map(|open| open.page.entity.uri.clone())
+                else {
+                    return;
+                };
+                let known = self.page_songs.list.get(from);
+                if known.is_none_or(|song| song.uri != uri) || !self.owns(&playlist) {
+                    self.notify("La playlist a changé entre-temps, réessaie");
+                    return;
+                }
+                self.page_songs.shift(from, to, &mut self.gallery);
+                self.ask(Query::Move {
+                    playlist,
+                    song: uri,
+                    from,
+                    to,
+                });
+            }
+            SongSource::Search | SongSource::History => {}
+        }
     }
 
     pub(super) fn remove_song(&mut self, row: usize, uri: &str) {

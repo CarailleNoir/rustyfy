@@ -1,0 +1,125 @@
+{
+  "name": "Reggae",
+  "author": "Rustyfy",
+  "description": "Vert, or, rouge peints à la main, soleil et bois noir",
+  "font": "Trebuchet MS",
+  "colors": {
+    "window": "#120d08",
+    "panel": "#19140d",
+    "surface": "#2a2317",
+    "raised": "#3a3122",
+    "menu": "#1c160e",
+    "selected": "#4b402c",
+    "text": "#fff4d6",
+    "subdued": "#c9bb95",
+    "track": "#5c5038",
+    "accent": "#ffc21f",
+    "on-accent": "#1a1000"
+  },
+  "text": {
+    "title-font": "Trebuchet MS",
+    "title-weight": 900
+  },
+  "shape": {
+    "panels": 14,
+    "covers": 8,
+    "buttons": 16,
+    "gap": 12,
+    "rows": 58,
+    "cards": 156
+  },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 12,
+    "player-width": 100,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#0f8a3c",
+      "#1fa54a",
+      "#ffc21f",
+      "#e2341d",
+      "#b81d14"
+    ],
+    "angle": 118
+  },
+  "zones": {
+    "all": {
+      "fill": "#17120b 97%"
+    },
+    "top": {
+      "fill": "#120d08 97%",
+      "radius": 0
+    },
+    "library": {
+      "fill": [
+        "#0c4a24",
+        "#17120b"
+      ]
+    },
+    "page": {
+      "fill": [
+        "#221a0f",
+        "#15100a"
+      ]
+    },
+    "side": {
+      "fill": [
+        "#17120b",
+        "#5e150d"
+      ]
+    },
+    "player": {
+      "fill": [
+        "#0d5529",
+        "#4d3f0c",
+        "#6e180f"
+      ],
+      "angle": 90
+    },
+    "menu": {
+      "fill": "#1c160e",
+      "border": 2,
+      "border-fill": "accent",
+      "shadow": 30
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "text 11%",
+      "hover": "text 20%",
+      "active": "accent"
+    },
+    "tiles": {
+      "fill": [
+        "#1fa54a 42%",
+        "#ffc21f 22%"
+      ],
+      "hover": [
+        "#1fa54a 70%",
+        "#ffc21f 40%"
+      ],
+      "angle": 90
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#1fa54a 26%"
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#ffd661",
+      "border": 3,
+      "border-fill": "#e2341d"
+    },
+    "rows": {
+      "hover": "text 9%",
+      "active": [
+        "#e2341d 60%",
+        "#e2341d 6%"
+      ],
+      "angle": 90
+    }
+  }
+}

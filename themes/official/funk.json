@@ -1,0 +1,148 @@
+{
+  "name": "Funk",
+  "author": "Rustyfy",
+  "description": "Mandarine, moutarde et rose vif, tout en grosses courbes",
+  "colors": {
+    "window": "#e8590c",
+    "panel": "#ffb52e",
+    "surface": "#ffc861",
+    "raised": "#ffd98e",
+    "menu": "#ffd98e",
+    "selected": "#ff9a3d",
+    "text": "#34130a",
+    "subdued": "#6b2d12",
+    "track": "#b8641a",
+    "accent": "#8a0f4e",
+    "on-accent": "#ffe3a8"
+  },
+  "text": {
+    "title-font": "Trebuchet MS",
+    "title-weight": 900,
+    "weight": 500
+  },
+  "shape": {
+    "panels": 40,
+    "covers": 22,
+    "buttons": 24,
+    "gap": 14,
+    "rows": 62,
+    "cards": 158
+  },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 14,
+    "player-width": 86,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#ffa040",
+      "#f0701a",
+      "#c8420c",
+      "#a82c08"
+    ],
+    "angle": 190,
+    "lights": [
+      {
+        "color": "#ffb52e 70%",
+        "x": 0,
+        "y": 100,
+        "size": 30
+      },
+      {
+        "color": "#7a1c08 55%",
+        "x": 100,
+        "y": 100,
+        "size": 30
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "radius": 40
+    },
+    "top": {
+      "fill": "#ffffff 0%"
+    },
+    "library": {
+      "fill": [
+        "#ff86ac",
+        "#ffb0a0"
+      ]
+    },
+    "page": {
+      "fill": [
+        "#ffca5c",
+        "#ffb52e",
+        "#ff9d2e"
+      ],
+      "angle": 160
+    },
+    "side": {
+      "fill": [
+        "#ffa3bd",
+        "#ff9d6a"
+      ]
+    },
+    "player": {
+      "fill": [
+        "#fff0cc",
+        "#ffdb94"
+      ],
+      "radius": 44,
+      "shadow": 20,
+      "shadow-fill": "#5a1a06 55%"
+    },
+    "menu": {
+      "fill": "#ffe6b3",
+      "radius": 22,
+      "shadow": 30,
+      "shadow-fill": "#5a1a06 50%"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#fff0cc 75%",
+      "hover": "#fff6e0",
+      "active": "accent"
+    },
+    "fields": {
+      "fill": "#ffffff 50%",
+      "hover": "#ffffff 75%"
+    },
+    "tiles": {
+      "fill": [
+        "#ff9db8",
+        "#ffdb94"
+      ],
+      "hover": [
+        "#ffb4c9",
+        "#ffe9bd"
+      ],
+      "angle": 90,
+      "radius": 28
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#fff0cc 60%",
+      "radius": 28
+    },
+    "play": {
+      "fill": [
+        "#b8195f",
+        "#8a0f4e"
+      ],
+      "hover": [
+        "#cc2a72",
+        "#a01a5e"
+      ],
+      "radius": 44
+    },
+    "rows": {
+      "hover": "#fff0cc 55%",
+      "active": "#fff0cc 85%",
+      "radius": 28
+    }
+  }
+}

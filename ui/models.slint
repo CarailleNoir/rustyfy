@@ -309,6 +309,7 @@ export global Results {
 
 export global Queue {
     in property <[SongRow]> songs;
+    in property <bool> movable;
     in-out property <SidePanel> panel: SidePanel.playing;
 }
 
@@ -439,6 +440,7 @@ export global Actions {
     callback find-places(string);
     callback play-next(string);
     callback unqueue(int);
+    callback move-song(SongSource, int, int, string);
     callback block-song(string);
     callback block-artist(string);
     callback unblock(string);

@@ -89,6 +89,30 @@ impl Sequence {
         found.is_some()
     }
 
+    pub fn rearrange(&mut self, from: usize, to: usize) -> bool {
+        let shown: Vec<usize> = (self.position + 1..self.order.len())
+            .filter(|&position| self.is_audible(position))
+            .collect();
+        let (Some(&from), Some(&to)) = (shown.get(from), shown.get(to)) else {
+            return false;
+        };
+        let index = self.order.remove(from);
+        self.order.insert(to, index);
+        true
+    }
+
+    pub fn take(&mut self, rank: usize) -> Option<Song> {
+        let song = self.remaining().nth(rank).cloned();
+        self.withdraw(rank);
+        song
+    }
+
+    pub fn is_next(&self, rank: usize, uri: &str) -> bool {
+        self.remaining()
+            .nth(rank)
+            .is_some_and(|song| song.uri == uri)
+    }
+
     fn is_audible(&self, position: usize) -> bool {
         let index = self.order[position];
         let song = &self.songs[index];
@@ -218,6 +242,21 @@ mod tests {
             Some(sequence) => sequence,
             None => panic!("une liste valide doit donner une suite"),
         }
+    }
+
+    #[test]
+    fn songs_can_be_rearranged() {
+        let mut sequence = sequence(6, 1, false, false);
+        assert!(sequence.withdraw(1));
+        assert!(sequence.is_next(1, "4"));
+        assert!(sequence.rearrange(2, 0));
+        let after: Vec<&str> = sequence.remaining().map(|song| song.uri.as_str()).collect();
+        assert_eq!(after, ["5", "2", "4"]);
+        assert!(sequence.rearrange(0, 1));
+        let after: Vec<&str> = sequence.remaining().map(|song| song.uri.as_str()).collect();
+        assert_eq!(after, ["2", "5", "4"]);
+        assert!(!sequence.rearrange(3, 0));
+        assert_eq!(sequence.current().uri, "1");
     }
 
     #[test]

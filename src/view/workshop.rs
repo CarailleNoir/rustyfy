@@ -7,10 +7,10 @@ use rustyfy_theme::{
 };
 use slint::{Global, Image, Model, ModelRc, Timer, VecModel};
 
-use super::View;
 use super::bench::Bench;
 use super::costume::tone;
 use super::history::Place;
+use super::{Undo, View};
 use crate::background;
 use crate::github;
 use crate::host::{self, WebPanel};
@@ -198,6 +198,7 @@ const PANES: [Span; 9] = [
 pub struct Workshop {
     wardrobe: Wardrobe,
     pub(super) draft: Option<Theme>,
+    edited: Option<String>,
     pub(super) bench: Bench,
     pub(super) dusk: Timer,
     fetched: bool,
@@ -211,6 +212,7 @@ impl Workshop {
         Self {
             wardrobe,
             draft: None,
+            edited: None,
             dusk: Timer::default(),
             bench: Bench::default(),
             fetched: false,
@@ -345,18 +347,32 @@ impl View {
 
     pub(super) fn delete_theme(&mut self, index: i32) {
         if let Ok(index) = usize::try_from(index) {
-            self.workshop.wardrobe.discard(index);
+            let Some(theme) = self.workshop.wardrobe.discard(index) else {
+                return;
+            };
             self.show_themes();
+            let message = format!("« {} » est supprimé", theme.name.as_str());
+            self.offer_undo(&message, Undo::Theme(Box::new(theme)));
         }
+    }
+
+    pub(super) fn bring_back(&mut self, theme: Theme) {
+        if self.workshop.wardrobe.is_mine(&theme.slug())
+            || self.workshop.wardrobe.keep(theme).is_err()
+        {
+            self.notify("Impossible de remettre ce thème");
+        }
+        self.show_themes();
     }
 
     pub(super) fn new_theme(&mut self) {
         if self.workshop.draft.is_none() {
             let mut theme = self.worn().clone();
-            theme.name = Text::cleaned("Mon thème");
+            theme.name = Text::cleaned(&self.workshop.wardrobe.free_name("Mon thème"));
             theme.description = Text::default();
             self.sign(&mut theme);
             self.workshop.draft = Some(theme);
+            self.workshop.edited = None;
         }
         self.open_editor();
     }
@@ -366,10 +382,12 @@ impl View {
             return;
         };
         if from != ThemeShelf::Mine {
-            theme.name = Text::cleaned(&format!("{} perso", theme.name.as_str()));
+            let name = format!("{} perso", theme.name.as_str());
+            theme.name = Text::cleaned(&self.workshop.wardrobe.free_name(&name));
             theme.description = Text::default();
             self.sign(&mut theme);
         }
+        self.workshop.edited = (from == ThemeShelf::Mine).then(|| theme.slug());
         self.close_bench();
         self.workshop.draft = Some(theme);
         self.open_editor();
@@ -381,6 +399,7 @@ impl View {
 
     pub(super) fn try_theme(&mut self, theme: Theme) {
         self.workshop.draft = Some(theme);
+        self.workshop.edited = None;
         self.open_editor();
     }
 
@@ -546,10 +565,16 @@ impl View {
             self.notify("Un thème officiel porte déjà ce nom");
             return None;
         }
+        let slug = theme.slug();
+        if self.workshop.edited.as_ref() != Some(&slug) && self.workshop.wardrobe.is_mine(&slug) {
+            self.notify("Tu as déjà un thème à ce nom, choisis-en un autre");
+            return None;
+        }
         if let Err(error) = self.workshop.wardrobe.keep(theme.clone()) {
             self.notify(&format!("Impossible d’enregistrer : {error}"));
             return None;
         }
+        self.workshop.edited = Some(slug);
         theme
             .author
             .as_str()

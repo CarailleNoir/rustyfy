@@ -1,3 +1,4 @@
+mod absence;
 mod artwork;
 mod bench;
 mod blocked;
@@ -28,8 +29,10 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
+use rustyfy_theme::Theme;
 use slint::{Color, ComponentHandle, Global, ModelRc, SharedString, Timer, VecModel};
 
+use self::absence::Absence;
 use self::artwork::Gallery;
 use self::history::{History, Place};
 use self::menus::{Editing, Retouch};
@@ -66,6 +69,7 @@ const MEBIBYTE: usize = 1024 * 1024;
 const SHORTCUTS: usize = 8;
 const SHELF_CARDS: usize = 20;
 const NOTICE_TIME: Duration = Duration::from_secs(4);
+const UNDO_TIME: Duration = Duration::from_secs(12);
 const LIKED_TINT: Tint = Tint([83, 60, 160]);
 const NEUTRAL_TINT: Tint = Tint([83, 83, 83]);
 
@@ -106,7 +110,7 @@ pub struct View {
     taskbar: Option<Taskbar>,
     settings: Settings,
     own: Entries,
-    missing: Vec<CoverKey>,
+    missing: HashMap<CoverKey, Absence>,
     second_look: Timer,
     store: Option<Store>,
     handle: Option<isize>,
@@ -120,7 +124,8 @@ pub struct View {
     update_checked: bool,
     restarting: Rc<Cell<bool>>,
     me: Weak<RefCell<View>>,
-    undo: Option<Query>,
+    undo: Option<Undo>,
+    sought: Option<String>,
     journal: Journal,
     watch: Stopwatch,
     listened: Songs,
@@ -128,6 +133,11 @@ pub struct View {
     pose: Pose,
     choices: Vec<Choice>,
     twins: Vec<(usize, String)>,
+}
+
+enum Undo {
+    Ask(Query),
+    Theme(Box<Theme>),
 }
 
 #[derive(Default)]
@@ -197,7 +207,7 @@ impl View {
             taskbar: None,
             settings,
             own: Entries::new(CoverSize::Card),
-            missing: Vec::new(),
+            missing: HashMap::new(),
             second_look: Timer::default(),
             store,
             handle: None,
@@ -212,6 +222,7 @@ impl View {
             restarting: Rc::default(),
             me: Weak::new(),
             undo: None,
+            sought: None,
             journal,
             watch: Stopwatch::default(),
             listened: Songs::default(),
@@ -267,7 +278,8 @@ impl View {
             }
             Event::LoginOpened => session.set_stage(Stage::Opened),
             Event::Playback(playback) => self.show_playback(*playback),
-            Event::Queue(songs) => {
+            Event::Queue { songs, movable } => {
+                Queue::get(&self.window).set_movable(movable);
                 let unknown = songs
                     .iter()
                     .filter(|song| song.details.is_none())
@@ -311,19 +323,30 @@ impl View {
                     1 => "Supprimé de la playlist".to_owned(),
                     count => format!("{count} titres supprimés de la playlist"),
                 };
-                self.offer_undo(&message, Query::PutBack { playlist, songs });
+                self.offer_undo(&message, Undo::Ask(Query::PutBack { playlist, songs }));
             }
-            News::Whereabouts { song, playlists } => self.show_places(&song, &playlists),
+            News::StillRemoved { playlist, songs } => {
+                let message = match songs.len() {
+                    1 => "Un titre n’a pas pu être remis".to_owned(),
+                    count => format!("{count} titres n’ont pas pu être remis"),
+                };
+                self.offer_undo(&message, Undo::Ask(Query::PutBack { playlist, songs }));
+            }
+            News::Whereabouts { song, playlists } => {
+                if self.sought.take_if(|sought| *sought == song).is_some() {
+                    self.show_places(&song, &playlists);
+                }
+            }
             News::Edited { playlist, change } => self.retouch(playlist, change),
             News::Library(items) => {
                 self.library = items;
                 self.show_library();
             }
             News::Entities(entities) => {
-                let retouches = &self.known.retouches;
+                let retouches = &mut self.known.retouches;
                 let named = entities.into_iter().map(|mut entity| {
-                    if let Some(retouch) = retouches.get(&entity.uri) {
-                        retouch.apply(&mut entity);
+                    if let Some(retouch) = retouches.get_mut(&entity.uri) {
+                        retouch.settle(&mut entity);
                     }
                     (entity.uri.clone(), entity)
                 });
@@ -363,9 +386,10 @@ impl View {
     pub fn hang(&mut self, key: &CoverKey, artwork: Option<Artwork>) {
         let Some(artwork) = artwork else {
             self.gallery.forget(key);
-            self.missing.push(key.clone());
+            self.missing.entry(key.clone()).or_default().repeat();
             return;
         };
+        self.missing.remove(key);
         let piece = self.gallery.store(key.clone(), artwork);
         let image = &piece.image;
         for entries in [&self.library_rows, &self.playlist_rows, &self.shortcuts]
@@ -412,7 +436,8 @@ impl View {
     }
 
     fn look_again(&mut self) {
-        for key in std::mem::take(&mut self.missing) {
+        self.missing.retain(|_, absence| absence.is_hopeful());
+        for (key, _) in self.missing.iter().filter(|(_, absence)| absence.is_due()) {
             self.gallery.piece(Some(&key.url), key.size);
         }
     }
@@ -450,28 +475,34 @@ impl View {
     }
 
     fn notify(&self, message: &str) {
+        self.announce(message, NOTICE_TIME);
+    }
+
+    fn announce(&self, message: &str, time: Duration) {
         let session = Session::get(&self.window);
         session.set_undo(SharedString::default());
         session.set_message(message.into());
         let weak = self.window.as_weak();
         self.notice
-            .start(slint::TimerMode::SingleShot, NOTICE_TIME, move || {
+            .start(slint::TimerMode::SingleShot, time, move || {
                 if let Some(window) = weak.upgrade() {
                     Session::get(&window).set_message(SharedString::default());
                 }
             });
     }
 
-    fn offer_undo(&mut self, message: &str, query: Query) {
-        self.undo = Some(query);
-        self.notify(message);
+    fn offer_undo(&mut self, message: &str, undo: Undo) {
+        self.undo = Some(undo);
+        self.announce(message, UNDO_TIME);
         Session::get(&self.window).set_undo("Annuler".into());
     }
 
     fn undo(&mut self) {
         Session::get(&self.window).set_message(SharedString::default());
-        if let Some(query) = self.undo.take() {
-            self.ask(query);
+        match self.undo.take() {
+            Some(Undo::Ask(query)) => self.ask(query),
+            Some(Undo::Theme(theme)) => self.bring_back(*theme),
+            None => {}
         }
     }
 
@@ -776,8 +807,8 @@ impl View {
         if self.history.current() != &Place::Entity(page.entity.uri.clone()) {
             return;
         }
-        if let Some(retouch) = self.known.retouches.get(&page.entity.uri) {
-            retouch.apply(&mut page.entity);
+        if let Some(retouch) = self.known.retouches.get_mut(&page.entity.uri) {
+            retouch.settle(&mut page.entity);
         }
         self.present(page, true);
     }

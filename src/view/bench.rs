@@ -8,6 +8,7 @@ use slint::{Global, ModelRc, Timer, TimerMode, VecModel};
 use super::View;
 use super::history::Place;
 use crate::host;
+use crate::safe;
 use crate::themes;
 use crate::ui::{Chapter, Example, Guide, Setting, Workshop as WorkshopView};
 use crate::with_view;
@@ -22,6 +23,12 @@ pub struct Bench {
     broken: bool,
     touched: Option<SystemTime>,
     watch: Timer,
+}
+
+impl Bench {
+    pub fn is_open(&self) -> bool {
+        self.file.is_some()
+    }
 }
 
 impl View {
@@ -44,6 +51,9 @@ impl View {
         let folder = store.bench();
         let file = folder.join(themes::file_name(draft));
         let text = draft.to_file(&format!("./{SCHEMA}"));
+        if fs::read_to_string(&file).is_ok_and(|known| known != text) {
+            safe::set_aside(&file);
+        }
         let schema = serde_json::to_string_pretty(&reference::schema()).unwrap_or_default();
         let ready = fs::create_dir_all(&folder)
             .and_then(|()| fs::write(folder.join(SCHEMA), schema))

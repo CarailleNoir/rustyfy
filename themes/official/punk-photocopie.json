@@ -1,0 +1,106 @@
+{
+  "name": "Punk photocopié",
+  "author": "Rustyfy",
+  "description": "Papier rose fluo, colle, ciseaux et machine à écrire",
+  "font": "Courier New",
+  "colors": {
+    "window": "#8f8f8c",
+    "panel": "#ffffff",
+    "surface": "#f1f1ee",
+    "raised": "#dededa",
+    "menu": "#ffffff",
+    "selected": "#c9c9c4",
+    "text": "#0a0a0a",
+    "subdued": "#2b2b2b",
+    "track": "#9a9a96",
+    "accent": "#0a0a0a",
+    "on-accent": "#ffe600"
+  },
+  "text": {
+    "title-font": "Courier New",
+    "title-weight": 900,
+    "weight": 700
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 0,
+    "buttons": 0,
+    "gap": 18,
+    "rows": 54,
+    "cards": 146
+  },
+  "layout": {
+    "library": "left",
+    "player": "bottom",
+    "player-margin": 10,
+    "player-width": 84,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#d6d6d2",
+      "#7c7c79",
+      "#c4c4c0",
+      "#6a6a67"
+    ],
+    "angle": 128,
+    "grain": 100
+  },
+  "zones": {
+    "all": {
+      "shadow": 14,
+      "shadow-fill": "#000000 62%"
+    },
+    "top": {
+      "fill": "#ffffff 88%",
+      "shadow": 0
+    },
+    "library": {
+      "fill": "#ffe600"
+    },
+    "page": {
+      "fill": "#ff7fb6"
+    },
+    "side": {
+      "fill": [
+        "#ffffff",
+        "#e4e4e0"
+      ]
+    },
+    "player": {
+      "fill": "#ffe600"
+    },
+    "menu": {
+      "fill": "#ffffff",
+      "border": 2,
+      "border-fill": "text",
+      "shadow": 20
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff",
+      "hover": "#ffe600",
+      "active": "#0a0a0a",
+      "shadow": 7,
+      "shadow-fill": "#000000 50%"
+    },
+    "cards": {
+      "fill": "#ffffff",
+      "hover": "#ffe600",
+      "radius": 0
+    },
+    "tiles": {
+      "fill": "#ffffff",
+      "hover": "#ffe600"
+    },
+    "play": {
+      "fill": "#0a0a0a",
+      "hover": "#3a3a3a"
+    },
+    "rows": {
+      "hover": "#ffffff 55%",
+      "active": "#ffe600"
+    }
+  }
+}

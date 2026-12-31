@@ -433,6 +433,10 @@ export component ScrollArea inherits Rectangle {
 
     public function reset() { view.content-y = 0px; }
 
+    public function nudge(step: length) {
+        view.content-y = clamp(view.content-y - step, -travel, 0px);
+    }
+
     public function glide(target: length) {
         settle.running = false;
         gliding = true;
@@ -547,6 +551,7 @@ export component Card inherits Plaque {
         text: entry.subtitle;
         font-family: Theme.body;
         font-size: 14px;
+        font-weight: Theme.weight;
         color: Theme.subdued;
         wrap: word-wrap;
         overflow: elide;
@@ -640,6 +645,7 @@ export component Field inherits Plaque {
         accessible-label: name;
         font-family: Theme.body;
         font-size: 14px;
+        font-weight: Theme.weight;
         color: Theme.text;
         selection-background-color: Theme.accent;
         selection-foreground-color: Theme.on-accent;

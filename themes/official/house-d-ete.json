@@ -1,0 +1,157 @@
+{
+  "name": "House d'été",
+  "author": "Rustyfy",
+  "description": "Bassin turquoise, serviette blanche et bouée jaune",
+  "colors": {
+    "window": "#1fb4cc",
+    "panel": "#f4fdff",
+    "surface": "#dcf6fa",
+    "raised": "#c5eef5",
+    "menu": "#ffffff",
+    "selected": "#a6e0ea",
+    "text": "#06343f",
+    "subdued": "#34616b",
+    "track": "#6fb0bc",
+    "accent": "#d63a16",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-weight": 900
+  },
+  "shape": {
+    "panels": 18,
+    "covers": 12,
+    "buttons": 16,
+    "gap": 12,
+    "rows": 58,
+    "cards": 152
+  },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 16,
+    "player-width": 64,
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": [
+      "#7be6ea",
+      "#25bdd6",
+      "#0c8fb8"
+    ],
+    "angle": 165,
+    "lights": [
+      {
+        "color": "#e8fffb 75%",
+        "x": 22,
+        "y": 16,
+        "size": 18
+      },
+      {
+        "color": "#b8fff4 60%",
+        "x": 62,
+        "y": 64,
+        "size": 22
+      },
+      {
+        "color": "#e8fffb 55%",
+        "x": 88,
+        "y": 34,
+        "size": 14
+      },
+      {
+        "color": "#0a78a6 60%",
+        "x": 10,
+        "y": 92,
+        "size": 30
+      },
+      {
+        "color": "#c8fff8 50%",
+        "x": 40,
+        "y": 100,
+        "size": 16
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff 58%",
+      "blur": 14,
+      "refraction": 100,
+      "saturation": 150,
+      "shine": 70
+    },
+    "top": {
+      "fill": "#ffffff 0%",
+      "blur": 0,
+      "refraction": 0,
+      "shine": 0,
+      "saturation": 100
+    },
+    "page": {
+      "fill": [
+        "#ffffff 90%",
+        "#ffffff 62%"
+      ],
+      "refraction": 40
+    },
+    "player": {
+      "fill": [
+        "#ffe45c",
+        "#ffc91f"
+      ],
+      "radius": 44,
+      "shine": 80,
+      "shadow": 26,
+      "shadow-fill": "#04506a 55%"
+    },
+    "menu": {
+      "fill": "#ffffff",
+      "shadow": 30,
+      "shadow-fill": "#04506a 40%"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 72%",
+      "hover": "#ffffff",
+      "active": "accent"
+    },
+    "fields": {
+      "fill": "#25bdd6 18%",
+      "hover": "#25bdd6 28%"
+    },
+    "chips": {
+      "fill": "#25bdd6 20%",
+      "hover": "#25bdd6 34%"
+    },
+    "tiles": {
+      "fill": [
+        "#7be6ea 45%",
+        "#7be6ea 14%"
+      ],
+      "hover": [
+        "#7be6ea 75%",
+        "#7be6ea 35%"
+      ],
+      "angle": 90,
+      "radius": 14
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#7be6ea 36%",
+      "radius": 16
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#ea5531",
+      "shadow": 16,
+      "shadow-fill": "accent 45%"
+    },
+    "rows": {
+      "hover": "#25bdd6 16%",
+      "active": "#ffd83d 60%",
+      "radius": 14
+    }
+  }
+}

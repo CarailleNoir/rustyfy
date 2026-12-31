@@ -1,0 +1,102 @@
+{
+  "name": "Slow",
+  "author": "Rustyfy",
+  "description": "Tout baigne dans la couleur de la chanson, en grand",
+  "colors": {
+    "window": "#0b0a0c",
+    "panel": "#141216",
+    "surface": "#242128",
+    "raised": "#342f3a",
+    "menu": "#1a181d",
+    "selected": "#46404e",
+    "text": "#fff8f2",
+    "subdued": "#c8c0c4",
+    "track": "#57515c",
+    "accent": "#fff8f2",
+    "on-accent": "#141216"
+  },
+  "text": {
+    "title-font": "Georgia",
+    "title-weight": 400
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 28,
+    "buttons": 20,
+    "gap": 0,
+    "rows": 70,
+    "cards": 196
+  },
+  "layout": {
+    "library": "right",
+    "player": "bottom",
+    "player-margin": 0,
+    "player-width": 100,
+    "gradients": true
+  },
+  "backdrop": {
+    "fill": [
+      "#0b0a0c",
+      "#0b0a0c"
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "cover 26%"
+    },
+    "top": {
+      "fill": "cover 40%"
+    },
+    "library": {
+      "fill": "cover 40%"
+    },
+    "page": {
+      "fill": [
+        "cover 58%",
+        "cover 20%"
+      ]
+    },
+    "side": {
+      "fill": [
+        "cover 40%",
+        "cover 66%"
+      ]
+    },
+    "player": {
+      "fill": "cover 66%"
+    },
+    "menu": {
+      "fill": "#1a181d",
+      "border": 2,
+      "border-fill": "cover",
+      "radius": 24,
+      "shadow": 36
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "text 13%",
+      "hover": "text 24%",
+      "active": "accent"
+    },
+    "tiles": {
+      "fill": "#000000 26%",
+      "hover": "text 18%",
+      "radius": 28
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "text 11%",
+      "radius": 32
+    },
+    "play": {
+      "fill": "accent",
+      "hover": "#ead9cc"
+    },
+    "rows": {
+      "hover": "text 11%",
+      "active": "text 20%",
+      "radius": 30
+    }
+  }
+}
