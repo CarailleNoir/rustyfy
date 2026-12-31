@@ -16,7 +16,7 @@ Au premier lancement, Rustyfy récupère le lecteur officiel chez Spotify (170 M
 
 ## En plus de Spotify
 
-- **Thèmes** : une quarantaine fournis, un éditeur dans l'application, un [guide](themes/GUIDE.md) pour créer le tien et le [partager](themes/README.md)
+- **Thèmes** : plus de soixante fournis, un éditeur dans l'application, un [guide](themes/GUIDE.md) pour créer le tien et le [partager](themes/README.md)
 - **Ctrl + K** : tout trouver et tout lancer au clavier
 - Mini-lecteur, plein écran avec paroles, minuterie d'arrêt
 - Tri et recherche dans chaque playlist, doublons repérés

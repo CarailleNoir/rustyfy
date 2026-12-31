@@ -1,0 +1,89 @@
+{
+  "name": "Galerie",
+  "author": "Rustyfy",
+  "description": "Cadres blancs accrochés devant la pochette",
+  "font": "Corbel",
+  "colors": {
+    "window": "#ffffff",
+    "panel": "#ffffff",
+    "surface": "#f3f3f2",
+    "raised": "#e9e9e7",
+    "menu": "#ffffff",
+    "selected": "#dcdcd9",
+    "text": "#141414",
+    "subdued": "#5c5c5a",
+    "track": "#cfcfcc",
+    "accent": "#141414",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-weight": 400,
+    "weight": 400
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 0,
+    "buttons": 0,
+    "gap": 26,
+    "rows": 60,
+    "cards": 170
+  },
+  "layout": {
+    "gradients": false,
+    "player-margin": 26,
+    "player-width": 70
+  },
+  "backdrop": {
+    "source": "cover",
+    "fill": [
+      "#d8d4cc",
+      "#a8a49c"
+    ],
+    "blur": 34,
+    "saturation": 170,
+    "dim": 0
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff",
+      "shadow": 24,
+      "shadow-fill": "#000000 45%"
+    },
+    "top": {
+      "fill": "#ffffff",
+      "shadow": 0
+    },
+    "player": {
+      "fill": "#ffffff"
+    },
+    "menu": {
+      "border": 1,
+      "border-fill": "text"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 0%",
+      "hover": "cover 22%",
+      "active": "text",
+      "border": 1,
+      "border-fill": "text 30%"
+    },
+    "cards": {
+      "border": 0,
+      "hover": "cover 14%"
+    },
+    "play": {
+      "fill": "text"
+    },
+    "tiles": {
+      "border": 0,
+      "fill": "cover 14%",
+      "hover": "cover 28%"
+    },
+    "rows": {
+      "hover": "cover 16%",
+      "active": "cover 26%"
+    }
+  }
+}

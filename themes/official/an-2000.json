@@ -1,0 +1,124 @@
+{
+  "name": "An 2000",
+  "author": "Rustyfy",
+  "description": "Métal brossé et boutons bleus en gel",
+  "font": "Verdana",
+  "colors": {
+    "window": "#b8c2ce",
+    "panel": "#e8edf3",
+    "surface": "#ffffff",
+    "raised": "#d8e2ee",
+    "menu": "#f2f5f9",
+    "selected": "#a9c8ee",
+    "text": "#0e1c30",
+    "subdued": "#43546a",
+    "track": "#a3afbd",
+    "accent": "#0b63d8",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Verdana",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 20,
+    "covers": 8,
+    "buttons": 16,
+    "gap": 8,
+    "rows": 54,
+    "cards": 146
+  },
+  "layout": {
+    "gradients": false,
+    "player": "bottom",
+    "player-margin": 8,
+    "player-width": 100
+  },
+  "backdrop": {
+    "fill": [
+      "#e9eef3",
+      "#a7b3c1",
+      "#dfe6ed",
+      "#98a5b4",
+      "#d3dbe4"
+    ],
+    "angle": 168,
+    "grain": 18
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#fbfcfe",
+        "#dfe5ec"
+      ],
+      "border": 1,
+      "border-fill": "#7d8b9c",
+      "shine": 90,
+      "shadow": 8,
+      "shadow-fill": "#1c2c44 45%"
+    },
+    "top": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "shine": 0,
+      "shadow": 0
+    },
+    "player": {
+      "fill": [
+        "#ffffff",
+        "#cdd6e0",
+        "#aebac8",
+        "#d6dee7"
+      ],
+      "radius": 44
+    },
+    "library": {
+      "fill": [
+        "#dbe9fb",
+        "#b4cff0"
+      ]
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": [
+        "#ffffff",
+        "#d4dce6",
+        "#f4f7fa"
+      ],
+      "hover": [
+        "#e8f4ff",
+        "#a8d0fa",
+        "#dcefff"
+      ],
+      "active": [
+        "#2f86ee",
+        "#0a4fb8",
+        "#1f74de"
+      ],
+      "border": 1,
+      "border-fill": "#6f8096",
+      "shine": 60
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "shine": 0,
+      "hover": "#8cc6ff 40%",
+      "radius": 14
+    },
+    "play": {
+      "fill": [
+        "#4f9ef5",
+        "#0a4fb8",
+        "#1f7ae6"
+      ],
+      "border-fill": "#083c90",
+      "shine": 100
+    },
+    "rows": {
+      "hover": "#8cc6ff 35%",
+      "active": "accent 26%"
+    }
+  }
+}

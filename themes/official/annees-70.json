@@ -1,0 +1,121 @@
+{
+  "name": "Années 70",
+  "author": "Rustyfy",
+  "description": "Orange, brun et moutarde, arrondis de salon",
+  "font": "Trebuchet MS",
+  "colors": {
+    "window": "#2b140a",
+    "panel": "#3c1d0f",
+    "surface": "#5a2d16",
+    "raised": "#74401f",
+    "menu": "#46230f",
+    "selected": "#8a4a1e",
+    "text": "#fff0d2",
+    "subdued": "#e6c08e",
+    "track": "#7a5030",
+    "accent": "#ff9a2e",
+    "on-accent": "#2b140a"
+  },
+  "text": {
+    "title-font": "Trebuchet MS",
+    "title-weight": 800
+  },
+  "shape": {
+    "panels": 40,
+    "covers": 14,
+    "buttons": 16,
+    "gap": 12,
+    "rows": 58,
+    "cards": 154
+  },
+  "layout": {
+    "gradients": false,
+    "player": "top",
+    "player-margin": 12,
+    "player-width": 100
+  },
+  "backdrop": {
+    "fill": [
+      "#5a2410",
+      "#c4481a",
+      "#f08a24",
+      "#f2c14e",
+      "#f7e3b0"
+    ],
+    "angle": 90
+  },
+  "zones": {
+    "all": {
+      "fill": "panel"
+    },
+    "top": {
+      "fill": [
+        "#7c2f12",
+        "#5a2a10",
+        "#4a3110"
+      ],
+      "angle": 90,
+      "radius": 28
+    },
+    "library": {
+      "fill": [
+        "#a8431a",
+        "#7c2f12"
+      ]
+    },
+    "side": {
+      "fill": [
+        "#6b4a10",
+        "#4a3110"
+      ]
+    },
+    "player": {
+      "fill": [
+        "#a8431a",
+        "#7c2f12",
+        "#5a2a10"
+      ],
+      "angle": 90,
+      "radius": 44
+    },
+    "menu": {
+      "fill": "#5a2d16",
+      "radius": 22,
+      "border": 2,
+      "border-fill": "accent 70%",
+      "shadow": 24
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffb347 18%",
+      "hover": "#ffb347 32%",
+      "active": "accent",
+      "radius": 20
+    },
+    "bubbles": {
+      "fill": "#3c1d0f",
+      "hover": "#74401f"
+    },
+    "tiles": {
+      "fill": [
+        "#c4541c",
+        "#8a5a14"
+      ],
+      "hover": [
+        "#dc6a2a",
+        "#a8701c"
+      ],
+      "angle": 90
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#ffb347 18%",
+      "radius": 22
+    },
+    "rows": {
+      "hover": "#ffb347 18%",
+      "active": "accent 26%"
+    }
+  }
+}

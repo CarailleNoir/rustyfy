@@ -1,0 +1,114 @@
+{
+  "name": "Années 90",
+  "author": "Rustyfy",
+  "description": "Bureau turquoise et fenêtres grises en relief",
+  "font": "Tahoma",
+  "colors": {
+    "window": "#c6c6c6",
+    "panel": "#ffffff",
+    "surface": "#ffffff",
+    "raised": "#dcdcdc",
+    "menu": "#c6c6c6",
+    "selected": "#b0b8d8",
+    "text": "#000000",
+    "subdued": "#3a3a3a",
+    "track": "#8a8a8a",
+    "accent": "#00007b",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 0,
+    "covers": 0,
+    "buttons": 0,
+    "gap": 8,
+    "rows": 50,
+    "cards": 140
+  },
+  "layout": {
+    "gradients": false,
+    "player-margin": 0
+  },
+  "backdrop": {
+    "fill": "#008080"
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#dedede",
+        "#c6c6c6",
+        "#b4b4b4"
+      ],
+      "angle": 135,
+      "border": 2,
+      "border-fill": "#ffffff 90%",
+      "shadow": 4,
+      "shadow-fill": "#000000 60%"
+    },
+    "top": {
+      "fill": [
+        "#dedede",
+        "#c6c6c6"
+      ]
+    },
+    "page": {
+      "fill": "#ffffff",
+      "border-fill": "#808080"
+    },
+    "player": {
+      "fill": [
+        "#dedede",
+        "#c6c6c6"
+      ]
+    },
+    "side": {
+      "fill": "#ffffe1",
+      "border": 1,
+      "border-fill": "text"
+    },
+    "menu": {
+      "fill": "#c6c6c6"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": [
+        "#f4f4f4",
+        "#d2d2d2",
+        "#bdbdbd"
+      ],
+      "angle": 165,
+      "hover": [
+        "#ffffff",
+        "#e2e2e2",
+        "#cdcdcd"
+      ],
+      "active": "accent",
+      "border": 1,
+      "border-fill": "#404040",
+      "shadow": 3,
+      "shadow-fill": "#000000 50%"
+    },
+    "bubbles": {
+      "fill": "#ffffff",
+      "hover": "#f0f0ff"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "accent 14%",
+      "border": 0
+    },
+    "play": {
+      "fill": "accent"
+    },
+    "rows": {
+      "hover": "accent 14%",
+      "active": "accent 24%"
+    },
+    "fields": {
+      "fill": "#ffffff"
+    }
+  }
+}

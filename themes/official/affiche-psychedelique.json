@@ -1,0 +1,159 @@
+{
+  "name": "Affiche psychédélique",
+  "author": "Rustyfy",
+  "description": "Volutes orange, magenta et violet, tout ondule",
+  "colors": {
+    "window": "#3a0a5e",
+    "panel": "#4a0f6e",
+    "surface": "#7a1a86",
+    "raised": "#a02a90",
+    "menu": "#5a1078",
+    "selected": "#c0309a",
+    "text": "#fff3c4",
+    "subdued": "#ffc9a8",
+    "track": "#8a3a8e",
+    "accent": "#c8f03c",
+    "on-accent": "#2a0545"
+  },
+  "text": {
+    "title-font": "Georgia",
+    "title-weight": 900
+  },
+  "shape": {
+    "panels": 40,
+    "covers": 20,
+    "buttons": 16,
+    "gap": 14,
+    "rows": 58,
+    "cards": 150
+  },
+  "layout": {
+    "gradients": false,
+    "library": "right",
+    "player-margin": 14,
+    "player-width": 80
+  },
+  "backdrop": {
+    "fill": [
+      "#ff8a14",
+      "#ff2f7e",
+      "#7a1fd0",
+      "#ff2f7e",
+      "#ffb014"
+    ],
+    "angle": 125,
+    "lights": [
+      {
+        "color": "#c8f03c 90%",
+        "x": 4,
+        "y": 96,
+        "size": 22
+      },
+      {
+        "color": "#19c8b8 85%",
+        "x": 96,
+        "y": 4,
+        "size": 24
+      },
+      {
+        "color": "#ffe14a 90%",
+        "x": 50,
+        "y": 0,
+        "size": 20
+      },
+      {
+        "color": "#ff4a10 90%",
+        "x": 60,
+        "y": 100,
+        "size": 26
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#4a0f6e 88%",
+        "#8c1470 82%"
+      ],
+      "angle": 155,
+      "border": 4,
+      "border-fill": "#ff9a1f"
+    },
+    "top": {
+      "fill": [
+        "#a0145a",
+        "#4a0f6e",
+        "#0a4a6a"
+      ],
+      "angle": 90,
+      "radius": 28,
+      "border": 3,
+      "border-fill": "#ffd23c"
+    },
+    "library": {
+      "fill": [
+        "#0b6a5c",
+        "#0a4a6a"
+      ],
+      "border-fill": "accent"
+    },
+    "side": {
+      "fill": [
+        "#b8341a",
+        "#a0145a"
+      ],
+      "border-fill": "#ffd23c"
+    },
+    "player": {
+      "fill": [
+        "#0a4a6a",
+        "#4a0f6e",
+        "#a0145a"
+      ],
+      "angle": 90,
+      "radius": 44,
+      "border-fill": "#ff5aa8"
+    },
+    "menu": {
+      "fill": [
+        "#4a0f6e",
+        "#7a1470"
+      ],
+      "radius": 26
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ff5aa8 26%",
+      "hover": "#ff9a1f 45%",
+      "active": "accent",
+      "radius": 22
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "hover": "#ff9a1f 24%",
+      "radius": 28
+    },
+    "bubbles": {
+      "fill": "#3a0a5e 82%",
+      "hover": "#7a1470"
+    },
+    "tiles": {
+      "fill": [
+        "#ff7a1f 40%",
+        "#ff3a9a 40%"
+      ],
+      "angle": 90
+    },
+    "play": {
+      "fill": [
+        "#e8ff5a",
+        "#9ae020"
+      ]
+    },
+    "rows": {
+      "hover": "#ff9a1f 24%",
+      "active": "accent 22%"
+    }
+  }
+}

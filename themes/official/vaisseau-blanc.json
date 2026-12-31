@@ -1,0 +1,129 @@
+{
+  "name": "Vaisseau blanc",
+  "author": "Rustyfy",
+  "description": "Coque blanche, joints lumineux, vide autour",
+  "font": "Bahnschrift",
+  "colors": {
+    "window": "#e6eaee",
+    "panel": "#f4f6f8",
+    "surface": "#e4e8ec",
+    "raised": "#d5dbe1",
+    "menu": "#ffffff",
+    "selected": "#c7d3dc",
+    "text": "#10151b",
+    "subdued": "#4b5762",
+    "track": "#b4bfc8",
+    "accent": "#d93a00",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Bahnschrift",
+    "title-weight": 600
+  },
+  "shape": {
+    "panels": 16,
+    "covers": 6,
+    "buttons": 8,
+    "gap": 10,
+    "rows": 54,
+    "cards": 146
+  },
+  "layout": {
+    "gradients": false,
+    "player": "top",
+    "player-margin": 6,
+    "player-width": 100
+  },
+  "backdrop": {
+    "fill": [
+      "#05080c",
+      "#101820"
+    ],
+    "lights": [
+      {
+        "color": "#35d6ff",
+        "x": 0,
+        "y": 40,
+        "size": 30
+      },
+      {
+        "color": "#8af0ff",
+        "x": 66,
+        "y": 55,
+        "size": 26
+      },
+      {
+        "color": "#ff6a1a",
+        "x": 100,
+        "y": 100,
+        "size": 24
+      },
+      {
+        "color": "#35d6ff",
+        "x": 40,
+        "y": 100,
+        "size": 26
+      },
+      {
+        "color": "#35d6ff",
+        "x": 40,
+        "y": 18,
+        "size": 30
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#ffffff",
+        "#e6eaee"
+      ],
+      "shine": 60
+    },
+    "top": {
+      "fill": [
+        "#ffffff",
+        "#eef1f4"
+      ]
+    },
+    "player": {
+      "fill": [
+        "#eef1f4",
+        "#d9dfe5"
+      ],
+      "radius": 14
+    },
+    "menu": {
+      "fill": "#ffffff",
+      "shadow": 30
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff",
+      "hover": "#dfe6ec",
+      "active": "text",
+      "border": 1,
+      "border-fill": "#9aa8b4 70%"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "hover": "#ffffff"
+    },
+    "tiles": {
+      "fill": [
+        "#ffffff",
+        "#dce3e9"
+      ]
+    },
+    "play": {
+      "fill": "accent",
+      "border": 0
+    },
+    "rows": {
+      "hover": "#cfd9e1 60%",
+      "active": "accent 14%"
+    }
+  }
+}

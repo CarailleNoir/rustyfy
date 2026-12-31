@@ -1,0 +1,126 @@
+{
+  "name": "Sous-marin",
+  "author": "Rustyfy",
+  "description": "Hublots de laiton ouverts sur les profondeurs",
+  "colors": {
+    "window": "#0a1c20",
+    "panel": "#0e3038",
+    "surface": "#17434c",
+    "raised": "#205863",
+    "menu": "#123a43",
+    "selected": "#2a6a74",
+    "text": "#fdf0d0",
+    "subdued": "#cfe0d6",
+    "track": "#5c8686",
+    "accent": "#f0b84a",
+    "on-accent": "#1c1204"
+  },
+  "text": {
+    "title-font": "Georgia",
+    "title-weight": 700,
+    "weight": 500
+  },
+  "shape": {
+    "panels": 40,
+    "covers": 16,
+    "buttons": 16,
+    "gap": 14,
+    "rows": 58,
+    "cards": 150
+  },
+  "layout": {
+    "gradients": false,
+    "library": "right",
+    "player-margin": 14,
+    "player-width": 74
+  },
+  "backdrop": {
+    "fill": [
+      "#2a1a0c",
+      "#4a3014",
+      "#1c1208"
+    ],
+    "angle": 110,
+    "lights": [
+      {
+        "color": "#1fa8b8 80%",
+        "x": 42,
+        "y": 40,
+        "size": 34
+      },
+      {
+        "color": "#7fe8d8 70%",
+        "x": 30,
+        "y": 8,
+        "size": 18
+      },
+      {
+        "color": "#0f5a70 90%",
+        "x": 60,
+        "y": 90,
+        "size": 34
+      },
+      {
+        "color": "#e0a040 50%",
+        "x": 96,
+        "y": 0,
+        "size": 22
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#12525e 70%",
+        "#041a22 86%"
+      ],
+      "blur": 10,
+      "refraction": 90,
+      "border": 4,
+      "border-fill": "#c8923c",
+      "shine": 70,
+      "shadow": 18,
+      "shadow-fill": "#000000 60%"
+    },
+    "player": {
+      "fill": [
+        "#7a5220",
+        "#4a2e0e",
+        "#2e1b08"
+      ],
+      "border-fill": "#f0cc80"
+    },
+    "menu": {
+      "fill": "#0e323b 96%",
+      "radius": 24,
+      "border": 3,
+      "refraction": 0
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#04181e 55%",
+      "hover": "#f0b84a 30%",
+      "active": "accent",
+      "border": 1,
+      "border-fill": "#d8a450 70%"
+    },
+    "cards": {
+      "fill": "#ffffff 0%",
+      "border": 0,
+      "hover": "#f0b84a 18%",
+      "radius": 24
+    },
+    "play": {
+      "fill": [
+        "#ffd884",
+        "#c88a2c"
+      ],
+      "shine": 60
+    },
+    "rows": {
+      "hover": "#f0b84a 18%",
+      "active": "accent 26%"
+    }
+  }
+}

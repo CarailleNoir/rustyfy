@@ -1,0 +1,105 @@
+{
+  "name": "Tableau noir",
+  "author": "Rustyfy",
+  "description": "Craie blanche et jaune, cadre en bois clair",
+  "font": "Segoe Print",
+  "colors": {
+    "window": "#3a2412",
+    "panel": "#24382f",
+    "surface": "#304a3e",
+    "raised": "#3d5c4e",
+    "menu": "#2a4137",
+    "selected": "#4d7060",
+    "text": "#f6f4ea",
+    "subdued": "#c4d2c4",
+    "track": "#5e7c6c",
+    "accent": "#ffe07a",
+    "on-accent": "#24382f"
+  },
+  "text": {
+    "title-font": "Segoe Script",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 4,
+    "covers": 2,
+    "buttons": 4,
+    "gap": 12,
+    "rows": 60,
+    "cards": 148
+  },
+  "layout": {
+    "gradients": false,
+    "player-margin": 12,
+    "player-width": 100
+  },
+  "backdrop": {
+    "fill": [
+      "#c08a52",
+      "#a8713c",
+      "#b98048",
+      "#9c6632"
+    ],
+    "angle": 85,
+    "grain": 60
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#2b4338",
+        "#1f3229"
+      ],
+      "angle": 150,
+      "border": 3,
+      "border-fill": "#6e451f",
+      "shadow": 14,
+      "shadow-fill": "#3a2008 60%"
+    },
+    "top": {
+      "fill": [
+        "#4a2c14",
+        "#5e3a1c"
+      ],
+      "border": 0,
+      "shadow": 0
+    },
+    "player": {
+      "fill": [
+        "#6a4320",
+        "#4a2c14"
+      ],
+      "border-fill": "#8a5a2c"
+    },
+    "menu": {
+      "fill": "menu",
+      "border-fill": "#a87440",
+      "shadow": 24
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "text 5%",
+      "hover": "text 16%",
+      "active": "accent",
+      "border": 2,
+      "border-fill": "text 60%"
+    },
+    "tiles": {
+      "border-fill": "text 40%"
+    },
+    "cards": {
+      "fill": "text 0%",
+      "border": 0,
+      "hover": "text 10%"
+    },
+    "play": {
+      "fill": "text 5%",
+      "border-fill": "accent",
+      "border": 3
+    },
+    "rows": {
+      "hover": "text 10%",
+      "active": "accent 20%"
+    }
+  }
+}

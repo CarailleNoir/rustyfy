@@ -1,0 +1,132 @@
+{
+  "name": "Aquarelle",
+  "author": "Rustyfy",
+  "description": "Lavis légers sur papier à grain",
+  "font": "Constantia",
+  "colors": {
+    "window": "#fbf8f1",
+    "panel": "#fbf8f1",
+    "surface": "#f0ece2",
+    "raised": "#e6e1d5",
+    "menu": "#fdfbf5",
+    "selected": "#d5dfe6",
+    "text": "#2c3348",
+    "subdued": "#5a6076",
+    "track": "#c3c4cc",
+    "accent": "#2f6f9f",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-font": "Constantia",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 18,
+    "covers": 10,
+    "buttons": 16,
+    "gap": 10,
+    "rows": 60,
+    "cards": 156
+  },
+  "layout": {
+    "gradients": false,
+    "library": "right",
+    "player": "bottom"
+  },
+  "backdrop": {
+    "fill": [
+      "#fdfaf3",
+      "#f8f4ea"
+    ],
+    "grain": 45,
+    "lights": [
+      {
+        "color": "#6fb4d8 92%",
+        "x": 2,
+        "y": 10,
+        "size": 24
+      },
+      {
+        "color": "#f29a84 85%",
+        "x": 30,
+        "y": 100,
+        "size": 24
+      },
+      {
+        "color": "#f6cf6a 85%",
+        "x": 72,
+        "y": 2,
+        "size": 20
+      },
+      {
+        "color": "#8cc49a 88%",
+        "x": 100,
+        "y": 60,
+        "size": 24
+      },
+      {
+        "color": "#a894d0 55%",
+        "x": 56,
+        "y": 60,
+        "size": 20
+      },
+      {
+        "color": "#5a9ac8 80%",
+        "x": 80,
+        "y": 100,
+        "size": 22
+      }
+    ]
+  },
+  "zones": {
+    "all": {
+      "fill": "#ffffff 0%"
+    },
+    "page": {
+      "fill": "#fffdf8 46%",
+      "blur": 0
+    },
+    "menu": {
+      "fill": "menu",
+      "border": 1,
+      "border-fill": "accent 30%",
+      "shadow": 26,
+      "shadow-fill": "#2f6f9f 25%"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#ffffff 60%",
+      "hover": "#ffffff 92%",
+      "active": "accent",
+      "border": 1,
+      "border-fill": "accent 26%"
+    },
+    "tiles": {
+      "border": 0,
+      "fill": [
+        "#8fc4dc 45%",
+        "#f2b8a8 40%"
+      ],
+      "angle": 90,
+      "radius": 14
+    },
+    "cards": {
+      "border": 0,
+      "fill": "#ffffff 0%",
+      "hover": "#ffffff 60%",
+      "radius": 16
+    },
+    "play": {
+      "border": 0,
+      "fill": [
+        "#3f86b8",
+        "#2f6f9f"
+      ]
+    },
+    "rows": {
+      "hover": "accent 10%",
+      "active": "accent 18%"
+    }
+  }
+}

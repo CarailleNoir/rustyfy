@@ -1,0 +1,77 @@
+{
+  "name": "Labyrinthe",
+  "author": "Rustyfy",
+  "description": "Murs bleus, pastilles jaunes, partie en cours",
+  "font": "Cascadia Mono",
+  "colors": {
+    "window": "#000000",
+    "panel": "#000000",
+    "surface": "#0a0a3a",
+    "raised": "#14145a",
+    "menu": "#05051e",
+    "selected": "#1c1c86",
+    "text": "#ffffff",
+    "subdued": "#ffb8ae",
+    "track": "#2a2ab0",
+    "accent": "#ffe600",
+    "on-accent": "#000000"
+  },
+  "text": {
+    "title-font": "Cascadia Mono",
+    "title-weight": 700,
+    "weight": 500
+  },
+  "shape": {
+    "panels": 18,
+    "covers": 4,
+    "buttons": 16,
+    "gap": 8,
+    "rows": 52,
+    "cards": 140
+  },
+  "layout": {
+    "gradients": false,
+    "library": "right",
+    "player": "top",
+    "player-margin": 8,
+    "player-width": 100
+  },
+  "zones": {
+    "all": {
+      "fill": "#000000",
+      "border": 4,
+      "border-fill": "#2a38ff"
+    },
+    "player": {
+      "border-fill": "#ff3b30"
+    },
+    "side": {
+      "border-fill": "#ff9ad5"
+    },
+    "library": {
+      "border-fill": "#28e0e8"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "#000000",
+      "hover": "#2a38ff",
+      "active": "accent",
+      "border": 2,
+      "border-fill": "#2a38ff"
+    },
+    "cards": {
+      "fill": "#000000",
+      "border": 0,
+      "hover": "#2a38ff 45%"
+    },
+    "play": {
+      "fill": "accent",
+      "border": 0
+    },
+    "rows": {
+      "hover": "#2a38ff 45%",
+      "active": "#2a38ff 80%"
+    }
+  }
+}

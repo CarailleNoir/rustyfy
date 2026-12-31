@@ -1,0 +1,95 @@
+{
+  "name": "Argile",
+  "author": "Rustyfy",
+  "description": "Une seule matière claire, modelée par la lumière",
+  "colors": {
+    "window": "#e4e2ea",
+    "panel": "#e4e2ea",
+    "surface": "#ecebf1",
+    "raised": "#f5f4f8",
+    "menu": "#ecebf1",
+    "selected": "#d2cfe0",
+    "text": "#2e2a3e",
+    "subdued": "#5f5a74",
+    "track": "#bdb9cc",
+    "accent": "#6a4fe0",
+    "on-accent": "#ffffff"
+  },
+  "text": {
+    "title-weight": 800
+  },
+  "shape": {
+    "panels": 32,
+    "covers": 18,
+    "buttons": 16,
+    "gap": 20,
+    "rows": 60,
+    "cards": 150
+  },
+  "layout": {
+    "gradients": false,
+    "player-margin": 20,
+    "player-width": 78
+  },
+  "backdrop": {
+    "fill": [
+      "#eceaf1",
+      "#d8d5e2"
+    ],
+    "angle": 140
+  },
+  "zones": {
+    "all": {
+      "fill": [
+        "#eeedf3",
+        "#e0dee8"
+      ],
+      "angle": 140,
+      "shadow": 26,
+      "shadow-fill": "#6a6290 38%",
+      "shine": 80
+    },
+    "player": {
+      "radius": 44
+    },
+    "menu": {
+      "radius": 24,
+      "shadow": 36
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": [
+        "#f6f5fa",
+        "#dddae6"
+      ],
+      "angle": 140,
+      "hover": [
+        "#ffffff",
+        "#eae8f0"
+      ],
+      "active": [
+        "#6f55e6",
+        "#5238c4"
+      ],
+      "shadow": 10,
+      "shadow-fill": "#6a6290 40%",
+      "shine": 70
+    },
+    "cards": {
+      "radius": 26
+    },
+    "play": {
+      "fill": [
+        "#8a70f5",
+        "#5a3fd0"
+      ],
+      "shadow": 14,
+      "shadow-fill": "accent 50%"
+    },
+    "rows": {
+      "hover": "#ffffff 60%",
+      "active": "accent 16%"
+    }
+  }
+}

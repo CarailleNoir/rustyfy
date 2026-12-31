@@ -234,7 +234,7 @@ export component CollectionPage inherits Rectangle {
                 heading: true;
                 font-weight: min(900, Theme.title-weight + 100);
                 font-size: title-size;
-                height: Page.header.title == "" ? 0px : title-size * 1.25;
+                height: Page.header.title == "" ? 0px : max(title-size * 1.25, self.preferred-height);
             }
             if artist && Page.header.verified: HorizontalLayout {
                 spacing: 8px;

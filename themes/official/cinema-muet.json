@@ -1,0 +1,96 @@
+{
+  "name": "Cinéma muet",
+  "author": "Rustyfy",
+  "description": "La pochette en noir et blanc, pellicule et cartons",
+  "font": "Palatino Linotype",
+  "colors": {
+    "window": "#0a0a0a",
+    "panel": "#121211",
+    "surface": "#24241f",
+    "raised": "#33332d",
+    "menu": "#161614",
+    "selected": "#45443c",
+    "text": "#f7f3e6",
+    "subdued": "#c0bbaa",
+    "track": "#57554c",
+    "accent": "#f7f3e6",
+    "on-accent": "#0a0a0a"
+  },
+  "text": {
+    "title-font": "Palatino Linotype",
+    "title-weight": 700
+  },
+  "shape": {
+    "panels": 2,
+    "covers": 0,
+    "buttons": 0,
+    "gap": 16,
+    "rows": 58,
+    "cards": 150
+  },
+  "layout": {
+    "gradients": false,
+    "player-margin": 16,
+    "player-width": 58
+  },
+  "backdrop": {
+    "source": "cover",
+    "fill": [
+      "#3a3a36",
+      "#0a0a0a"
+    ],
+    "blur": 4,
+    "saturation": 0,
+    "dim": 0,
+    "grain": 70
+  },
+  "zones": {
+    "all": {
+      "fill": "#0a0a09 84%",
+      "saturation": 0,
+      "blur": 10,
+      "border": 1,
+      "border-fill": "text 45%"
+    },
+    "top": {
+      "fill": "#0a0a09 80%",
+      "border": 0
+    },
+    "library": {
+      "border": 0,
+      "fill": "#0a0a09 88%"
+    },
+    "player": {
+      "fill": "#0a0a09 80%",
+      "border": 3,
+      "border-fill": "text 80%"
+    },
+    "page": {
+      "border": 3,
+      "border-fill": "text 80%"
+    },
+    "menu": {
+      "fill": "menu",
+      "border": 3,
+      "border-fill": "text 80%"
+    }
+  },
+  "parts": {
+    "all": {
+      "fill": "text 8%",
+      "hover": "text 22%",
+      "active": "text",
+      "border": 1,
+      "border-fill": "text 50%"
+    },
+    "cards": {
+      "fill": "text 0%",
+      "border": 0,
+      "hover": "text 12%"
+    },
+    "rows": {
+      "hover": "text 12%",
+      "active": "text 20%"
+    }
+  }
+}
