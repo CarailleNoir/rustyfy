@@ -52,6 +52,8 @@
     "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 16%", "shine": 0, "border": 0, "radius": 8 },
     "play": { "fill": ["#ffffff", "#a9e0fa"], "angle": 125, "shadow": 18, "shadow-fill": "#ffffff 40%" },
     "rows": { "hover": "#ffffff 14%", "active": "#ffffff 22%", "radius": 6 },
+    "tiles": { "fill": ["window 52%", "window 26%"], "hover": ["window 70%", "window 44%"] },
+    "fields": { "fill": ["window 52%", "window 34%"], "hover": ["window 70%", "window 50%"] },
     "bubbles": { "fill": ["window 62%", "window 36%"], "hover": ["window 80%", "window 58%"] }
   }
 }

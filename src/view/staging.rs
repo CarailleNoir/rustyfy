@@ -108,7 +108,11 @@ impl View {
     }
 
     pub(super) fn follow_blueprint(&mut self) {
-        if !self.stage.theme.is_scenic() || Session::get(&self.window).get_mini() {
+        if Session::get(&self.window).get_mini() {
+            return;
+        }
+        if !self.stage.theme.is_scenic() {
+            self.redraw_scene();
             return;
         }
         let now = Instant::now();
@@ -136,18 +140,18 @@ impl View {
         }
         let view = Dress::get(&self.window);
         let theme = &self.stage.theme;
+        let blueprint = self.window.get_blueprint();
+        view.set_scene_width(blueprint.width);
+        view.set_scene_height(blueprint.height);
         view.set_scenic(theme.is_scenic());
         if !theme.is_scenic() {
             view.set_scene(Image::default());
             view.set_former_scene(Image::default());
             return;
         }
-        let blueprint = self.window.get_blueprint();
         let Some(frame) = self.frame() else {
             return;
         };
-        view.set_scene_width(blueprint.width);
-        view.set_scene_height(blueprint.height);
         let zones = zones(&blueprint);
         view.set_scene(painted(
             theme,

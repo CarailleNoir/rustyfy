@@ -17,6 +17,7 @@ export component ImmersiveView inherits Rectangle {
     clip: true;
 
     Image { width: 100%; height: 100%; source: Session.glow; }
+    if split: Rectangle { background: @linear-gradient(90deg, #00000000 35%, #00000059 60%); }
     rest := Timer { interval: 3s; running: root.awake; triggered => { root.awake = false; } }
     area := TouchArea {
         mouse-cursor: root.awake ? default : none;

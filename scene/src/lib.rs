@@ -23,6 +23,8 @@ const MOST_THREADS: usize = 8;
 const ROWS_EACH: usize = 64;
 const GRAIN: f32 = 26.0;
 const CHANNELS: usize = 3;
+const SHADE: f32 = 0.62;
+const SHADE_FADE: f32 = 28.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Area {
@@ -76,6 +78,11 @@ pub fn render(
         .map(|(zone, area)| Glass::new(&theme.plate(*zone), palette, *area, frame.scale, &backdrop))
         .collect();
     let canvases = blurred(&backdrop, &glasses, frame.scale);
+    let veils: Vec<Shade> = zones
+        .iter()
+        .filter(|(zone, _)| wallpaper.is_some() && theme.is_bare(*zone))
+        .map(|(_, area)| Shade::new(*area, frame.scale))
+        .collect();
     let sharp = wallpaper.map(|picture| {
         let fit = Fit::cover(whole(width), whole(frame.height as usize), picture);
         (picture, fit)
@@ -100,6 +107,9 @@ pub fn render(
                 }
             })
             .collect();
+        for veil in &veils {
+            veil.cover(middle, &mut colors, dim.color);
+        }
         for glass in &glasses {
             glass.shade(middle, &mut colors);
         }
@@ -119,6 +129,33 @@ pub fn render(
         }
     };
     in_parallel(pixels, width * CHANNELS, row);
+}
+
+struct Shade {
+    top: f32,
+    bottom: f32,
+    fade: f32,
+}
+
+impl Shade {
+    fn new(area: Area, scale: f32) -> Self {
+        Self {
+            top: area.y * scale,
+            bottom: (area.y + area.height) * scale,
+            fade: SHADE_FADE * scale,
+        }
+    }
+
+    fn cover(&self, y: f32, colors: &mut [Rgb], window: Rgb) {
+        let outside = (self.top - y).max(y - self.bottom).max(0.0);
+        if outside >= self.fade {
+            return;
+        }
+        let share = SHADE * ease(1.0 - outside / self.fade);
+        for color in colors {
+            *color = mix(*color, window, share);
+        }
+    }
 }
 
 fn in_parallel(pixels: &mut [u8], stride: usize, row: impl Fn(usize, &mut [u8]) + Sync) {
@@ -244,6 +281,13 @@ mod tests {
 
     use super::*;
 
+    const TOP: Area = Area {
+        x: 0.0,
+        y: 0.0,
+        width: 200.0,
+        height: 1.0,
+    };
+
     fn painted(text: &str, decor: Decor<'_>) -> Option<Vec<u8>> {
         let theme = Theme::parse(text).ok()?;
         let frame = Frame {
@@ -263,7 +307,7 @@ mod tests {
             &theme.palette(Color(0)),
             frame,
             decor,
-            &[(Zone::Page, page)],
+            &[(Zone::Page, page), (Zone::Top, TOP)],
             &mut pixels,
         );
         Some(pixels)
@@ -300,7 +344,8 @@ mod tests {
         };
         let text = r#"{"name":"a","zones":{"all":{"fill":"panel 5%","blur":10}}}"#;
         let pixels = painted(text, decor).unwrap_or_default();
-        assert!(at(&pixels, 5, 5)[0] > 250);
+        assert!(at(&pixels, 5, 0)[0] < 130);
+        assert!(at(&pixels, 5, 110)[0] > 250);
         assert!(at(&pixels, 100, 60)[0] < 130);
     }
 

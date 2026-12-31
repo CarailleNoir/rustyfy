@@ -35,6 +35,7 @@
   },
   "parts": {
     "all": { "fill": "#ffd9b0 14%", "hover": "#ffd9b0 28%" },
+    "bubbles": { "fill": "window 48%", "hover": "window 68%" },
     "chips": { "active": "accent" },
     "buttons": { "active": "accent" },
     "cards": { "fill": "accent 0%", "hover": "#ffd9b0 16%", "radius": 12 },

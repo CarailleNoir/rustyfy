@@ -34,6 +34,7 @@
   },
   "zones": {
     "all": { "fill": ["window 22%", "window 72%"], "blur": 14, "saturation": 130, "border": 1, "border-fill": "accent 16%" },
+    "top": { "fill": ["window 34%", "window 62%"] },
     "player": { "fill": ["window 40%", "window 80%"], "radius": 0, "border": 0 },
     "menu": { "fill": "menu 78%", "blur": 34, "border-fill": "accent 30%", "shadow": 30 }
   },

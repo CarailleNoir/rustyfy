@@ -36,12 +36,14 @@ export component Verses inherits Rectangle {
             spacing: 14px;
             for line[index] in Lyrics.lines: verse := Text {
                 private property <bool> active: Lyrics.active == index;
+                private property <float> seen: clamp((root.height + scroll.offset - self.y) / (self.height + 32px), 0, 1);
+                private property <color> hue: Lyrics.state != LyricsState.synced || active || touch.has-hover ? sung : index < Lyrics.active ? past : coming;
                 text: line.text != "" ? line.text : Lyrics.state == LyricsState.synced ? "♪" : " ";
                 font-family: Theme.title;
                 font-size: letter;
                 font-weight: 700;
                 wrap: word-wrap;
-                color: Lyrics.state != LyricsState.synced || active || touch.has-hover ? sung : index < Lyrics.active ? past : coming;
+                color: hue.transparentize(1 - seen);
                 changed active => {
                     if (self.active) {
                         root.follow(self.y, self.height);

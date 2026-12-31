@@ -11,7 +11,7 @@
     "selected": "#4d4768",
     "text": "#ffffff",
     "subdued": "#cdc8e0",
-    "track": "#5b5574",
+    "track": "#8a83aa",
     "accent": "#ffd9f4",
     "on-accent": "#2b1030"
   },
@@ -38,7 +38,7 @@
     "all": { "fill": "#ffffff 12%", "hover": "#ffffff 24%", "shine": 80, "radius": 44 },
     "chips": { "active": ["#ffc4ec", "#c9d4ff", "#c2ffe9"], "angle": 90 },
     "buttons": { "active": ["#ffc4ec", "#c9d4ff", "#c2ffe9"], "angle": 90 },
-    "tiles": { "fill": ["#ff8ad6 22%", "#8fb8ff 18%", "#7dffd6 20%"], "hover": ["#ff8ad6 40%", "#8fb8ff 34%", "#7dffd6 38%"], "angle": 90 },
+    "tiles": { "fill": ["#8a2f70 64%", "#3c4c94 64%", "#1c6f62 64%"], "hover": ["#a83f8a 78%", "#5064b4 78%", "#2a8a7a 78%"], "angle": 90 },
     "cards": { "fill": "#ffffff 0%", "hover": "#ffffff 14%", "shine": 0, "border": 0, "radius": 32 },
     "play": { "fill": ["#ffb8ea", "#c4ccff", "#b0ffe4", "#fff0b0"], "angle": 135, "shine": 80, "shadow": 20, "shadow-fill": "#c79bff 45%" },
     "rows": { "hover": "#ffffff 12%", "active": ["#ff8ad6 28%", "#8fb8ff 24%", "#7dffd6 20%"], "angle": 90, "radius": 26 },

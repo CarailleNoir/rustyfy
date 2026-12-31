@@ -369,11 +369,11 @@ export component EditorPage inherits Sheet {
         height: 92px;
         finish: Theme.tile;
         natural: Theme.corner(8px);
-        Label { x: 16px; y: 14px; width: parent.width - 330px; height: 22px; strong: true; text: Workshop.file == "" ? "Mode développeur" : Workshop.fault == "" ? "En direct" : "À corriger"; color: Workshop.fault != "" ? #ff8a7a : Workshop.file != "" ? Theme.accent : Theme.text; }
+        Label { x: 16px; y: 14px; width: parent.width - tools.width - 48px; height: 22px; strong: true; text: Workshop.file == "" ? "Mode développeur" : Workshop.fault == "" ? "En direct" : "À corriger"; color: Workshop.fault != "" ? #ff8a7a : Workshop.file != "" ? Theme.accent : Theme.text; }
         Text {
             x: 16px;
             y: 36px;
-            width: parent.width - 330px;
+            width: parent.width - tools.width - 48px;
             height: 44px;
             text: Workshop.fault != "" ? Workshop.fault : Workshop.file != "" ? "Enregistre le fichier : Rustyfy suit tout de suite, sur toutes les pages." : "Écris le thème dans ton éditeur de texte et regarde Rustyfy changer en direct.";
             font-family: Theme.body;
@@ -383,7 +383,7 @@ export component EditorPage inherits Sheet {
             wrap: word-wrap;
             overflow: elide;
         }
-        HorizontalLayout {
+        tools := HorizontalLayout {
             x: parent.width - self.width - 16px;
             width: self.preferred-width;
             height: 32px;

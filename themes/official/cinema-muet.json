@@ -41,7 +41,7 @@
     ],
     "blur": 4,
     "saturation": 0,
-    "dim": 0,
+    "dim": 30,
     "grain": 70
   },
   "zones": {

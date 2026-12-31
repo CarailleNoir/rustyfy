@@ -21,6 +21,7 @@
   "backdrop": { "fill": ["#4b3b6b", "#5e3c60", "#3a4775"], "angle": 115 },
   "zones": {
     "all": { "fill": "panel" },
+    "top": { "fill": "window 50%", "shadow": 0 },
     "player": {
       "fill": ["#3b3556", "#463a58", "#363d60"],
       "angle": 90,

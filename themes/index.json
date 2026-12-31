@@ -822,12 +822,12 @@
         },
         "tiles": {
           "fill": [
-            "#c4541c",
-            "#8a5a14"
+            "#9c3d12",
+            "#6a440e"
           ],
           "hover": [
-            "#dc6a2a",
-            "#a8701c"
+            "#b84c18",
+            "#845614"
           ],
           "angle": 90
         },
@@ -1303,6 +1303,12 @@
           "border": 1,
           "border-fill": "accent 16%"
         },
+        "top": {
+          "fill": [
+            "window 34%",
+            "window 62%"
+          ]
+        },
         "player": {
           "fill": [
             "window 40%",
@@ -1380,7 +1386,7 @@
         "selected": "#6f130c",
         "text": "#fff3dc",
         "subdued": "#f6d3ba",
-        "track": "#8d3a2d",
+        "track": "#d97f6c",
         "accent": "#ffd35c",
         "on-accent": "#14110f"
       },
@@ -1959,7 +1965,7 @@
         "selected": "#4d4768",
         "text": "#ffffff",
         "subdued": "#cdc8e0",
-        "track": "#5b5574",
+        "track": "#8a83aa",
         "accent": "#ffd9f4",
         "on-accent": "#2b1030"
       },
@@ -2109,14 +2115,14 @@
         },
         "tiles": {
           "fill": [
-            "#ff8ad6 22%",
-            "#8fb8ff 18%",
-            "#7dffd6 20%"
+            "#8a2f70 64%",
+            "#3c4c94 64%",
+            "#1c6f62 64%"
           ],
           "hover": [
-            "#ff8ad6 40%",
-            "#8fb8ff 34%",
-            "#7dffd6 38%"
+            "#a83f8a 78%",
+            "#5064b4 78%",
+            "#2a8a7a 78%"
           ],
           "angle": 90
         },
@@ -2226,8 +2232,10 @@
           "hover": "raised"
         },
         "bubbles": {
-          "fill": "panel",
-          "hover": "surface"
+          "fill": "surface",
+          "hover": "raised",
+          "border": 1,
+          "border-fill": "text 16%"
         },
         "chips": {
           "fill": "text 0%",
@@ -2436,6 +2444,10 @@
       "zones": {
         "all": {
           "fill": "panel"
+        },
+        "top": {
+          "fill": "window 50%",
+          "shadow": 0
         },
         "player": {
           "fill": [
@@ -2676,7 +2688,7 @@
         "angle": 180,
         "blur": 4,
         "saturation": 0,
-        "dim": 0,
+        "dim": 30,
         "grain": 70
       },
       "zones": {
@@ -3015,6 +3027,10 @@
           "fill": "#ffd9b0 14%",
           "hover": "#ffd9b0 28%"
         },
+        "bubbles": {
+          "fill": "window 48%",
+          "hover": "window 68%"
+        },
         "chips": {
           "active": "accent"
         },
@@ -3196,10 +3212,30 @@
           "border": 0,
           "radius": 8
         },
+        "tiles": {
+          "fill": [
+            "window 52%",
+            "window 26%"
+          ],
+          "hover": [
+            "window 70%",
+            "window 44%"
+          ]
+        },
         "rows": {
           "hover": "#ffffff 14%",
           "active": "#ffffff 22%",
           "radius": 6
+        },
+        "fields": {
+          "fill": [
+            "window 52%",
+            "window 34%"
+          ],
+          "hover": [
+            "window 70%",
+            "window 50%"
+          ]
         }
       }
     },
@@ -4881,7 +4917,7 @@
         "text": "#f1fbef",
         "subdued": "#c0e2cf",
         "track": "#2f7a60",
-        "accent": "#ff9478",
+        "accent": "#ffab94",
         "on-accent": "#2c0702"
       },
       "shape": {
@@ -4929,10 +4965,10 @@
       "zones": {
         "all": {
           "fill": [
-            "#17714f",
-            "#0b523b",
-            "#094432",
-            "#0f6048"
+            "#125c42",
+            "#0b4d38",
+            "#094030",
+            "#0e5640"
           ],
           "angle": 148,
           "shine": 95,
@@ -4941,24 +4977,24 @@
         },
         "library": {
           "fill": [
-            "#1a7455",
-            "#11644a",
-            "#0b4e3a"
+            "#14634a",
+            "#0f5741",
+            "#0b4a37"
           ],
           "radius": 44
         },
         "page": {
           "fill": [
-            "#14704f",
-            "#0a4b37",
-            "#083c2c"
+            "#115c42",
+            "#0a4735",
+            "#083a2b"
           ]
         },
         "player": {
           "fill": [
-            "#1b7a59",
-            "#0d5841",
-            "#0a4735"
+            "#14654b",
+            "#0d533d",
+            "#0a4433"
           ],
           "radius": 44
         },
@@ -4991,6 +5027,7 @@
           "fill": "#d6ffe6 0%",
           "hover": "#d6ffe6 14%",
           "shine": 0,
+          "border": 0,
           "radius": 28
         },
         "rows": {
@@ -5221,8 +5258,8 @@
         "menu": "#1d202b",
         "selected": "#454b5e",
         "text": "#ffffff",
-        "subdued": "#c9cddb",
-        "track": "#5b6072",
+        "subdued": "#dde1ec",
+        "track": "#a5adc6",
         "accent": "#ffffff",
         "on-accent": "#14161f"
       },
@@ -5271,7 +5308,7 @@
         ],
         "blur": 42,
         "saturation": 125,
-        "dim": 34,
+        "dim": 52,
         "grain": 0
       },
       "zones": {
@@ -5512,7 +5549,7 @@
         "text": "#000000",
         "subdued": "#4c4c4c",
         "track": "#bdbdbd",
-        "accent": "#e3001b",
+        "accent": "#d6001a",
         "on-accent": "#ffffff"
       },
       "shape": {
@@ -5557,14 +5594,14 @@
         "library": {
           "fill": [
             "#ffffff",
-            "#c4c4c4"
+            "#d8d8d8"
           ]
         },
         "side": {
           "fill": [
             "#ffffff",
             "#ffffff",
-            "#c4c4c4"
+            "#d8d8d8"
           ]
         },
         "player": {
@@ -6467,8 +6504,8 @@
         "text": "#0a0a0a",
         "subdued": "#3d3a33",
         "track": "#b9b2a0",
-        "accent": "#d63a00",
-        "on-accent": "#0a0a0a"
+        "accent": "#a82800",
+        "on-accent": "#ffffff"
       },
       "shape": {
         "panels": 0,
@@ -6496,7 +6533,7 @@
           "border-fill": "text"
         },
         "library": {
-          "fill": "#ff9ecb"
+          "fill": "#ffa9d1"
         },
         "page": {
           "fill": "panel"
@@ -6524,8 +6561,8 @@
           "active": "text"
         },
         "play": {
-          "fill": "#ff7a4d",
-          "hover": "window",
+          "fill": "#d63a00",
+          "hover": "text",
           "border": 3,
           "border-fill": "text"
         },

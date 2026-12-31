@@ -279,7 +279,7 @@ export component CollectionPage inherits Rectangle {
             clicked => { Actions.set-saved(Page.header.uri, !Page.header.saved); }
         }
         if Page.header.savable: more := IconButton {
-            x: inset + (artist ? 124px + follow-width : 144px);
+            x: inset + (artist ? 132px + follow-width : 144px);
             y: header-height + 24px;
             glyph: Icons.more;
             size: 24px;

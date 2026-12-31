@@ -114,7 +114,7 @@ export component DialogOverlay inherits Rectangle {
         }
         Slab {
             width: Dialog.kind == DialogKind.delete ? 420px : 540px;
-            height: Dialog.kind == DialogKind.edit ? 332px : Dialog.kind == DialogKind.delete ? 176px : clamp(160px + Dialog.twins.length * 48px, 208px, min(560px, root.height - 80px));
+            height: Dialog.kind == DialogKind.edit ? 332px : Dialog.kind == DialogKind.delete ? 176px : 156px + clamp(Dialog.twins.length, 1, max(1, floor((min(560px, root.height - 80px) - 156px) / 48px))) * 48px;
             if Dialog.kind == DialogKind.edit: EditPlaylist { }
             if Dialog.kind == DialogKind.delete: DeletePlaylist { }
             if Dialog.kind == DialogKind.duplicates: TwinsDialog { }

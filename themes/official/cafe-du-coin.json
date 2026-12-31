@@ -34,7 +34,7 @@
   },
   "parts": {
     "all": { "fill": "surface", "hover": "raised" },
-    "bubbles": { "fill": "panel", "hover": "surface" },
+    "bubbles": { "fill": "surface", "hover": "raised", "border": 1, "border-fill": "text 16%" },
     "chips": {
       "fill": "text 0%",
       "hover": "text 8%",
