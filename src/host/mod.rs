@@ -37,15 +37,16 @@ use macos as platform;
 #[cfg(windows)]
 use windows as platform;
 
-pub use cache::used as cache_used;
+pub use cache::{music as music_folder, used as cache_used};
 #[cfg(windows)]
-pub use desk::{PICTURES_AVAILABLE, copy, pasted, pick_picture, take_focus};
+pub use desk::{PICTURES_AVAILABLE, clock_offset, copy, open, pasted, pick_picture, take_focus};
 #[cfg(windows)]
 pub use media::MediaPanel;
 #[cfg(not(windows))]
 pub use plain::{
-    Ear, Frame, Instance, MediaPanel, PICTURES_AVAILABLE, Taskbar, WebPanel, copy, hide_console,
-    memory_of, pasted, pick_picture, set_startup, starts_with_session, take_focus,
+    Ear, Frame, Instance, MediaPanel, PICTURES_AVAILABLE, Taskbar, WebPanel, clock_offset, copy,
+    hide_console, memory_of, open, pasted, pick_picture, set_startup, starts_with_session,
+    take_focus,
 };
 pub use platform::{Engine, forget_login};
 #[cfg(windows)]

@@ -3,12 +3,13 @@ import { Lyrics, LyricsState, Player, Actions } from "models.slint";
 import { Label, ScrollArea } from "widgets.slint";
 import { Bone } from "skeleton.slint";
 
-export component LyricsPage inherits Rectangle {
-    private property <length> inset: root.width >= 720px ? 64px : 24px;
-    private property <length> letter: root.width >= 720px ? 32px : 24px;
+export component Verses inherits Rectangle {
+    in property <length> inset: root.width >= 720px ? 64px : 24px;
+    in property <length> letter: root.width >= 720px ? 32px : 24px;
+    in property <color> sung: #ffffff;
+    in property <color> past: #ffffffb3;
+    in property <color> coming: #ffffff80;
     private property <bool> guided: true;
-
-    background: Player.tint;
 
     function follow(top: length, size: length) {
         if (guided) {
@@ -40,7 +41,7 @@ export component LyricsPage inherits Rectangle {
                 font-size: letter;
                 font-weight: 700;
                 wrap: word-wrap;
-                color: Lyrics.state != LyricsState.synced || active || touch.has-hover ? #ffffff : index < Lyrics.active ? #ffffffa6 : #000000a6;
+                color: Lyrics.state != LyricsState.synced || active || touch.has-hover ? sung : index < Lyrics.active ? past : coming;
                 changed active => {
                     if (self.active) {
                         root.follow(self.y, self.height);
@@ -56,7 +57,7 @@ export component LyricsPage inherits Rectangle {
                 text: "Paroles fournies par LRCLIB";
                 font-family: Theme.body;
                 font-size: 14px;
-                color: #ffffffb3;
+                color: past;
             }
         }
     }
@@ -73,9 +74,23 @@ export component LyricsPage inherits Rectangle {
         width: root.width - 48px;
         text: Player.advertisement ? "Les paroles reviennent après la publicité" : Player.present ? "Pas de paroles pour ce titre" : "Lance un titre pour voir ses paroles";
         heading: true;
-        color: #ffffff;
+        color: sung;
         font-size: 24px;
         horizontal-alignment: center;
         wrap: word-wrap;
+    }
+}
+
+export component LyricsPage inherits Rectangle {
+    private property <color> tint: Player.tint;
+    private property <bool> plain: !Theme.gradients;
+    private property <bool> own: plain || (Theme.sheer && Theme.light);
+    private property <bool> deep: Theme.sheer || 0.299 * tint.red + 0.587 * tint.green + 0.114 * tint.blue < 108;
+
+    background: plain ? transparent : Theme.sheer ? tint.with-alpha(Theme.light ? 0.25 : 0.4) : tint;
+    Verses {
+        sung: own ? Theme.text : #ffffff;
+        past: own ? Theme.subdued : #ffffffb3;
+        coming: own ? Theme.text.with-alpha(0.5) : deep ? #ffffff80 : #000000a6;
     }
 }

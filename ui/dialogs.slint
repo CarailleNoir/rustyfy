@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Dialog, DialogKind, Actions } from "models.slint";
-import { Icon, IconButton, Label, Cover, PillButton, Switch, Field } from "widgets.slint";
+import { Icon, IconButton, Label, Cover, PillButton, Switch, Field, ScrollArea, Slab } from "widgets.slint";
 
 component EditPlaylist inherits Rectangle {
     private property <bool> narrow: root.width < 480px;
@@ -29,8 +29,8 @@ component EditPlaylist inherits Rectangle {
     }
     Field { x: 220px; y: 72px; width: root.width - 244px; name: "Nom"; text <=> Dialog.name; accepted => { Actions.save-playlist(); } }
     Field { x: 220px; y: 128px; width: root.width - 244px; height: 124px; name: "Description"; text <=> Dialog.description; tall: true; }
-    Label { x: 24px; y: 272px; height: 32px; text: "Visible sur ton profil"; }
-    Switch { x: 180px; y: 276px; name: "Visible sur ton profil"; on: Dialog.public; toggled => { Dialog.public = !Dialog.public; } }
+    shown := Label { x: 24px; y: 272px; width: self.preferred-width; height: 32px; text: "Visible sur ton profil"; }
+    Switch { x: shown.width + 36px; y: 276px; name: "Visible sur ton profil"; on: Dialog.public; toggled => { Dialog.public = !Dialog.public; } }
     PillButton { x: root.width - self.width - 24px; y: 272px; filled: true; label: "Enregistrer"; clicked => { Actions.save-playlist(); } }
 }
 
@@ -49,6 +49,54 @@ component DeletePlaylist inherits Rectangle {
     }
 }
 
+component TwinsDialog inherits Rectangle {
+    private property <int> count: Dialog.twins.length;
+
+    Label { x: 24px; y: 20px; height: 32px; width: root.width - 80px; text: count == 1 ? "1 doublon trouvé" : count + " doublons trouvés"; heading: true; font-size: 24px; }
+    IconButton { x: root.width - 48px; y: 20px; glyph: Icons.close; name: "Fermer"; clicked => { Dialog.kind = DialogKind.closed; } }
+    Label { x: 24px; y: 54px; height: 20px; width: root.width - 48px; text: "Le premier exemplaire reste toujours dans la playlist."; font-size: 13px; color: Theme.subdued; }
+    ScrollArea {
+        x: 12px;
+        y: 84px;
+        width: root.width - 24px;
+        height: root.height - 156px;
+        content-height: count * 48px;
+        for twin[index] in Dialog.twins: Rectangle {
+            y: index * 48px;
+            height: 48px;
+            border-radius: Theme.corner(6px);
+            background: area.has-hover ? Theme.tinted : transparent;
+            accessible-role: checkbox;
+            accessible-label: twin.title;
+            accessible-checkable: true;
+            accessible-checked: twin.chosen;
+            accessible-action-default => { Actions.toggle-twin(index); }
+            Rectangle {
+                x: 12px;
+                width: 20px;
+                height: 20px;
+                border-radius: Theme.corner(4px);
+                border-width: twin.chosen ? 0px : 1px;
+                border-color: Theme.outline;
+                background: twin.chosen ? Theme.accent : transparent;
+                if twin.chosen: Icon { glyph: Icons.check; size: 14px; tint: Theme.on-accent; }
+            }
+            Label { x: 44px; y: 5px; height: 20px; width: parent.width - 60px; text: twin.title; }
+            Label { x: 44px; y: 24px; height: 18px; width: parent.width - 60px; text: twin.detail; font-size: 12px; color: Theme.subdued; }
+            area := TouchArea { mouse-cursor: pointer; clicked => { Actions.toggle-twin(index); } }
+        }
+    }
+    HorizontalLayout {
+        x: root.width - self.width - 24px;
+        y: root.height - 56px;
+        width: self.preferred-width;
+        height: 32px;
+        spacing: 8px;
+        PillButton { label: "Annuler"; clicked => { Dialog.kind = DialogKind.closed; } }
+        if Dialog.doomed > 0: PillButton { filled: true; label: "Supprimer (" + Dialog.doomed + ")"; clicked => { Actions.remove-twins(); } }
+    }
+}
+
 export component DialogOverlay inherits Rectangle {
     background: #00000099;
     init => { keys.focus(); }
@@ -63,16 +111,12 @@ export component DialogOverlay inherits Rectangle {
             clicked => { Dialog.kind = DialogKind.closed; }
             scroll-event(event) => { accept }
         }
-        Rectangle {
-            width: Dialog.kind == DialogKind.edit ? 540px : 420px;
-            height: Dialog.kind == DialogKind.edit ? 332px : 176px;
-            border-radius: Theme.panel-radius;
-            background: Theme.menu;
-            drop-shadow-blur: 32px;
-            drop-shadow-color: Theme.shadow;
-            TouchArea { }
+        Slab {
+            width: Dialog.kind == DialogKind.delete ? 420px : 540px;
+            height: Dialog.kind == DialogKind.edit ? 332px : Dialog.kind == DialogKind.delete ? 176px : clamp(160px + Dialog.twins.length * 48px, 208px, min(560px, root.height - 80px));
             if Dialog.kind == DialogKind.edit: EditPlaylist { }
             if Dialog.kind == DialogKind.delete: DeletePlaylist { }
+            if Dialog.kind == DialogKind.duplicates: TwinsDialog { }
         }
     }
 }

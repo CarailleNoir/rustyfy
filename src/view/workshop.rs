@@ -1,20 +1,29 @@
+use std::hash::{BuildHasher, RandomState};
 use std::rc::Rc;
 
-use rustyfy_theme::{Color, Colors, Edge, Layout, Shape, Side, Text, Theme};
-use slint::{ComponentHandle, Global, Image, Model, ModelRc, VecModel};
+use rustyfy_theme::{
+    Backdrop, Color, Colors, Edge, Ink, Inks, Layout, Light, Measure, Side, Source, Text, Theme,
+    Tone, Zone,
+};
+use slint::{Global, Image, Model, ModelRc, VecModel};
 
 use super::View;
+use super::bench::Bench;
+use super::costume::tone;
 use super::history::Place;
 use crate::background;
-use crate::covers::Pixels;
 use crate::github;
 use crate::host::{self, WebPanel};
 use crate::pictures;
 use crate::themes::{self, Wardrobe};
 use crate::ui::{
-    AppWindow, CatalogueState, Dial, Swatch, Theme as Dress, ThemeCard, ThemeShelf,
-    Workshop as WorkshopView,
+    CatalogueState, Dial, Swatch, Theme as Dress, ThemeCard, ThemeShelf, Workshop as WorkshopView,
 };
+use crate::words;
+
+const GLASS: i32 = 1;
+const DARK: i32 = 2;
+const LIGHT: i32 = 3;
 
 struct Shade {
     label: &'static str,
@@ -25,19 +34,34 @@ struct Shade {
 struct Span {
     label: &'static str,
     detail: &'static str,
-    range: (u8, u8),
-    read: fn(Shape) -> u8,
-    write: fn(&mut Shape, u8),
+    unit: &'static str,
+    range: (u16, u16),
+    read: fn(&Theme) -> u16,
+    write: fn(&mut Theme, u16),
 }
 
 macro_rules! span {
-    ($label:literal, $detail:literal, $field:ident, $least:literal, $most:literal) => {
+    ($label:literal, $detail:literal, $unit:literal, $least:literal, $most:literal, $($field:ident).+) => {
         Span {
             label: $label,
             detail: $detail,
+            unit: $unit,
             range: ($least, $most),
-            read: |shape| shape.$field.get(),
-            write: |shape, value| shape.$field = rustyfy_theme::Measure::new(value),
+            read: |theme| theme.$($field).+.get(),
+            write: |theme, value| theme.$($field).+ = Measure::new(value),
+        }
+    };
+}
+
+macro_rules! glass {
+    ($label:literal, $detail:literal, $unit:literal, $most:literal, $field:ident) => {
+        Span {
+            label: $label,
+            detail: $detail,
+            unit: $unit,
+            range: (0, $most),
+            read: |theme| theme.plate(Zone::Page).$field,
+            write: |theme, value| theme.zones.all.$field = Some(Measure::new(value)),
         }
     };
 }
@@ -100,21 +124,85 @@ const SHADES: [Shade; 11] = [
     },
 ];
 
-const SPANS: [Span; 6] = [
-    span!("Arrondi des panneaux", "", panels, 0, 24),
-    span!("Arrondi des pochettes", "", covers, 0, 24),
-    span!("Arrondi des boutons", "", buttons, 0, 24),
-    span!("Espace entre les panneaux", "", gap, 0, 24),
-    span!("Hauteur des lignes", "", rows, 48, 72),
-    span!("Taille des pochettes", "", cards, 120, 200),
+const SPANS: [Span; 9] = [
+    span!("Arrondi des panneaux", "", "px", 0, 40, shape.panels),
+    span!("Arrondi des pochettes", "", "px", 0, 40, shape.covers),
+    span!("Arrondi des boutons", "", "px", 0, 24, shape.buttons),
+    span!("Espace entre les panneaux", "", "px", 0, 32, shape.gap),
+    span!("Hauteur des lignes", "", "px", 48, 72, shape.rows),
+    span!("Taille des pochettes", "", "px", 120, 200, shape.cards),
+    span!(
+        "Barre de lecture détachée",
+        "Elle flotte au-dessus du bord",
+        "px",
+        0,
+        40,
+        layout.player_margin
+    ),
+    span!(
+        "Largeur de la barre de lecture",
+        "",
+        "%",
+        50,
+        100,
+        layout.player_width
+    ),
+    span!("Épaisseur des titres", "", "", 400, 900, text.title_weight),
+];
+
+const PANES: [Span; 9] = [
+    Span {
+        label: "Transparence",
+        detail: "On voit le décor à travers les panneaux",
+        unit: "%",
+        range: (0, 100),
+        read: |theme| {
+            let strongest = theme
+                .plate(Zone::Page)
+                .fill
+                .iter()
+                .map(|ink| ink.strength)
+                .max();
+            100 - u16::from(strongest.unwrap_or(100).min(100))
+        },
+        write: |theme, value| {
+            let strength = u8::try_from(100 - value.min(100)).unwrap_or(100);
+            let mut fill = theme.plate(Zone::Page).fill;
+            fill.set_strength(strength);
+            theme.zones.all.fill = Some(fill);
+        },
+    },
+    glass!("Flou du verre", "", "px", 80, blur),
+    glass!(
+        "Couleurs derrière le verre",
+        "100 = normales",
+        "%",
+        250,
+        saturation
+    ),
+    glass!("Effet loupe sur les bords", "", "%", 100, refraction),
+    glass!("Reflet du contour", "", "%", 100, shine),
+    glass!("Ombre", "", "px", 60, shadow),
+    span!(
+        "Flou de la pochette",
+        "Pour le décor « Pochette »",
+        "",
+        0,
+        100,
+        backdrop.blur
+    ),
+    span!("Assombrir le décor", "", "%", 0, 100, backdrop.dim),
+    span!("Grain", "", "%", 0, 100, backdrop.grain),
 ];
 
 pub struct Workshop {
     wardrobe: Wardrobe,
-    draft: Option<Theme>,
+    pub(super) draft: Option<Theme>,
+    pub(super) bench: Bench,
     fetched: bool,
     swatches: Rc<VecModel<Swatch>>,
     dials: Rc<VecModel<Dial>>,
+    panes: Rc<VecModel<Dial>>,
 }
 
 impl Workshop {
@@ -122,9 +210,11 @@ impl Workshop {
         Self {
             wardrobe,
             draft: None,
+            bench: Bench::default(),
             fetched: false,
             swatches: Rc::default(),
             dials: Rc::default(),
+            panes: Rc::default(),
         }
     }
 
@@ -143,32 +233,78 @@ impl View {
         let view = WorkshopView::get(&self.window);
         view.set_swatches(ModelRc::from(Rc::clone(&self.workshop.swatches)));
         view.set_dials(ModelRc::from(Rc::clone(&self.workshop.dials)));
+        view.set_glass_dials(ModelRc::from(Rc::clone(&self.workshop.panes)));
         view.set_wallpapers_available(host::PICTURES_AVAILABLE && self.store.is_some());
         view.set_veil(f32::from(self.settings.veil) / 100.0);
         Dress::get(&self.window).set_veil(f32::from(self.settings.veil) / 100.0);
-        dress(&self.window, &self.settings.theme);
+        self.dress(&self.settings.theme.clone());
         self.show_themes();
         if self.settings.wallpaper
             && let Some(store) = self.store.clone()
         {
-            background(
-                move || pictures::load(&store.wallpaper()),
-                |view, picture| view.hang_wallpaper(picture),
-            );
+            background(move || pictures::load(&store.wallpaper()), Self::decorate);
         }
     }
 
-    fn show_themes(&self) {
+    pub(super) fn show_themes(&mut self) {
+        if self.history.current() != &Place::Themes {
+            return;
+        }
         let view = WorkshopView::get(&self.window);
         let worn = &self.settings.theme;
-        let cards = |themes: &[Theme]| {
-            let cards: VecModel<ThemeCard> = themes.iter().map(|theme| card(theme, worn)).collect();
+        let stage = &mut self.stage;
+        let sought = words::fold(view.get_words().trim());
+        let family = view.get_family();
+        let mut cards = |themes: &[Theme]| {
+            let cards: VecModel<ThemeCard> = (0..)
+                .zip(themes)
+                .filter(|(_, theme)| belongs(theme, family) && is_named(theme, &sought))
+                .map(|(place, theme)| ThemeCard {
+                    place,
+                    ..card(theme, worn, stage.tile(theme))
+                })
+                .collect();
             ModelRc::new(cards)
         };
         let wardrobe = &self.workshop.wardrobe;
         view.set_official(cards(&wardrobe.official));
         view.set_community(cards(&wardrobe.community));
         view.set_mine(cards(&wardrobe.mine));
+        let total = wardrobe.official.len();
+        view.set_total(i32::try_from(total).unwrap_or(i32::MAX));
+    }
+
+    pub(super) fn put_themes_away(&mut self) {
+        let view = WorkshopView::get(&self.window);
+        view.set_official(ModelRc::default());
+        view.set_community(ModelRc::default());
+        view.set_mine(ModelRc::default());
+        self.stage.forget_tiles();
+    }
+
+    pub(super) fn official_themes(&self) -> &[Theme] {
+        &self.workshop.wardrobe.official
+    }
+
+    pub(super) fn wear_official(&mut self, index: usize) {
+        if let Ok(index) = i32::try_from(index) {
+            self.wear_theme(ThemeShelf::Official, index);
+        }
+    }
+
+    pub(super) fn surprise_theme(&mut self) {
+        let worn = &self.settings.theme;
+        let others: Vec<usize> = (0..)
+            .zip(self.official_themes())
+            .filter(|(_, theme)| *theme != worn)
+            .map(|(index, _)| index)
+            .collect();
+        let drawn = usize::try_from(RandomState::new().hash_one(()) >> 1).unwrap_or_default();
+        if let Some(&index) = others.get(drawn % others.len().max(1)) {
+            let name = self.official_themes()[index].name.as_str().to_owned();
+            self.wear_official(index);
+            self.notify(&format!("Thème « {name} »"));
+        }
     }
 
     pub(super) fn open_themes(&mut self) {
@@ -182,27 +318,28 @@ impl View {
         self.workshop.fetched = true;
         WorkshopView::get(&self.window).set_catalogue(CatalogueState::Loading);
         background(themes::fetch, |view, catalogue| {
-            let shown = WorkshopView::get(&view.window);
-            if let Some(catalogue) = catalogue {
+            let state = if let Some(catalogue) = catalogue {
                 view.workshop.wardrobe.welcome(catalogue);
                 view.show_themes();
-                shown.set_catalogue(CatalogueState::Loaded);
+                CatalogueState::Loaded
             } else {
                 view.workshop.fetched = false;
-                shown.set_catalogue(CatalogueState::Failed);
-            }
+                CatalogueState::Failed
+            };
+            WorkshopView::get(&view.window).set_catalogue(state);
         });
     }
 
     pub(super) fn wear_theme(&mut self, from: ThemeShelf, index: i32) {
         if let Some(theme) = self.workshop.theme(from, index).cloned() {
+            self.close_bench();
             self.workshop.draft = None;
             self.wear(theme);
         }
     }
 
     fn wear(&mut self, theme: Theme) {
-        dress(&self.window, &theme);
+        self.dress(&theme);
         self.settings.theme = theme;
         self.settings.save();
         self.show_themes();
@@ -235,15 +372,26 @@ impl View {
             theme.description = Text::default();
             self.sign(&mut theme);
         }
+        self.close_bench();
         self.workshop.draft = Some(theme);
         self.open_editor();
     }
 
-    fn sign(&self, theme: &mut Theme) {
+    pub(super) fn sign(&self, theme: &mut Theme) {
         theme.author = Text::cleaned(&self.settings.pseudonym);
     }
 
+    pub(super) fn try_theme(&mut self, theme: Theme) {
+        self.workshop.draft = Some(theme);
+        self.open_editor();
+    }
+
     fn open_editor(&mut self) {
+        self.refresh_editor();
+        self.go(Place::Editor);
+    }
+
+    pub(super) fn refresh_editor(&mut self) {
         let Some(draft) = &self.workshop.draft else {
             return;
         };
@@ -253,20 +401,26 @@ impl View {
         view.set_description(draft.description.as_str().into());
         view.set_font(draft.font.as_str().into());
         self.workshop.swatches.set_vec(swatches(&draft.colors));
-        self.workshop.dials.set_vec(dials(draft.shape));
+        self.workshop.dials.set_vec(dials(&SPANS, draft));
+        self.workshop.panes.set_vec(dials(&PANES, draft));
         self.show_draft();
-        self.go(Place::Editor);
     }
 
-    fn show_draft(&self) {
-        let Some(draft) = &self.workshop.draft else {
+    fn show_draft(&mut self) {
+        let Some(draft) = self.workshop.draft.clone() else {
             return;
         };
-        dress(&self.window, draft);
+        self.dress(&draft);
+        self.follow_draft();
         let view = WorkshopView::get(&self.window);
         view.set_library_right(draft.layout.library == Side::Right);
         view.set_player_top(draft.layout.player == Edge::Top);
         view.set_gradients(draft.layout.gradients);
+        view.set_backdrop(match &draft.backdrop {
+            backdrop if backdrop.source == Source::Cover => 2,
+            backdrop if backdrop.is_empty() => 0,
+            _ => 1,
+        });
         let warning = draft.legibility().err();
         view.set_warning(
             warning
@@ -304,21 +458,51 @@ impl View {
     }
 
     pub(super) fn set_dial(&mut self, index: i32, value: i32) {
+        let model = Rc::clone(&self.workshop.dials);
+        self.turn(&SPANS, &model, index, value);
+    }
+
+    pub(super) fn set_glass_dial(&mut self, index: i32, value: i32) {
+        let model = Rc::clone(&self.workshop.panes);
+        self.turn(&PANES, &model, index, value);
+    }
+
+    fn turn(&mut self, spans: &[Span], model: &VecModel<Dial>, index: i32, value: i32) {
         let (Some(draft), Ok(index), Ok(value)) = (
             &mut self.workshop.draft,
             usize::try_from(index),
-            u8::try_from(value),
+            u16::try_from(value),
         ) else {
             return;
         };
-        let Some(span) = SPANS.get(index) else {
+        let Some(span) = spans.get(index) else {
             return;
         };
-        (span.write)(&mut draft.shape, value);
-        self.workshop
-            .dials
-            .set_row_data(index, dial(span, draft.shape));
+        (span.write)(draft, value);
+        model.set_row_data(index, dial(span, draft));
         self.show_draft();
+    }
+
+    pub(super) fn set_backdrop(&mut self, choice: i32) {
+        let Some(draft) = &mut self.workshop.draft else {
+            return;
+        };
+        draft.backdrop = match choice {
+            1 => lights(),
+            2 => Backdrop {
+                source: Source::Cover,
+                dim: Measure::new(30),
+                ..lights()
+            },
+            _ => Backdrop::default(),
+        };
+        if choice != 0 && draft.zones.is_empty() {
+            let all = &mut draft.zones.all;
+            all.fill = Some(Inks::one(Tone::Panel, 45));
+            all.blur = Some(Measure::new(24));
+            all.shine = Some(Measure::new(40));
+        }
+        self.refresh_editor();
     }
 
     pub(super) fn set_theme_text(&mut self, [name, author, description, font]: [&str; 4]) {
@@ -340,13 +524,15 @@ impl View {
             library: if right { Side::Right } else { Side::Left },
             player: if top { Edge::Top } else { Edge::Bottom },
             gradients,
+            ..draft.layout
         };
         self.show_draft();
     }
 
     pub(super) fn leave_editor(&mut self) {
+        self.close_bench();
         self.workshop.draft = None;
-        dress(&self.window, &self.settings.theme);
+        self.dress(&self.settings.theme.clone());
         if self.history.current() == &Place::Editor {
             self.go_back();
         }
@@ -376,6 +562,7 @@ impl View {
 
     pub(super) fn save_theme(&mut self) {
         if self.keep_draft().is_some() {
+            self.close_bench();
             self.workshop.draft = None;
             WorkshopView::get(&self.window).set_shelf(ThemeShelf::Mine);
             self.notify("Thème enregistré");
@@ -395,10 +582,13 @@ impl View {
             self.copy_theme();
             return;
         }
-        self.open_site(
-            "Publier mon thème",
-            github::new_theme(&themes::file_name(&theme), &theme.to_json()),
-        );
+        let (file, json) = (themes::file_name(&theme), theme.to_json());
+        let address = github::new_theme(&file, &json).unwrap_or_else(|| {
+            host::copy(&json);
+            self.notify("Ton thème est copié : colle-le dans la page GitHub");
+            github::empty_theme(&file)
+        });
+        self.open_site("Publier mon thème", address);
     }
 
     pub(super) fn copy_theme(&mut self) {
@@ -417,8 +607,8 @@ impl View {
     pub(super) fn paste_theme(&mut self) {
         match host::pasted().map(|text| Theme::parse(&text)) {
             Some(Ok(theme)) => {
-                self.workshop.draft = Some(theme);
-                self.open_editor();
+                self.close_bench();
+                self.try_theme(theme);
             }
             Some(Err(error)) => self.notify(&error.to_string()),
             None => self.notify("Rien à coller"),
@@ -438,7 +628,7 @@ impl View {
                 Some(Some(picture)) => {
                     view.settings.wallpaper = true;
                     view.settings.save();
-                    view.hang_wallpaper(Some(picture));
+                    view.decorate(Some(picture));
                 }
                 Some(None) => view.notify("Cette image est illisible"),
                 None => {}
@@ -446,15 +636,10 @@ impl View {
         );
     }
 
-    fn hang_wallpaper(&self, picture: Option<Pixels>) {
-        let picture = picture.map(Image::from_rgba8).unwrap_or_default();
-        Dress::get(&self.window).set_wallpaper(picture);
-    }
-
     pub(super) fn remove_wallpaper(&mut self) {
         self.settings.wallpaper = false;
         self.settings.save();
-        self.hang_wallpaper(None);
+        self.decorate(None);
         if let Some(store) = &self.store {
             let _ = std::fs::remove_file(store.wallpaper());
         }
@@ -468,6 +653,21 @@ impl View {
         self.settings.save();
         Dress::get(&self.window).set_veil(veil);
     }
+}
+
+fn belongs(theme: &Theme, family: i32) -> bool {
+    match family {
+        GLASS => theme.is_scenic(),
+        DARK => !theme.is_light(),
+        LIGHT => theme.is_light(),
+        _ => true,
+    }
+}
+
+fn is_named(theme: &Theme, sought: &str) -> bool {
+    let (name, author, about) = (&theme.name, &theme.author, &theme.description);
+    let text = format!("{} {} {}", name.as_str(), author.as_str(), about.as_str());
+    sought.is_empty() || words::contains(&text, sought)
 }
 
 fn swatches(colors: &Colors) -> Vec<Swatch> {
@@ -487,24 +687,42 @@ fn swatch(shade: &Shade, color: Color) -> Swatch {
     }
 }
 
-fn dials(shape: Shape) -> Vec<Dial> {
-    SPANS.iter().map(|span| dial(span, shape)).collect()
+fn dials(spans: &[Span], theme: &Theme) -> Vec<Dial> {
+    spans.iter().map(|span| dial(span, theme)).collect()
 }
 
-fn dial(span: &Span, shape: Shape) -> Dial {
+fn dial(span: &Span, theme: &Theme) -> Dial {
     let (least, most) = span.range;
     Dial {
         label: span.label.into(),
         detail: span.detail.into(),
-        value: (span.read)(shape).into(),
+        value: (span.read)(theme).into(),
         least: least.into(),
         most: most.into(),
+        unit: span.unit.into(),
     }
 }
 
-fn card(theme: &Theme, worn: &Theme) -> ThemeCard {
+fn lights() -> Backdrop {
+    let light = |tone, strength, x, y, size| Light {
+        color: Ink::new(tone, strength),
+        x: Measure::new(x),
+        y: Measure::new(y),
+        size: Measure::new(size),
+    };
+    Backdrop {
+        lights: vec![
+            light(Tone::Accent, 55, 10, 5, 60),
+            light(Tone::Cover, 55, 90, 90, 65),
+        ],
+        ..Backdrop::default()
+    }
+}
+
+fn card(theme: &Theme, worn: &Theme, scene: Image) -> ThemeCard {
     let colors = &theme.colors;
     ThemeCard {
+        place: 0,
         name: theme.name.as_str().into(),
         author: theme.author.as_str().into(),
         description: theme.description.as_str().into(),
@@ -519,39 +737,7 @@ fn card(theme: &Theme, worn: &Theme) -> ThemeCard {
         cover_radius: theme.shape.covers.get().into(),
         library_right: theme.layout.library == Side::Right,
         player_top: theme.layout.player == Edge::Top,
+        scene,
         active: theme == worn,
     }
-}
-
-fn dress(window: &AppWindow, theme: &Theme) {
-    let view = Dress::get(window);
-    let (colors, shape) = (&theme.colors, &theme.shape);
-    view.set_window(tone(colors.window));
-    view.set_panel(tone(colors.panel));
-    view.set_surface(tone(colors.surface));
-    view.set_raised(tone(colors.raised));
-    view.set_menu(tone(colors.menu));
-    view.set_selected(tone(colors.selected));
-    view.set_text(tone(colors.text));
-    view.set_subdued(tone(colors.subdued));
-    view.set_track(tone(colors.track));
-    view.set_accent(tone(colors.accent));
-    view.set_on_accent(tone(colors.on_accent));
-    view.set_light(theme.is_light());
-    view.set_panel_radius(shape.panels.get().into());
-    view.set_cover_radius(shape.covers.get().into());
-    view.set_button_radius(shape.buttons.get().into());
-    view.set_gap(shape.gap.get().into());
-    view.set_row(shape.rows.get().into());
-    view.set_card(shape.cards.get().into());
-    view.set_library_right(theme.layout.library == Side::Right);
-    view.set_player_top(theme.layout.player == Edge::Top);
-    view.set_gradients(theme.layout.gradients);
-    view.set_chosen_font(theme.font.as_str().trim().into());
-    window.window().request_redraw();
-}
-
-fn tone(color: Color) -> slint::Color {
-    let [red, green, blue] = color.channels();
-    slint::Color::from_rgb_u8(red, green, blue)
 }

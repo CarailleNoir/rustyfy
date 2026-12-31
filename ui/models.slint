@@ -1,15 +1,18 @@
 export enum Stage { starting, installing, ready, login, opened, failed }
-export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings, site, themes, editor, discord }
+export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings, site, themes, editor, guide, discord, listening, blocked, shortcuts }
 export enum LyricsState { missing, loading, plain, synced }
 export enum SidePanel { hidden, playing, queue }
 export enum RepeatMode { off, context, track }
 export enum Shelf { all, playlists, albums, artists }
 export enum HomeFilter { all, music, podcasts }
 export enum SearchFilter { all, songs, artists, albums, playlists }
-export enum SongSource { page, search, queue }
-export enum MenuKind { closed, song, entry, account, main }
+export enum SongSource { page, search, queue, history }
+export enum SortKey { original, title, artist, album, duration }
+export enum LibraryOrder { recent, name, author }
+export enum PaletteKind { action, place, song, theme, search }
+export enum MenuKind { closed, song, entry, account, main, sleep, order }
 export enum EntryKind { playlist, liked, album, artist, show }
-export enum DialogKind { closed, edit, delete }
+export enum DialogKind { closed, edit, delete, duplicates }
 export enum UpdateMode { automatic, ask, never }
 export enum UpdateState { idle, checking, current, available, downloading, ready, failed }
 export enum ThemeShelf { official, community, mine }
@@ -36,6 +39,7 @@ export struct SongRow {
     duration: string,
     explicit: bool,
     saved: bool,
+    blocked: bool,
     cover: image,
 }
 
@@ -74,7 +78,43 @@ export struct MenuEntry {
     saved: bool,
 }
 
+export struct PaletteRow {
+    kind: PaletteKind,
+    title: string,
+    detail: string,
+    hint: string,
+    cover: image,
+    round: bool,
+}
+
+export struct Twin {
+    title: string,
+    detail: string,
+    certain: bool,
+    chosen: bool,
+}
+
+export struct Favourite {
+    uri: string,
+    title: string,
+    detail: string,
+    share: float,
+    cover: image,
+}
+
+export struct Figure {
+    value: string,
+    label: string,
+}
+
+export struct Blocked {
+    uri: string,
+    name: string,
+    artist: bool,
+}
+
 export struct ThemeCard {
+    place: int,
     name: string,
     author: string,
     description: string,
@@ -89,6 +129,7 @@ export struct ThemeCard {
     cover-radius: length,
     library-right: bool,
     player-top: bool,
+    scene: image,
     active: bool,
 }
 
@@ -105,6 +146,32 @@ export struct Dial {
     value: int,
     least: int,
     most: int,
+    unit: string,
+}
+
+export struct Setting {
+    key: string,
+    values: string,
+    usual: string,
+    about: string,
+}
+
+export struct Chapter {
+    key: string,
+    title: string,
+    about: string,
+    members: [Setting],
+    settings: [Setting],
+}
+
+export struct Example {
+    title: string,
+    code: string,
+}
+
+export global Guide {
+    in property <[Chapter]> chapters;
+    in property <[Example]> examples;
 }
 
 export global Session {
@@ -120,6 +187,11 @@ export global Session {
     in property <bool> fullscreen;
     in property <bool> can-go-back;
     in property <bool> can-go-forward;
+    in property <string> undo;
+    in property <string> sleep;
+    in property <bool> immersive;
+    in property <bool> mini;
+    in property <image> glow;
     out property <bool> ready: stage == Stage.ready;
 }
 
@@ -157,6 +229,8 @@ export global Library {
     in property <[EntryRow]> entries;
     in property <[EntryRow]> playlists;
     in-out property <Shelf> shelf: Shelf.all;
+    in-out property <string> words;
+    in-out property <LibraryOrder> order: LibraryOrder.recent;
     in-out property <bool> expanded: false;
 }
 
@@ -178,6 +252,10 @@ export global Page {
     in property <bool> loading;
     in property <bool> failed;
     in property <int> turn;
+    in property <int> total;
+    in-out property <string> words;
+    in-out property <SortKey> sort: SortKey.original;
+    in-out property <bool> descending;
 }
 
 export global Account {
@@ -199,6 +277,8 @@ export global Preferences {
     in-out property <int> memory-limit;
     in-out property <int> cache-limit;
     in-out property <bool> catalogue;
+    in-out property <bool> podcasts: true;
+    in-out property <bool> journal: true;
     in property <string> cache;
     in property <bool> introduced: true;
     in property <bool> startup-available;
@@ -233,6 +313,7 @@ export global Menu {
     in-out property <length> y;
     in-out property <SongRow> song;
     in-out property <int> position: -1;
+    in-out property <int> rank: -1;
     in property <MenuEntry> entry;
     out property <bool> open: kind != MenuKind.closed;
     out property <string> subject: kind == MenuKind.song ? song.uri : entry.uri;
@@ -246,7 +327,30 @@ export global Menu {
     }
 }
 
+export global Palette {
+    in-out property <bool> open;
+    in-out property <string> words;
+    in property <[PaletteRow]> rows;
+    in-out property <int> chosen;
+}
+
+export global Listening {
+    in-out property <int> period: 1;
+    in property <[Figure]> figures;
+    in property <[Favourite]> songs;
+    in property <[Favourite]> artists;
+    in property <[float]> hours;
+    in property <string> peak;
+    in property <[SongRow]> recent;
+}
+
+export global Bin {
+    in property <[Blocked]> entries;
+}
+
 export global Dialog {
+    in property <[Twin]> twins;
+    in property <int> doomed;
     in-out property <DialogKind> kind: DialogKind.closed;
     in property <string> uri;
     in-out property <string> name;
@@ -309,11 +413,54 @@ export global Workshop {
     in property <bool> player-top;
     in property <bool> gradients;
     in property <string> warning;
+    in property <string> file;
+    in property <string> fault;
+    in property <[Dial]> glass-dials;
+    in property <int> backdrop;
     in property <bool> wallpapers-available;
     in-out property <float> veil: 0.8;
+    in-out property <string> words;
+    in-out property <int> family;
+    in property <int> total;
 }
 
 export global Actions {
+    callback arrange-songs();
+    callback filter-themes();
+    callback surprise-theme();
+    callback play-next(string);
+    callback unqueue(int);
+    callback block-song(string);
+    callback block-artist(string);
+    callback unblock(string);
+    callback open-blocked();
+    callback sleep-after(int);
+    callback undo();
+    callback find-twins(string);
+    callback toggle-twin(int);
+    callback remove-twins();
+    callback copy-titles(string);
+    callback open-listening();
+    callback refresh-listening();
+    callback erase-listening();
+    callback open-listened(string);
+    callback open-shortcuts();
+    callback open-palette();
+    callback close-palette();
+    callback search-palette(string);
+    callback run-palette(int);
+    callback toggle-immersive();
+    callback toggle-mini();
+    callback open-guide();
+    callback copy-guide();
+    callback try-example(string);
+    callback open-bench();
+    callback set-backdrop(int);
+    callback set-glass-dial(int, int);
+    callback open-music-folder();
+    callback frost();
+    callback thaw();
+    callback redraw-scene();
     callback go-home();
     callback go-back();
     callback go-forward();

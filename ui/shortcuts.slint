@@ -1,0 +1,46 @@
+import { Theme } from "theme.slint";
+import { Label } from "widgets.slint";
+import { Section, Line, Sheet } from "sheet.slint";
+
+component Shortcut inherits Line {
+    in property <string> keys;
+
+    height: 44px;
+    reserved: badge.width + 16px;
+    badge := Rectangle {
+        x: root.width - self.width;
+        width: words.preferred-width + 24px;
+        height: 28px;
+        border-radius: Theme.corner(6px);
+        background: Theme.tinted;
+        border-width: 1px;
+        border-color: Theme.line;
+        words := Label { text: keys; font-size: 13px; horizontal-alignment: center; }
+    }
+}
+
+export component ShortcutsPage inherits Sheet {
+    title: "Raccourcis clavier";
+    widest: 620px;
+    Section {
+        title: "Partout";
+        Shortcut { label: "Recherche rapide : playlists, titres, réglages, thèmes"; keys: "Ctrl + K"; }
+        Shortcut { label: "Chercher dans la playlist ouverte"; keys: "Ctrl + F"; }
+        Shortcut { label: "Reculer, avancer"; keys: "Alt + ← →"; }
+        Shortcut { label: "Paroles"; keys: "Ctrl + P"; }
+        Shortcut { label: "Plein écran avec les paroles"; keys: "F11"; }
+        Shortcut { label: "Mini-lecteur"; keys: "Ctrl + M"; }
+        Shortcut { label: "Nouvelle playlist"; keys: "Ctrl + N"; }
+        Shortcut { label: "Paramètres"; keys: "Ctrl + ,"; }
+    }
+    Section {
+        title: "Musique";
+        Shortcut { label: "Lecture ou pause"; keys: "Espace"; }
+        Shortcut { label: "Titre précédent, suivant"; keys: "Ctrl + ← →"; }
+        Shortcut { label: "Reculer ou avancer de 10 secondes"; keys: "Maj + ← →"; }
+        Shortcut { label: "Volume"; keys: "Ctrl + ↑ ↓"; }
+        Shortcut { label: "Lecture aléatoire"; keys: "Ctrl + S"; }
+        Shortcut { label: "Répéter"; keys: "Ctrl + R"; }
+        Shortcut { label: "Ajouter à Titres likés"; keys: "Ctrl + L"; }
+    }
+}

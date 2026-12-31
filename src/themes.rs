@@ -8,14 +8,7 @@ use crate::github;
 
 const LARGEST_CATALOGUE: u64 = 4 * 1024 * 1024;
 const NOT_FOUND: u16 = 404;
-const OFFICIAL: [&str; 6] = [
-    include_str!("../themes/official/spotify.json"),
-    include_str!("../themes/official/rouille.json"),
-    include_str!("../themes/official/minuit.json"),
-    include_str!("../themes/official/clair.json"),
-    include_str!("../themes/official/sakura.json"),
-    include_str!("../themes/official/terminal.json"),
-];
+const OFFICIAL: &[&str] = &include!(concat!(env!("OUT_DIR"), "/official.rs"));
 
 pub struct Wardrobe {
     folder: Option<PathBuf>,
@@ -31,8 +24,15 @@ impl Wardrobe {
             .and_then(|folder| fs::read_dir(folder).ok())
             .into_iter()
             .flatten()
-            .filter_map(|entry| fs::read_to_string(entry.ok()?.path()).ok())
-            .filter_map(|text| Theme::parse(&text).ok())
+            .filter_map(|entry| {
+                let path = entry.ok()?.path();
+                let theme = Theme::parse(&fs::read_to_string(&path).ok()?).ok()?;
+                let expected = path.with_file_name(file_name(&theme));
+                if path != expected && !expected.exists() {
+                    fs::rename(&path, &expected).ok()?;
+                }
+                Some(theme)
+            })
             .collect();
         mine.sort_by_key(Theme::slug);
         Self {

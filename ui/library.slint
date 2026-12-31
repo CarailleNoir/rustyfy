@@ -1,10 +1,10 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Session, Stage, EntryRow, Library, Shelf, Actions, Page } from "models.slint";
-import { Icon, IconButton, Label, Chip, Cover, ScrollArea } from "widgets.slint";
+import { Session, Stage, EntryRow, Library, LibraryOrder, Shelf, Menu, MenuKind, Actions, Page } from "models.slint";
+import { Icon, IconButton, Label, Chip, Cover, Field, ScrollArea, Plaque } from "widgets.slint";
 import { Bone } from "skeleton.slint";
 
-component EntryLine inherits Rectangle {
+component EntryLine inherits Plaque {
     in property <EntryRow> entry;
     in property <bool> compact;
     in property <length> line-height;
@@ -14,8 +14,10 @@ component EntryLine inherits Rectangle {
     private property <bool> current: Page.header.uri == entry.uri;
 
     height: line-height;
-    border-radius: max(4px, Theme.cover-radius);
-    background: current ? (area.has-hover ? Theme.selected : Theme.raised) : area.has-hover ? Theme.surface : transparent;
+    finish: Theme.entry;
+    natural: Theme.corner(max(4px, Theme.cover-radius));
+    lit: area.has-hover;
+    active: current;
     accessible-role: button;
     accessible-label: entry.title;
     accessible-action-default => { Actions.open(entry.uri); }
@@ -38,36 +40,40 @@ component EntryLine inherits Rectangle {
 }
 
 export component LibraryPanel inherits Rectangle {
+    in property <length> room: 1400px;
     private property <bool> compact: !Library.expanded;
-    private property <length> list-top: compact ? 114px : 150px;
+    private property <length> list-top: compact ? 114px : 156px;
     private property <length> line-height: Theme.row + 8px;
+    private property <length> edge: Theme.library-border;
 
-    width: compact ? 72px : 420px;
-    border-radius: Theme.panel-radius;
+    width: compact ? 72px : room < 1100px ? 280px : room < 1640px ? 340px : 420px;
+    border-radius: Theme.library-radius;
     background: Theme.base;
     clip: true;
 
     if compact: IconButton { x: 20px; y: 20px; glyph: self.hovered ? Icons.panel-open : Icons.library; size: 24px; name: "Ouvrir la bibliothèque"; clicked => { Library.expanded = true; } }
-    if compact: Rectangle {
+    if compact: Plaque {
         x: 19px;
         y: 65px;
         width: 34px;
         height: 34px;
-        border-radius: Theme.round(34px);
-        background: create.has-hover ? Theme.raised : Theme.surface;
+        finish: Theme.bubble;
+        natural: Theme.round(34px);
+        lit: create.has-hover;
         Icon { glyph: Icons.plus; tint: Theme.subdued; }
         create := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
     }
 
     if !compact: IconButton { x: 8px; y: 18px; glyph: Icons.panel-close; size: 16px; name: "Réduire la bibliothèque"; clicked => { Library.expanded = false; } }
     if !compact: Label { x: 44px; y: 20px; height: 28px; text: "Bibliothèque"; strong: true; font-size: 16px; }
-    if !compact: Rectangle {
-        x: root.width - 151px;
+    if !compact: Plaque {
+        x: root.width - 108px;
         y: 16px;
         width: 92px;
         height: 36px;
-        border-radius: Theme.round(36px);
-        background: add.has-hover ? Theme.raised : Theme.surface;
+        finish: Theme.bubble;
+        natural: Theme.round(36px);
+        lit: add.has-hover;
         Icon { x: 16px; glyph: Icons.plus; }
         Label { x: 40px; text: "Créer"; strong: true; }
         add := TouchArea { mouse-cursor: pointer; clicked => { Actions.create-playlist(""); } }
@@ -77,10 +83,10 @@ export component LibraryPanel inherits Rectangle {
         y: 68px;
         height: 32px;
         spacing: 8px;
-        if Library.shelf != Shelf.all: Rectangle {
+        if Library.shelf != Shelf.all: Plaque {
             width: 32px;
-            border-radius: Theme.round(32px);
-            background: Theme.tinted;
+            finish: Theme.chip;
+            natural: Theme.round(32px);
             Icon { glyph: Icons.close; }
             TouchArea { mouse-cursor: pointer; clicked => { Library.shelf = Shelf.all; Actions.filter-library(Shelf.all); } }
         }
@@ -88,31 +94,56 @@ export component LibraryPanel inherits Rectangle {
         if Library.shelf == Shelf.all || Library.shelf == Shelf.albums: Chip { label: "Albums"; selected: Library.shelf == Shelf.albums; clicked => { Library.shelf = Shelf.albums; Actions.filter-library(Shelf.albums); } }
         if Library.shelf == Shelf.all || Library.shelf == Shelf.artists: Chip { label: "Artistes"; selected: Library.shelf == Shelf.artists; clicked => { Library.shelf = Shelf.artists; Actions.filter-library(Shelf.artists); } }
     }
-    if !compact: Label { x: root.width - 152px; y: 114px; width: 104px; height: 24px; horizontal-alignment: right; text: "Récents"; color: Theme.subdued; }
-    if !compact: Icon { x: root.width - 40px; y: 118px; glyph: Icons.list; }
+    if !compact: IconButton { x: 10px; y: 112px; glyph: Icons.search; name: "Rechercher dans la bibliothèque"; clicked => { seeker.take-focus(); } }
+    if !compact: sort := Rectangle {
+        x: root.width - self.width - 12px;
+        y: 112px;
+        width: 116px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Trier la bibliothèque";
+        accessible-action-default => { self.choose(); }
+        function choose() { Actions.frost(); Menu.show(MenuKind.order, self.absolute-position.x - 100px, self.absolute-position.y + 36px); }
+        Label { x: 0; width: 84px; horizontal-alignment: right; text: Library.order == LibraryOrder.recent ? "Récents" : Library.order == LibraryOrder.name ? "Nom" : "Créateur"; color: order.has-hover ? Theme.text : Theme.subdued; }
+        Icon { x: 92px; glyph: Icons.list; tint: order.has-hover ? Theme.text : Theme.subdued; }
+        order := TouchArea { mouse-cursor: pointer; clicked => { sort.choose(); } }
+    }
+    seeker := Field {
+        visible: !compact;
+        x: 42px;
+        y: 110px;
+        width: root.width - 180px;
+        labelled: false;
+        name: "Rechercher dans la bibliothèque";
+        hint: "Rechercher";
+        text <=> Library.words;
+        edited => { Actions.filter-library(Library.shelf); }
+    }
 
     list := ScrollArea {
+        x: edge;
         y: list-top;
-        height: root.height - list-top;
+        width: root.width - 2 * edge;
+        height: root.height - list-top - edge;
         content-height: Library.entries.length * line-height + 8px;
-        for index in (Session.ready || Session.stage == Stage.starting) && Library.entries.length == 0 && Library.shelf == Shelf.all ? 10 : 0: Rectangle {
+        for index in (Session.ready || Session.stage == Stage.starting) && Library.entries.length == 0 && Library.shelf == Shelf.all && Library.words == "" ? 10 : 0: Rectangle {
             y: index * line-height;
             height: line-height;
             Bone { x: compact ? 12px : 16px; width: 48px; height: 48px; }
             if !compact: Bone { x: 76px; y: 14px; width: 120px + mod(index * 61, 130) * 1px; height: 14px; }
             if !compact: Bone { x: 76px; y: 37px; width: 80px + mod(index * 37, 70) * 1px; height: 11px; }
         }
-        if !compact && Library.entries.length == 0 && Library.shelf != Shelf.all: Label {
+        if !compact && Library.entries.length == 0 && (Library.shelf != Shelf.all || Library.words != ""): Label {
             x: 16px;
             y: 12px;
             height: 24px;
-            text: Library.shelf == Shelf.playlists ? "Aucune playlist" : Library.shelf == Shelf.albums ? "Aucun album" : "Aucun artiste";
+            text: Library.words != "" ? "Rien à ce nom" : Library.shelf == Shelf.playlists ? "Aucune playlist" : Library.shelf == Shelf.albums ? "Aucun album" : "Aucun artiste";
             color: Theme.subdued;
         }
         for entry[index] in Library.entries: EntryLine {
             x: compact ? 0px : 8px;
             y: index * line-height;
-            width: root.width - (compact ? 0px : 16px);
+            width: root.width - 2 * edge - (compact ? 0px : 16px);
             entry: entry;
             line-height: root.line-height;
             compact: compact;

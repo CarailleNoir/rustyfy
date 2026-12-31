@@ -1,7 +1,8 @@
 use std::ffi::OsString;
 use std::iter;
+use std::os::windows::ffi::OsStrExt;
 use std::os::windows::ffi::OsStringExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr;
 
 use windows_sys::Win32::Foundation::{GlobalFree, HWND};
@@ -12,14 +13,20 @@ use windows_sys::Win32::System::Memory::{
     GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock,
 };
 use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
+use windows_sys::Win32::System::SystemServices::TIME_ZONE_ID_DAYLIGHT;
+use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
 use windows_sys::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, OFN_DONTADDTORECENT, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY,
     OFN_NOCHANGEDIR, OPENFILENAMEW,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 pub const PICTURES_AVAILABLE: bool = true;
 
+const SECONDS_PER_MINUTE: i64 = 60;
+const LAST_FAILURE: usize = 32;
 const LONGEST_PATH: usize = 32 * 1024;
 const LONGEST_PASTE: usize = 64 * 1024;
 const PICTURES: &str = "Images\0*.jpg;*.jpeg;*.png\0\0";
@@ -99,6 +106,35 @@ pub fn pick_picture(owner: isize) -> Option<PathBuf> {
     }
     let chosen = path.split(|&unit| unit == 0).next()?;
     Some(PathBuf::from(OsString::from_wide(chosen)))
+}
+
+pub fn open(place: &Path) -> bool {
+    let wide =
+        |text: &std::ffi::OsStr| -> Vec<u16> { text.encode_wide().chain(iter::once(0)).collect() };
+    let (verb, target) = (wide("open".as_ref()), wide(place.as_os_str()));
+    let outcome = unsafe {
+        ShellExecuteW(
+            ptr::null_mut(),
+            verb.as_ptr(),
+            target.as_ptr(),
+            ptr::null(),
+            ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    outcome as usize > LAST_FAILURE
+}
+
+pub fn clock_offset() -> i64 {
+    let mut zone = TIME_ZONE_INFORMATION::default();
+    let season = unsafe { GetTimeZoneInformation(&raw mut zone) };
+    let bias = zone.Bias
+        + if season == TIME_ZONE_ID_DAYLIGHT {
+            zone.DaylightBias
+        } else {
+            zone.StandardBias
+        };
+    -i64::from(bias) * SECONDS_PER_MINUTE
 }
 
 pub fn take_focus(handle: isize) {

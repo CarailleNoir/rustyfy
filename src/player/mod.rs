@@ -1,3 +1,4 @@
+mod bans;
 mod clock;
 mod sequence;
 mod worker;
@@ -9,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::spotify::{Repeat, Song};
 
+pub use bans::{Ban, Bans};
 pub use worker::run;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +35,9 @@ pub enum Command {
         index: usize,
     },
     Enqueue(Box<Song>),
+    PlayNext(Box<Song>),
+    Unqueue(usize),
+    Ban(Arc<Bans>),
     ShowQueue,
     Toggle,
     SetPlaying(bool),
@@ -92,6 +97,7 @@ pub struct Playback {
     pub title: String,
     pub artists: String,
     pub artist_uri: Option<String>,
+    pub album: String,
     pub context: Context,
     pub cover: Option<String>,
     pub duration_ms: u64,

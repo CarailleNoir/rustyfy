@@ -1,10 +1,12 @@
-use std::collections::HashSet;
-use std::hash::{BuildHasher, RandomState};
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, Hash, RandomState};
 use std::sync::Arc;
 
+use super::Bans;
 use crate::spotify::Song;
 
 const ARTIST_SEPARATOR: &str = " — ";
+const WOBBLE: f64 = 0.3;
 
 #[derive(Debug)]
 pub struct Sequence {
@@ -13,6 +15,7 @@ pub struct Sequence {
     position: usize,
     looping: bool,
     silent: HashSet<String>,
+    bans: Arc<Bans>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +36,7 @@ impl Sequence {
             position: index,
             looping,
             silent: HashSet::new(),
+            bans: Arc::default(),
         };
         if shuffled {
             sequence.shuffle(true);
@@ -44,9 +48,9 @@ impl Sequence {
         let current = self.order[self.position];
         self.order = (0..self.songs.len()).collect();
         if enabled {
-            let random = RandomState::new();
-            self.order
-                .sort_by_cached_key(|index| (*index != current, random.hash_one(index)));
+            self.order = spread(&self.songs, &RandomState::new());
+            self.order.retain(|index| *index != current);
+            self.order.insert(0, current);
             self.position = 0;
         } else {
             self.position = current;
@@ -69,8 +73,23 @@ impl Sequence {
         self.silent.extend(uris);
     }
 
+    pub fn ban(&mut self, bans: Arc<Bans>) {
+        self.bans = bans;
+    }
+
+    pub fn withdraw(&mut self, rank: usize) -> bool {
+        let found = (self.position + 1..self.order.len())
+            .filter(|&position| self.is_audible(position))
+            .nth(rank);
+        if let Some(position) = found {
+            self.order.remove(position);
+        }
+        found.is_some()
+    }
+
     fn is_audible(&self, position: usize) -> bool {
-        !self.silent.contains(&self.songs[self.order[position]].uri)
+        let song = &self.songs[self.order[position]];
+        !self.silent.contains(&song.uri) && !self.bans.covers(song)
     }
 
     pub fn set_looping(&mut self, looping: bool) {
@@ -87,10 +106,9 @@ impl Sequence {
     }
 
     pub fn remaining(&self) -> impl Iterator<Item = &Song> {
-        self.order[self.position + 1..]
-            .iter()
-            .map(|&index| &self.songs[index])
-            .filter(|song| !self.silent.contains(&song.uri))
+        (self.position + 1..self.order.len())
+            .filter(|&position| self.is_audible(position))
+            .map(|position| &self.songs[self.order[position]])
     }
 
     pub fn is_current(&self, uri: &str, description: &str) -> bool {
@@ -137,6 +155,35 @@ impl Sequence {
     }
 }
 
+fn spread(songs: &[Song], random: &RandomState) -> Vec<usize> {
+    let mut groups: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (index, song) in songs.iter().enumerate() {
+        let artist = song.artists.first().map_or("", String::as_str);
+        groups.entry(artist).or_default().push(index);
+    }
+    let mut placed = Vec::with_capacity(songs.len());
+    for (artist, mut group) in groups {
+        group.sort_by_cached_key(|index| random.hash_one(index));
+        let step = 1.0 / whole(group.len());
+        let start = chance(random, artist) * step;
+        for (rank, index) in group.into_iter().enumerate() {
+            let wobble = (chance(random, &(index, artist)) - 0.5) * step * WOBBLE;
+            placed.push((start + whole(rank) * step + wobble, index));
+        }
+    }
+    placed.sort_by(|one, two| one.0.total_cmp(&two.0));
+    placed.into_iter().map(|(_, index)| index).collect()
+}
+
+fn whole(number: usize) -> f64 {
+    f64::from(u32::try_from(number).unwrap_or(u32::MAX))
+}
+
+fn chance(random: &RandomState, seed: &(impl Hash + ?Sized)) -> f64 {
+    let bits = u32::try_from(random.hash_one(seed) >> 32).unwrap_or_default();
+    f64::from(bits) / f64::from(u32::MAX)
+}
+
 pub fn is_heard(song: &Song, uri: &str, description: &str) -> bool {
     song.uri == uri
         || description
@@ -151,6 +198,7 @@ pub fn is_heard(song: &Song, uri: &str, description: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Ban;
     use super::*;
 
     fn sequence(count: usize, index: usize, shuffled: bool, looping: bool) -> Sequence {
@@ -196,6 +244,37 @@ mod tests {
         sequence.shuffle(false);
         assert_eq!(sequence.current().uri, "7");
         assert_eq!(sequence.upcoming().map(|song| song.uri.as_str()), Some("8"));
+    }
+
+    #[test]
+    fn shuffling_keeps_an_artist_from_following_itself() {
+        let songs: Vec<Song> = (0..60)
+            .map(|number| Song {
+                uri: number.to_string(),
+                artists: vec![["A", "B", "C"][number % 3].to_owned()],
+                ..Song::default()
+            })
+            .collect();
+        let order = spread(&songs, &RandomState::new());
+        let close = order
+            .windows(3)
+            .filter(|near| near.iter().all(|&index| index % 3 == near[0] % 3))
+            .count();
+        assert!(close <= 2, "{close}");
+    }
+
+    #[test]
+    fn banned_songs_leave_the_list() {
+        let mut sequence = sequence(4, 0, false, false);
+        let bans = Bans::new(&[Ban {
+            uri: "1".to_owned(),
+            name: String::new(),
+        }]);
+        sequence.ban(Arc::new(bans));
+        assert_eq!(sequence.upcoming().map(|song| song.uri.as_str()), Some("2"));
+        assert!(sequence.withdraw(0));
+        assert_eq!(sequence.upcoming().map(|song| song.uri.as_str()), Some("3"));
+        assert!(!sequence.withdraw(5));
     }
 
     #[test]

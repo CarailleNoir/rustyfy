@@ -1,0 +1,89 @@
+import { Theme } from "theme.slint";
+import { Guide, Setting, Actions } from "models.slint";
+import { Label, PillButton } from "widgets.slint";
+import { Section, Sheet } from "sheet.slint";
+
+component Prose inherits Text {
+    font-family: Theme.body;
+    font-size: 14px;
+    color: Theme.subdued;
+    wrap: word-wrap;
+}
+
+component Code inherits Rectangle {
+    in property <string> text;
+
+    height: words.preferred-height + 24px;
+    border-radius: Theme.corner(8px);
+    background: Theme.light ? #ffffff80 : #00000059;
+    clip: true;
+    words := Text {
+        x: 16px;
+        y: 12px;
+        width: root.width - 32px;
+        text: root.text;
+        font-family: "Consolas";
+        font-size: 13px;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+}
+
+component SettingLine inherits Rectangle {
+    in property <Setting> setting;
+    private property <length> split: min(210px, root.width * 0.34);
+
+    height: max(44px, about.preferred-height + (setting.values != "" ? 34px : 22px));
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    Text { x: 0; y: 11px; width: split - 12px; text: setting.key; font-family: "Consolas"; font-size: 14px; color: Theme.accent; overflow: elide; }
+    about := Text { x: split; y: 10px; width: root.width - split; text: setting.about; font-family: Theme.body; font-size: 14px; color: Theme.text; wrap: word-wrap; }
+    if setting.values != "": Label { x: split; y: about.preferred-height + 11px; height: 18px; width: root.width - split; text: setting.values + "   •   de base : " + setting.usual; font-size: 12px; color: Theme.subdued; }
+}
+
+export component GuidePage inherits Sheet {
+    title: "Le guide des thèmes";
+    widest: 760px;
+    Prose { text: "Un thème est un fichier texte. Il change les couleurs, les formes, la disposition, le décor, le verre et chaque bouton. Il ne contient jamais de code."; }
+    Rectangle {
+        height: 72px;
+        HorizontalLayout {
+            x: 0;
+            y: 20px;
+            height: 32px;
+            spacing: 8px;
+            PillButton { filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
+            PillButton { label: "Copier le guide complet"; clicked => { Actions.copy-guide(); } }
+        }
+    }
+    Section {
+        title: "En 1 minute";
+        Prose { text: "1. Créer un thème, puis « Ouvrir dans mon éditeur ».\n2. Change une valeur et enregistre : Rustyfy suit tout de suite.\n3. Une erreur ? La ligne et la correction s'affichent dans Rustyfy."; }
+    }
+    Section {
+        title: "Les trois couches";
+        Prose { text: "backdrop : le décor, tout au fond.\nzones : les grands blocs de verre posés dessus.\nparts : les petits éléments, comme les boutons.\n\nDans zones et parts, « all » règle tout d'un coup. Ajoute ensuite seulement les exceptions."; }
+    }
+    Section {
+        title: "Écrire une couleur";
+        Code { text: "\"#ff5a36\"                     une couleur\n\"accent\"                      la couleur principale du thème\n\"text 12%\"                    transparente à 12 %\n\"cover\"                       la couleur de la pochette en cours\n[\"#ff5a36\", \"#5a36ff 40%\"]    un dégradé"; }
+    }
+    for example in Guide.examples: Section {
+        title: example.title;
+        Code { text: example.code; }
+        Rectangle {
+            height: 44px;
+            PillButton { x: 0; y: 8px; label: "Essayer"; clicked => { Actions.try-example(example.code); } }
+        }
+    }
+    for chapter in Guide.chapters: Section {
+        title: chapter.title + (chapter.key != "" ? "  –  " + chapter.key : "");
+        Prose { text: chapter.about; }
+        for member in chapter.members: SettingLine { setting: member; }
+        if chapter.members.length > 0: Label { height: 40px; text: "Réglages possibles dans chacun"; strong: true; }
+        for setting in chapter.settings: SettingLine { setting: setting; }
+    }
+    Section {
+        title: "Publier";
+        Prose { text: "Le bouton « Publier » ouvre GitHub ici avec ton fichier déjà rempli. Tu te connectes et tu valides. Un contrôle automatique le lit, puis il apparaît chez tout le monde dans Communauté."; }
+    }
+}

@@ -9,7 +9,11 @@ pub enum Place {
     Settings,
     Themes,
     Editor,
+    Guide,
     Discord,
+    Listening,
+    Blocked,
+    Shortcuts,
     Site {
         title: &'static str,
         address: String,

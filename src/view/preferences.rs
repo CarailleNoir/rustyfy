@@ -33,6 +33,8 @@ impl View {
         view.set_cache_limit(i32::try_from(settings.cache_limit).unwrap_or_default());
         view.set_catalogue(settings.catalogue);
         view.set_introduced(settings.introduced);
+        view.set_podcasts(settings.podcasts);
+        view.set_journal(settings.journal);
         Site::get(&self.window).set_available(host::WebPanel::AVAILABLE);
         let updates = Updates::get(&self.window);
         updates.set_engine(settings.refresh_engine);
@@ -63,6 +65,11 @@ impl View {
             self.settings.cache_limit = limit;
         }
         self.settings.catalogue = view.get_catalogue();
+        self.settings.journal = view.get_journal();
+        if self.settings.podcasts != view.get_podcasts() {
+            self.settings.podcasts = view.get_podcasts();
+            self.show_shelves();
+        }
         let updates = Updates::get(&self.window);
         self.settings.refresh_engine = updates.get_engine();
         self.settings.updates = match updates.get_mode() {
@@ -85,7 +92,7 @@ impl View {
         self.order(Command::RefreshEngine(self.settings.refresh_engine));
     }
 
-    pub fn remember_moment(&mut self) {
+    pub(super) fn remember_moment(&mut self) {
         let position = self
             .position()
             .filter(|_| self.playback.program == Program::Music);
@@ -118,6 +125,12 @@ impl View {
             );
             Preferences::get(&view.window).set_cache(text.into());
         });
+    }
+
+    pub(super) fn open_music_folder(&mut self) {
+        if !host::music_folder().is_some_and(|folder| host::open(&folder)) {
+            self.notify("Ce dossier n’existe pas encore");
+        }
     }
 
     pub(super) fn clear_cache(&mut self) {

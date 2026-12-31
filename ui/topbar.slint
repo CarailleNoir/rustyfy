@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Session, Actions, Page, PageKind, Results, Menu, MenuKind } from "models.slint";
-import { Icon, IconButton, Label, Cover } from "widgets.slint";
+import { Icon, IconButton, Label, Cover, Plaque } from "widgets.slint";
 
 component Caption inherits Rectangle {
     in property <string> name;
@@ -17,19 +17,20 @@ component Caption inherits Rectangle {
     area := TouchArea { clicked => { root.clicked(); } }
 }
 
-component SearchBox inherits Rectangle {
+component SearchBox inherits Plaque {
     private property <bool> focused: input.has-focus;
 
     height: 48px;
-    border-radius: Theme.round(48px);
-    background: area.has-hover || focused ? Theme.raised : Theme.surface;
-    border-width: focused ? 2px : 0px;
-    border-color: Theme.text;
+    finish: Theme.bubble;
+    natural: Theme.round(48px);
+    lit: area.has-hover || focused;
+    border-width: focused ? 2px : Theme.bubble.border;
+    border-color: focused ? Theme.text : Theme.bubble.border-fill;
 
     area := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
 
     Icon { x: 12px; glyph: Icons.search; size: 24px; tint: focused || area.has-hover ? Theme.text : Theme.subdued; }
-    if input.text == "": Label { x: 48px; width: parent.width - 112px; text: "Que souhaitez-vous écouter ou regarder ?"; font-size: 16px; color: Theme.subdued; }
+    if input.text == "": Label { x: 48px; width: parent.width - 112px; text: root.width < 400px ? "Rechercher" : "Que souhaitez-vous écouter ou regarder ?"; font-size: 16px; color: Theme.subdued; }
     input := TextInput {
         x: 48px;
         width: parent.width - 104px;
@@ -92,16 +93,17 @@ export component TopBar inherits Rectangle {
         }
     }
 
-    IconButton { x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.text; clicked => { Menu.show(MenuKind.main, 12px, 52px); } }
+    IconButton { x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.text; clicked => { Actions.frost(); Menu.show(MenuKind.main, 12px, 52px); } }
     IconButton { x: 67px; glyph: Icons.chevron-left; size: 20px; name: "Reculer"; enabled: Session.can-go-back; clicked => { Actions.go-back(); } }
     IconButton { x: 101px; glyph: Icons.chevron-right; size: 20px; name: "Avancer"; enabled: Session.can-go-forward; clicked => { Actions.go-forward(); } }
 
-    Rectangle {
+    Plaque {
         x: centre;
         width: 48px;
         height: 48px;
-        border-radius: Theme.round(48px);
-        background: home.has-hover ? Theme.raised : Theme.surface;
+        finish: Theme.bubble;
+        natural: Theme.round(48px);
+        lit: home.has-hover;
         Icon {
             glyph: Page.kind == PageKind.home ? Icons.home-active : Icons.home;
             size: 24px;
@@ -112,17 +114,18 @@ export component TopBar inherits Rectangle {
 
     SearchBox { x: centre + 56px; width: search-width; }
 
-    Rectangle {
+    Plaque {
         x: root.width - (Session.windowed ? 199px : 64px);
         width: 48px;
         height: 48px;
-        border-radius: Theme.round(48px);
-        background: face.has-hover ? Theme.raised : Theme.surface;
+        finish: Theme.bubble;
+        natural: Theme.round(48px);
+        lit: face.has-hover;
         accessible-role: button;
         accessible-label: "Compte";
-        accessible-action-default => { Menu.show(MenuKind.account, root.width - (Session.windowed ? 367px : 232px), 60px); }
+        accessible-action-default => { Actions.frost(); Menu.show(MenuKind.account, root.width - (Session.windowed ? 367px : 232px), 60px); }
         Cover { width: 32px; height: 32px; round: true; source: Session.avatar; }
-        face := TouchArea { mouse-cursor: pointer; clicked => { Menu.show(MenuKind.account, root.width - (Session.windowed ? 367px : 232px), 60px); } }
+        face := TouchArea { mouse-cursor: pointer; clicked => { Actions.frost(); Menu.show(MenuKind.account, root.width - (Session.windowed ? 367px : 232px), 60px); } }
     }
 
     if Session.windowed: Rectangle {

@@ -1,0 +1,108 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Palette, PaletteKind, PaletteRow, Actions } from "models.slint";
+import { Icon, Label, Cover, Slab } from "widgets.slint";
+
+component PaletteLine inherits Rectangle {
+    in property <PaletteRow> entry;
+    in property <bool> chosen;
+    callback pointed;
+    callback run;
+    private property <bool> pictured: entry.kind == PaletteKind.place || entry.kind == PaletteKind.song;
+
+    height: 48px;
+    border-radius: Theme.corner(8px);
+    background: chosen ? Theme.text.with-alpha(0.12) : transparent;
+    accessible-role: button;
+    accessible-label: entry.title;
+    accessible-action-default => { root.run(); }
+
+    if pictured: Cover { x: 8px; width: 36px; height: 36px; source: entry.cover; round: entry.round; }
+    if !pictured: Icon {
+        x: 17px;
+        size: 18px;
+        glyph: entry.kind == PaletteKind.search ? Icons.search : entry.kind == PaletteKind.theme ? Icons.pencil : Icons.chevron-right;
+        tint: chosen ? Theme.accent : Theme.subdued;
+    }
+    Label { x: 56px; y: entry.detail != "" ? 5px : 13px; width: root.width - (entry.hint != "" ? 160px : 72px); height: 22px; text: entry.title; font-size: 15px; }
+    if entry.detail != "": Label { x: 56px; y: 25px; width: root.width - 72px; height: 18px; text: entry.detail; font-size: 12px; color: Theme.subdued; }
+    if entry.hint != "": Label { x: root.width - 100px; width: 88px; horizontal-alignment: right; text: entry.hint; font-size: 12px; color: Theme.subdued; }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        moved => { root.pointed(); }
+        changed has-hover => {
+            if (self.has-hover) {
+                root.pointed();
+            }
+        }
+        clicked => { root.run(); }
+    }
+}
+
+export component PaletteOverlay inherits Rectangle {
+    private property <length> line: 48px;
+    private property <int> count: Palette.rows.length;
+
+    function move(step: int) {
+        if (count > 0) {
+            Palette.chosen = mod(Palette.chosen + step + count, count);
+        }
+    }
+
+    background: #00000066;
+    init => { input.focus(); }
+
+    TouchArea {
+        clicked => { Actions.close-palette(); }
+        scroll-event(event) => { accept }
+    }
+    Slab {
+        y: max(24px, root.height * 0.16);
+        width: min(620px, root.width - 48px);
+        height: 64px + count * line + (count > 0 ? 12px : 0px);
+
+        Icon { x: 20px; y: 22px; size: 20px; glyph: Icons.search; }
+        if input.text == "": Label { x: 56px; y: 16px; height: 32px; width: parent.width - 80px; text: "Une playlist, un titre, un réglage, un thème…"; font-size: 17px; color: Theme.subdued; }
+        input := TextInput {
+            x: 56px;
+            y: 16px;
+            width: parent.width - 80px;
+            height: 32px;
+            single-line: true;
+            vertical-alignment: center;
+            accessible-label: "Recherche rapide";
+            font-family: Theme.body;
+            font-size: 17px;
+            color: Theme.text;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on-accent;
+            edited => { Actions.search-palette(self.text); }
+            accepted => { Actions.run-palette(Palette.chosen); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape || (event.modifiers.control && event.text == "k")) {
+                    Actions.close-palette();
+                    return accept;
+                }
+                if (event.text == Key.DownArrow || (event.text == Key.Tab && !event.modifiers.shift)) {
+                    root.move(1);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow || event.text == Key.Backtab) {
+                    root.move(-1);
+                    return accept;
+                }
+                reject
+            }
+        }
+        if count > 0: Rectangle { y: 63px; height: 1px; background: Theme.line; }
+        for row[index] in Palette.rows: PaletteLine {
+            x: 8px;
+            y: 70px + index * line;
+            width: parent.width - 16px;
+            entry: row;
+            chosen: index == Palette.chosen;
+            pointed => { Palette.chosen = index; }
+            run => { Actions.run-palette(index); }
+        }
+    }
+}

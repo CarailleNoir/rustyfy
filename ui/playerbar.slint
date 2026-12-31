@@ -1,12 +1,12 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Session, Page, PageKind, Player, Queue, SidePanel, RepeatMode, Actions } from "models.slint";
+import { Session, Page, PageKind, Player, Queue, SidePanel, RepeatMode, Menu, MenuKind, Actions } from "models.slint";
 import { IconButton, Label, Link, PlayButton, Cover, Slider } from "widgets.slint";
 
 export component PlayerBar inherits Rectangle {
     private property <length> middle: clamp(root.width * 0.4, 280px, 722px);
     private property <length> middle-x: (root.width - middle) / 2;
-    private property <length> bar: min(middle - 122px, 620px);
+    private property <length> bar: min(middle - 122px, 620px, root.width - 658px);
     private property <float> remembered: 0.5;
 
     pure function clock(ms: int) -> string {
@@ -63,7 +63,7 @@ export component PlayerBar inherits Rectangle {
         horizontal-alignment: right;
         font-size: 12px;
         color: Theme.subdued;
-        text: clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position);
+        text: !Player.present ? "-:--" : clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position);
     }
     progress := Slider {
         x: (root.width - bar) / 2;
@@ -71,7 +71,7 @@ export component PlayerBar inherits Rectangle {
         width: bar;
         name: "Progression";
         enabled: Player.controllable && Player.duration > 0;
-        value: Player.duration > 0 && Player.position >= 0 ? Player.position / Player.duration : 0;
+        value: Player.present && Player.duration > 0 && Player.position >= 0 ? Player.position / Player.duration : 0;
         property <string> grabbed;
         changed dragging => {
             if (self.dragging) {
@@ -85,8 +85,17 @@ export component PlayerBar inherits Rectangle {
             self.grabbed = "";
         }
     }
-    Label { x: (root.width + bar) / 2 + 8px; y: 56px; width: 48px; height: 16px; font-size: 12px; color: Theme.subdued; text: Player.duration > 0 ? clock(Player.duration) : "-:--"; }
+    Label { x: (root.width + bar) / 2 + 8px; y: 56px; width: 48px; height: 16px; font-size: 12px; color: Theme.subdued; text: Player.present && Player.duration > 0 ? clock(Player.duration) : "-:--"; }
 
+    if root.width >= 940px: sleeper := IconButton {
+        x: root.width - 297px;
+        glyph: Icons.moon;
+        name: Session.sleep != "" ? "Minuterie : " + Session.sleep : "Minuterie";
+        active: Session.sleep != "";
+        dotted: true;
+        enabled: Session.ready;
+        clicked => { Actions.frost(); Menu.show(MenuKind.sleep, sleeper.absolute-position.x - 96px, sleeper.absolute-position.y - (Session.sleep != "" ? 322px : 272px)); }
+    }
     IconButton {
         x: root.width - 265px;
         glyph: Icons.microphone;
@@ -126,6 +135,20 @@ export component PlayerBar inherits Rectangle {
             }
         }
     }
-    Slider { x: root.width - 165px; width: 93px; name: "Volume"; live: true; enabled: Session.ready; value: Player.volume; released(level) => { Actions.set-volume(level); } }
-    IconButton { x: root.width - 48px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-fullscreen(); } }
+    loudness := Slider {
+        x: root.width - 165px;
+        width: 93px;
+        name: "Volume";
+        live: true;
+        enabled: Session.ready;
+        value: Player.volume;
+        released(level) => { Actions.set-volume(level); }
+        nudged(step) => { Actions.set-volume(clamp(Player.volume + step, 0, 1)); }
+        changed value => { shown-volume.running = false; shown-volume.running = true; }
+    }
+    shown-volume := Timer { interval: 1200ms; running: false; triggered => { self.running = false; } }
+    if (shown-volume.running && settled) || loudness.dragging: Label { x: root.width - 165px; y: 16px; width: 93px; height: 16px; horizontal-alignment: center; font-size: 12px; color: Theme.subdued; text: round(loudness.shown * 100) + " %"; }
+    private property <bool> settled;
+    Timer { interval: 4s; running: !settled; triggered => { root.settled = true; } }
+    IconButton { x: root.width - 48px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-immersive(); } }
 }

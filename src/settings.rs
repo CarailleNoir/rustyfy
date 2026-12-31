@@ -6,7 +6,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::discord::Style;
-use crate::player::Moment;
+use crate::player::{Ban, Moment};
 
 const DEFAULT_VEIL: u8 = 80;
 
@@ -42,6 +42,10 @@ pub struct Settings {
     pub veil: u8,
     #[serde(deserialize_with = "tolerant")]
     pub moment: Option<Moment>,
+    pub journal: bool,
+    pub podcasts: bool,
+    #[serde(deserialize_with = "tolerant")]
+    pub blocked: Vec<Ban>,
     #[serde(skip)]
     file: Option<PathBuf>,
 }
@@ -65,6 +69,9 @@ impl Default for Settings {
             wallpaper: false,
             veil: DEFAULT_VEIL,
             moment: None,
+            journal: true,
+            podcasts: true,
+            blocked: Vec::new(),
             file: None,
         }
     }

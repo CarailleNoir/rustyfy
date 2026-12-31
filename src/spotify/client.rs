@@ -206,16 +206,41 @@ impl Client {
         self.send(&arguments)
     }
 
-    pub fn remove_from_playlist(&self, playlist: &str, position: usize, song: &str) -> Result<()> {
-        let page: PlaylistPage = self.playlist_part(playlist, position, 1)?;
-        if page.tracks.first().is_none_or(|found| found.uri != song) {
+    pub fn remove_from_playlist(&self, playlist: &str, songs: &[(usize, String)]) -> Result<()> {
+        let unchanged = if let [(position, uri)] = songs {
+            let page: PlaylistPage = self.playlist_part(playlist, *position, 1)?;
+            page.tracks.first().is_some_and(|found| found.uri == *uri)
+        } else {
+            let current = self.playlist(playlist)?.songs;
+            songs.iter().all(|(position, uri)| {
+                current
+                    .get(*position)
+                    .is_some_and(|found| found.uri == *uri)
+            })
+        };
+        if !unchanged {
             return Err(ClientError::Outdated);
         }
+        let positions: Vec<String> = songs
+            .iter()
+            .map(|(position, _)| position.to_string())
+            .collect();
         self.send(&[
             "playlist",
             "remove",
             playlist,
             "--positions",
+            &positions.join(","),
+        ])
+    }
+
+    pub fn put_back(&self, playlist: &str, position: usize, song: &str) -> Result<()> {
+        self.send(&[
+            "playlist",
+            "add",
+            playlist,
+            song,
+            "--position",
             &position.to_string(),
         ])
     }

@@ -1,16 +1,17 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { ShelfRow } from "models.slint";
-import { Label, Card, Icon } from "widgets.slint";
+import { Label, Card, Icon, Plaque } from "widgets.slint";
 
-component Arrow inherits Rectangle {
+component Arrow inherits Plaque {
     in property <bool> forward;
     callback clicked;
 
     width: 32px;
     height: 32px;
-    border-radius: Theme.round(32px);
-    background: area.has-hover ? Theme.selected : Theme.surface;
+    finish: Theme.bubble;
+    natural: Theme.round(32px);
+    lit: area.has-hover;
     Icon { glyph: forward ? Icons.chevron-right : Icons.chevron-left; tint: Theme.text; }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }

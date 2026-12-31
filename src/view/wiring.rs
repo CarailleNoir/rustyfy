@@ -6,6 +6,7 @@ use slint::{ComponentHandle, Global, SharedString, Timer, TimerMode};
 
 use super::View;
 use super::history::Place;
+use super::staging::frost;
 use crate::catalog::Query;
 use crate::host::{MediaKey, MediaPanel, Taskbar};
 use crate::player::Command;
@@ -25,6 +26,9 @@ pub fn connect(view: &SharedView) {
     connect_library(view, &actions);
     connect_playlists(view, &actions);
     connect_themes(view, &actions);
+    connect_scene(view, &actions);
+    connect_comforts(view, &actions);
+    connect_palette(view, &actions);
     connect_editor(view, &actions);
     connect_system(view, &actions);
     window::connect(&window);
@@ -188,6 +192,89 @@ fn connect_playlists(view: &SharedView, actions: &Actions) {
             view.borrow_mut().remove_song(position);
         }
     });
+}
+
+fn connect_comforts(view: &SharedView, actions: &Actions) {
+    actions.on_arrange_songs(on(view, View::arrange_songs));
+    actions.on_play_next(on_text(view, View::play_next));
+    actions.on_block_song(on_text(view, View::block_song));
+    actions.on_block_artist(on_text(view, View::block_artist));
+    actions.on_unblock(on_text(view, View::unblock));
+    actions.on_open_blocked(on(view, |view| view.go(Place::Blocked)));
+    actions.on_undo(on(view, View::undo));
+    actions.on_find_twins(on_text(view, View::find_twins));
+    actions.on_remove_twins(on(view, View::remove_twins));
+    actions.on_copy_titles(on_text(view, |view, _| view.copy_titles()));
+    actions.on_open_listening(on(view, |view| view.go(Place::Listening)));
+    actions.on_refresh_listening(on(view, View::show_listening));
+    actions.on_erase_listening(on(view, View::erase_listening));
+    actions.on_open_listened(on_text(view, View::open_listened));
+    actions.on_open_shortcuts(on(view, |view| view.go(Place::Shortcuts)));
+    actions.on_toggle_immersive(on(view, View::toggle_immersive));
+    actions.on_toggle_mini(on(view, View::toggle_mini));
+    actions.on_filter_themes(on(view, View::show_themes));
+    actions.on_surprise_theme(on(view, View::surprise_theme));
+    let weak = Rc::downgrade(view);
+    actions.on_sleep_after(move |minutes| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().sleep_after(minutes);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_toggle_twin(move |index| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().toggle_twin(index);
+        }
+    });
+    let commands = view.borrow().commands.clone();
+    actions.on_unqueue(move |rank| {
+        if let Ok(rank) = usize::try_from(rank) {
+            let _ = commands.send(Command::Unqueue(rank));
+        }
+    });
+}
+
+fn connect_palette(view: &SharedView, actions: &Actions) {
+    actions.on_open_palette(on(view, View::open_palette));
+    actions.on_close_palette(on(view, View::close_palette));
+    actions.on_search_palette(on_text(view, View::search_palette));
+    let weak = Rc::downgrade(view);
+    actions.on_run_palette(move |row| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().run_palette(row);
+        }
+    });
+}
+
+fn connect_scene(view: &SharedView, actions: &Actions) {
+    actions.on_open_bench(on(view, View::open_bench));
+    actions.on_open_guide(on(view, View::open_guide));
+    actions.on_copy_guide(on(view, View::copy_guide));
+    actions.on_try_example(on_text(view, View::try_example));
+    actions.on_open_music_folder(on(view, View::open_music_folder));
+    let weak = Rc::downgrade(view);
+    actions.on_set_backdrop(move |choice| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().set_backdrop(choice);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_set_glass_dial(move |index, value| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().set_glass_dial(index, value);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_frost(move || {
+        if let Some(view) = weak.upgrade() {
+            frost(&view);
+        }
+    });
+    actions.on_thaw(on(view, |view| view.thaw()));
+    actions.on_redraw_scene(on(view, |view| {
+        view.follow_blueprint();
+        view.light_room();
+    }));
 }
 
 fn connect_themes(view: &SharedView, actions: &Actions) {

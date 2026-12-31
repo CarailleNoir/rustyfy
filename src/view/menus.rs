@@ -59,7 +59,7 @@ impl View {
         });
         menu.set_x(left);
         menu.set_y(top);
-        menu.set_kind(MenuKind::Entry);
+        self.behind_glass(|window| Menu::get(window).set_kind(MenuKind::Entry));
     }
 
     fn has_in_library(&self, uri: &str) -> bool {
@@ -115,7 +115,7 @@ impl View {
         let name = self.glimpse(uri).map(|entity| entity.name);
         dialog.set_uri(uri.into());
         dialog.set_name(name.unwrap_or_default().into());
-        dialog.set_kind(DialogKind::Delete);
+        self.behind_glass(|window| Dialog::get(window).set_kind(DialogKind::Delete));
     }
 
     pub(super) fn edit_playlist(&mut self, uri: &str) {
@@ -135,7 +135,7 @@ impl View {
             sheet,
             picture: None,
         };
-        dialog.set_kind(DialogKind::Edit);
+        self.behind_glass(|window| Dialog::get(window).set_kind(DialogKind::Edit));
     }
 
     pub(super) fn choose_picture(&mut self) {
@@ -201,14 +201,14 @@ impl View {
         self.show_library();
     }
 
-    pub(super) fn remove_song(&mut self, position: usize) {
+    pub(super) fn remove_song(&mut self, row: usize) {
+        let position = self.page_songs.origin(row).unwrap_or(row);
         let (Some(open), Some(song)) = (&self.page, self.page_songs.list.get(position)) else {
             return;
         };
         self.ask(Query::RemoveFromPlaylist {
             playlist: open.page.entity.uri.clone(),
-            position,
-            song: song.uri.clone(),
+            songs: vec![(position, song.uri.clone())],
         });
     }
 }

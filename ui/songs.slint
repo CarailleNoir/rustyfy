@@ -1,35 +1,40 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { SongRow, SongSource, Player, Actions, Menu, MenuKind } from "models.slint";
-import { Icon, IconButton, Label, Cover, Badge } from "widgets.slint";
+import { Icon, IconButton, Label, Cover, Badge, Plaque } from "widgets.slint";
 
-component SongLine inherits Rectangle {
+component SongLine inherits Plaque {
     in property <SongRow> song;
     in property <int> number;
     in property <int> place: -1;
+    in property <int> rank: -1;
     in property <bool> wide;
     in property <bool> bare;
     in property <bool> artwork: true;
     in property <bool> roomy;
     callback play;
     private property <bool> current: Player.uri != "" && song.uri == Player.uri;
-    private property <bool> lit: area.has-hover || start.has-hover || singer.has-hover || record.has-hover || save.hovered || more.hovered;
+    lit: area.has-hover || start.has-hover || singer.has-hover || record.has-hover || save.hovered || more.hovered;
     private property <length> text-x: bare ? 0px : 49px;
     private property <length> picture: roomy ? 48px : 40px;
     private property <length> title-x: text-x + (artwork ? picture + 13px : 0px);
     private property <length> album-x: root.width * 0.56;
-    private property <length> title-width: (wide ? album-x - 24px : root.width - 132px) - title-x;
+    private property <length> spared: root.width >= 340px ? 132px : root.lit ? 88px : 60px;
+    private property <length> title-width: (wide ? album-x - 24px : root.width - spared) - title-x;
 
     height: roomy ? 64px : Theme.row;
-    border-radius: 4px;
-    background: lit ? Theme.tinted : transparent;
+    finish: Theme.song;
+    natural: Theme.cover-radius == 0px ? 0px : 4px;
+    opacity: song.blocked ? 0.4 : 1;
     accessible-role: button;
     accessible-label: song.title + ", " + song.artists;
     accessible-action-default => { root.play(); }
 
     function open-menu(x: length, y: length) {
+        Actions.frost();
         Menu.song = song;
         Menu.position = place;
+        Menu.rank = rank;
         Menu.show(MenuKind.song, x, y);
     }
 
@@ -51,9 +56,9 @@ component SongLine inherits Rectangle {
     if !bare: Rectangle {
         x: 8px;
         width: 33px;
-        if !lit && !(current && Player.playing): Label { text: number; font-size: 16px; color: current ? Theme.accent : Theme.subdued; horizontal-alignment: center; width: 100%; }
-        if !lit && current && Player.playing: Icon { glyph: Icons.equalizer; tint: Theme.accent; }
-        if lit: Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; size: 14px; tint: Theme.text; }
+        if !root.lit && !(current && Player.playing): Label { text: number; font-size: 16px; color: current ? Theme.accent : Theme.subdued; horizontal-alignment: center; width: 100%; }
+        if !root.lit && current && Player.playing: Icon { glyph: Icons.equalizer; tint: Theme.accent; }
+        if root.lit: Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; size: 14px; tint: Theme.text; }
     }
     start := TouchArea {
         x: bare ? 1px : 8px;
@@ -73,7 +78,7 @@ component SongLine inherits Rectangle {
     }
 
     if artwork: Cover { x: text-x + 1px; width: picture; height: picture; source: song.cover; }
-    if artwork && bare && lit: Rectangle {
+    if artwork && bare && root.lit: Rectangle {
         x: text-x + 1px;
         width: picture;
         height: picture;
@@ -89,7 +94,7 @@ component SongLine inherits Rectangle {
         height: 20px;
         width: title-width - (song.explicit ? 20px : 0px);
         text: (roomy ? "Titre • " : "") + song.artists;
-        color: lit ? Theme.text : Theme.subdued;
+        color: root.lit ? Theme.text : Theme.subdued;
     }
     singer := TouchArea {
         x: title-x + (song.explicit ? 20px : 0px);
@@ -99,7 +104,7 @@ component SongLine inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { Actions.open-artist-of(song.uri); }
     }
-    if wide: Label { x: album-x; width: root.width - album-x - 140px; text: song.album; color: lit ? Theme.text : Theme.subdued; }
+    if wide: Label { x: album-x; width: root.width - album-x - 140px; text: song.album; color: root.lit ? Theme.text : Theme.subdued; }
     record := TouchArea {
         x: album-x;
         width: root.width - album-x - 140px;
@@ -114,7 +119,7 @@ component SongLine inherits Rectangle {
         x: root.width - 124px;
         width: 32px;
         height: 32px;
-        visible: song.saved || lit;
+        visible: root.width >= 340px ? song.saved || root.lit : false;
         Icon { glyph: song.saved ? Icons.added : Icons.add; tint: song.saved ? Theme.accent : toggle.has-hover ? Theme.text : Theme.subdued; }
         toggle := TouchArea { mouse-cursor: pointer; clicked => { Actions.set-saved(song.uri, !song.saved); } }
     }
@@ -124,7 +129,7 @@ component SongLine inherits Rectangle {
         x: root.width - 40px;
         width: 32px;
         height: 32px;
-        visible: lit;
+        visible: root.lit;
         Icon { glyph: Icons.more; tint: Theme.text; }
         dots := TouchArea { mouse-cursor: pointer; clicked => { root.open-menu(root.absolute-position.x + root.width - 200px, root.absolute-position.y + 40px); } }
     }
@@ -154,6 +159,7 @@ export component SongTable inherits Rectangle {
         song: songs[first + slot];
         number: first + slot + 1;
         place: source == SongSource.page ? first + slot : -1;
+        rank: source == SongSource.queue ? first + slot : -1;
         wide: root.width >= 640px && !root.roomy;
         artwork: root.artwork;
         bare: root.bare;

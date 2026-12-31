@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Finish } from "theme.slint";
 import { Icons } from "icons.slint";
 import { EntryRow, Actions, Player } from "models.slint";
 
@@ -23,6 +23,72 @@ export component Icon inherits Rectangle {
     }
 }
 
+export component Backing inherits Rectangle {
+    background: Theme.scenic ? transparent : Theme.decorated ? Theme.window : Theme.panel;
+    clip: true;
+    if Theme.decorated && !Theme.scenic: Image {
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Theme.scene-width;
+        height: Theme.scene-height;
+        source: Theme.wallpaper;
+        image-fit: cover;
+    }
+    if Theme.decorated && !Theme.scenic: Rectangle { background: Theme.base; }
+    if Theme.scenic: Image {
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Theme.scene-width;
+        height: Theme.scene-height;
+        source: Theme.scene;
+    }
+    @children
+}
+
+export component Plaque inherits Rectangle {
+    in property <Finish> finish;
+    in property <bool> lit;
+    in property <bool> active;
+    in property <length> natural;
+
+    border-radius: Theme.bend(finish, natural);
+    background: active ? (lit ? finish.active-hover : finish.active) : lit ? finish.hover : finish.fill;
+    border-width: finish.border;
+    border-color: lit ? finish.border-hover : finish.border-fill;
+    drop-shadow-blur: finish.shadow;
+    drop-shadow-offset-y: finish.shadow / 4;
+    drop-shadow-color: finish.shadow > 0px ? finish.shadow-fill : transparent;
+}
+
+export component Slab inherits Rectangle {
+    private property <length> bent: Theme.slab.radius;
+
+    border-radius: bent;
+    background: Theme.slab.fill;
+    drop-shadow-blur: Theme.slab.shadow;
+    drop-shadow-color: Theme.slab.shadow-fill;
+    if Theme.frost.width > 0: Rectangle {
+        border-radius: bent;
+        clip: true;
+        Image {
+            x: -root.absolute-position.x;
+            y: -root.absolute-position.y;
+            width: Theme.scene-width;
+            height: Theme.scene-height;
+            source: Theme.frost;
+            image-rendering: smooth;
+        }
+    }
+    if Theme.slab.border > 0px: Rectangle {
+        border-radius: bent;
+        border-width: Theme.slab.border;
+        border-color: Theme.slab.border-fill;
+        background: Theme.slab.hover;
+    }
+    TouchArea { }
+    @children
+}
+
 export component Label inherits Text {
     in property <bool> strong;
     in property <bool> heading;
@@ -30,7 +96,7 @@ export component Label inherits Text {
     color: Theme.text;
     font-family: heading ? Theme.title : Theme.body;
     font-size: 14px;
-    font-weight: strong || heading ? 700 : 400;
+    font-weight: heading ? Theme.title-weight : strong ? max(700, Theme.weight) : Theme.weight;
     overflow: elide;
     vertical-alignment: center;
 }
@@ -59,7 +125,7 @@ export component IconButton inherits Rectangle {
         tint: !enabled ? Theme.track : active ? (hovered ? Theme.accent-hover : Theme.accent) : hovered ? Theme.text : rest;
     }
 
-    if dotted && active: Rectangle {
+    if dotted && active && enabled: Rectangle {
         y: parent.height / 2 + root.size / 2 + 4px;
         width: 4px;
         height: 4px;
@@ -90,16 +156,23 @@ export component PlayButton inherits Rectangle {
     accessible-label: playing ? "Pause" : "Lecture";
     accessible-action-default => { root.clicked(); }
 
-    Rectangle {
+    if light: Rectangle {
         width: area.has-hover && enabled ? root.size * 1.04 : root.size;
         height: self.width;
         border-radius: Theme.round(self.width);
-        background: light ? (enabled ? Theme.text : Theme.text.with-alpha(0.5)) : area.has-hover ? Theme.accent-hover : Theme.accent;
-        Icon {
-            glyph: playing ? Icons.pause : Icons.play;
-            size: root.size > 40px ? 24px : 16px;
-            tint: light ? Theme.on-text : Theme.on-accent;
-        }
+        background: enabled ? Theme.text : Theme.text.with-alpha(0.5);
+    }
+    if !light: Plaque {
+        width: area.has-hover && enabled ? root.size * 1.04 : root.size;
+        height: self.width;
+        finish: Theme.play;
+        natural: Theme.round(self.width);
+        lit: area.has-hover;
+    }
+    Icon {
+        glyph: playing ? Icons.pause : Icons.play;
+        size: root.size > 40px ? 24px : 16px;
+        tint: light ? Theme.on-text : Theme.play.on-active;
     }
 
     area := TouchArea {
@@ -109,39 +182,40 @@ export component PlayButton inherits Rectangle {
     }
 }
 
-export component Chip inherits Rectangle {
+export component Chip inherits Plaque {
     in property <string> label;
-    in property <bool> selected;
+    in property <bool> selected <=> root.active;
     callback clicked;
 
     height: 32px;
     width: text.preferred-width + 24px;
-    border-radius: Theme.round(32px);
-    background: selected ? Theme.text : area.has-hover ? Theme.tinted-hover : Theme.tinted;
+    finish: Theme.chip;
+    natural: Theme.round(32px);
+    lit: area.has-hover;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { root.clicked(); }
 
     text := Label {
         text: label;
-        color: selected ? Theme.on-text : Theme.text;
+        color: selected ? Theme.chip.on-active : Theme.text;
         horizontal-alignment: center;
     }
 
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
-export component PillButton inherits Rectangle {
+export component PillButton inherits Plaque {
     in property <string> label;
-    in property <bool> filled;
+    in property <bool> filled <=> root.active;
     callback clicked;
 
     height: 32px;
     width: text.preferred-width + 32px;
-    border-radius: Theme.round(32px);
-    border-width: filled ? 0px : 1px;
-    border-color: area.has-hover ? Theme.text : Theme.outline;
-    background: filled ? Theme.text : transparent;
+    finish: Theme.button;
+    natural: Theme.round(32px);
+    lit: area.has-hover;
+    border-width: filled ? 0px : Theme.button.border;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { root.clicked(); }
@@ -149,7 +223,7 @@ export component PillButton inherits Rectangle {
     text := Label {
         text: label;
         strong: true;
-        color: filled ? Theme.on-text : Theme.text;
+        color: filled ? Theme.button.on-active : Theme.text;
         horizontal-alignment: center;
     }
 
@@ -180,7 +254,7 @@ export component Cover inherits Rectangle {
 
     clip: true;
     border-radius: round ? self.width / 2 : radius;
-    background: liked ? @linear-gradient(135deg, #4100f5 0%, #7d6df0 50%, #c4efd9 100%) : Theme.raised;
+    background: liked ? @linear-gradient(135deg, #4100f5 0%, #7d6df0 50%, #c4efd9 100%) : Theme.soft-raised;
 
     if liked: Icon { glyph: Icons.heart; size: root.width * 0.36; tint: #ffffff; }
     if !liked && source.width == 0: Icon { glyph: round ? Icons.artist : Icons.note; size: root.width * 0.42; }
@@ -206,7 +280,10 @@ export component Slider inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> name;
     in property <bool> live;
+    in property <brush> rail: Theme.track;
+    in property <brush> fill: Theme.text;
     callback released(float);
+    callback nudged(float);
     out property <bool> dragging: area.pressed;
     out property <float> shown: area.pressed ? dragged : value;
     private property <float> dragged;
@@ -219,25 +296,32 @@ export component Slider inherits Rectangle {
     accessible-value-minimum: 0;
     accessible-value-maximum: 100;
 
-    Rectangle { height: 4px; border-radius: 2px; background: Theme.track; }
+    Rectangle { height: 4px; border-radius: 2px; background: rail; }
     Rectangle {
         x: 0;
         height: 4px;
         width: root.width * clamp(shown, 0, 1);
         border-radius: 2px;
-        background: lit ? Theme.accent : Theme.text;
+        background: lit ? Theme.accent : fill;
     }
     if lit: Rectangle {
         x: clamp(root.width * shown - 6px, 0px, max(0px, root.width - 12px));
         width: 12px;
         height: 12px;
         border-radius: 6px;
-        background: Theme.text;
+        background: fill;
     }
 
     area := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
+        scroll-event(event) => {
+            if (!root.live || !root.enabled || event.delta-y == 0px) {
+                return reject;
+            }
+            root.nudged((event.delta-y > 0px ? 1 : -1) * (event.modifiers.control ? 0.01 : 0.05));
+            accept
+        }
         pointer-event(event) => {
             if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
                 root.dragged = clamp(self.mouse-x / root.width, 0, 1);
@@ -335,17 +419,17 @@ export component ScrollArea inherits Rectangle {
     }
 }
 
-export component Card inherits Rectangle {
+export component Card inherits Plaque {
     in property <EntryRow> entry;
     in property <length> cover-size: Theme.card;
-    private property <bool> lit: area.has-hover || start.has-hover;
+    lit: area.has-hover || start.has-hover;
     private property <bool> titled: entry.title != "" && !entry.untitled;
     private property <bool> loaded: Player.hosts(entry.uri, entry.title);
 
     width: cover-size + 16px;
     height: cover-size + 76px;
-    border-radius: max(6px, Theme.cover-radius);
-    background: lit ? Theme.tinted : transparent;
+    finish: Theme.album;
+    natural: max(6px, Theme.cover-radius);
     accessible-role: button;
     accessible-label: entry.title;
     accessible-action-default => { Actions.open(entry.uri); }
@@ -370,12 +454,12 @@ export component Card inherits Rectangle {
         liked: entry.liked;
         radius: Theme.cover-radius * 1.5;
     }
-    Label { x: 8px; y: cover-size + 14px; width: cover-size; height: 20px; font-size: 16px; text: entry.title; visible: titled; }
+    Label { x: 8px; y: cover-size + 12px; width: cover-size; height: 20px; font-size: 16px; text: entry.title; visible: titled; }
     Text {
         x: 8px;
-        y: cover-size + (titled ? 36px : 14px);
+        y: cover-size + (titled ? 33px : 13px);
         width: cover-size;
-        height: 42px;
+        height: 38px;
         text: entry.subtitle;
         font-family: Theme.body;
         font-size: 14px;
@@ -383,16 +467,18 @@ export component Card inherits Rectangle {
         wrap: word-wrap;
         overflow: elide;
     }
-    if lit: Rectangle {
+    if root.lit: Plaque {
         x: cover-size - 48px;
         y: cover-size - 48px;
         width: 48px;
         height: 48px;
-        border-radius: Theme.round(48px);
-        background: start.has-hover ? Theme.accent-hover : Theme.accent;
+        finish: Theme.play;
+        natural: Theme.round(48px);
+        lit: start.has-hover;
         drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 0px;
         drop-shadow-color: #0000004d;
-        Icon { glyph: loaded && Player.playing ? Icons.pause : Icons.play; size: 24px; tint: Theme.on-accent; }
+        Icon { glyph: loaded && Player.playing ? Icons.pause : Icons.play; size: 24px; tint: Theme.play.on-active; }
     }
     start := TouchArea {
         x: cover-size - 48px;
@@ -431,26 +517,28 @@ export component Switch inherits Rectangle {
         width: 20px;
         height: 20px;
         border-radius: 10px;
-        background: #ffffff;
+        background: on ? Theme.knob : #ffffff;
         animate x { duration: 120ms; easing: ease-out; }
     }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
 }
 
-export component Field inherits Rectangle {
+export component Field inherits Plaque {
     in property <string> name;
     in property <string> hint;
     in-out property <string> text;
+    public function take-focus() { input.focus(); }
     in property <bool> tall;
     in property <bool> labelled: true;
     callback edited(string);
     callback accepted(string);
 
     height: labelled ? 48px : 36px;
-    border-radius: min(Theme.button-radius, 4px);
-    background: Theme.text.with-alpha(area.has-hover || input.has-focus ? 0.14 : 0.1);
+    finish: Theme.field;
+    natural: min(Theme.button-radius, 4px);
+    lit: area.has-hover || input.has-focus;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.outline : transparent;
+    border-color: input.has-focus ? Theme.outline : Theme.field.border > 0px ? Theme.field.border-fill : transparent;
     clip: true;
 
     area := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }

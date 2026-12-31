@@ -46,6 +46,13 @@ impl Cache {
     }
 }
 
+pub fn music() -> Option<PathBuf> {
+    let root = platform::cache_directory()?;
+    [root.join(MUSIC), root]
+        .into_iter()
+        .find(|folder| folder.is_dir())
+}
+
 pub fn used() -> u64 {
     platform::cache_directory().map_or(0, |root| {
         PAGES

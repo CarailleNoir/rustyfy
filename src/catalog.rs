@@ -40,6 +40,10 @@ pub enum Query {
     },
     RemoveFromPlaylist {
         playlist: String,
+        songs: Vec<(usize, String)>,
+    },
+    PutBack {
+        playlist: String,
         position: usize,
         song: String,
     },
@@ -94,6 +98,10 @@ pub enum News {
     Inspected {
         uri: String,
         sheet: PlaylistSheet,
+    },
+    Removed {
+        playlist: String,
+        songs: Vec<(usize, String)>,
     },
     HomeComplete,
     Notice(String),
@@ -267,15 +275,21 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 self.announce("Ajouté à la playlist");
                 Ok(())
             }
-            Query::RemoveFromPlaylist {
+            Query::RemoveFromPlaylist { playlist, songs } => {
+                let outcome = self.client.remove_from_playlist(&playlist, &songs);
+                self.tasks.push_front(Task::Refresh(playlist.clone()));
+                outcome?;
+                (self.publish)(News::Removed { playlist, songs });
+                Ok(())
+            }
+            Query::PutBack {
                 playlist,
                 position,
                 song,
             } => {
-                let outcome = self.client.remove_from_playlist(&playlist, position, &song);
+                self.client.put_back(&playlist, position, &song)?;
                 self.tasks.push_front(Task::Refresh(playlist));
-                outcome?;
-                self.announce("Supprimé de la playlist");
+                self.announce("Remis à sa place");
                 Ok(())
             }
             Query::Inspect(uri) => {

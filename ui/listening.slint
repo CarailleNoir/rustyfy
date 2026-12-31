@@ -1,0 +1,118 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Listening, Favourite, Figure, Preferences, SongSource, Actions } from "models.slint";
+import { Label, Chip, PillButton, Cover, ScrollArea, Icon } from "widgets.slint";
+import { Note } from "sheet.slint";
+import { SongTable } from "songs.slint";
+
+component Tile inherits Rectangle {
+    in property <Figure> figure;
+
+    height: 92px;
+    border-radius: Theme.corner(10px);
+    background: Theme.tinted;
+    Label { x: 16px; y: 18px; width: root.width - 32px; height: 32px; text: figure.value; heading: true; font-size: 24px; }
+    Label { x: 16px; y: 52px; width: root.width - 32px; height: 20px; text: figure.label; font-size: 13px; color: Theme.subdued; }
+}
+
+component Ranking inherits Rectangle {
+    in property <string> title;
+    in property <[Favourite]> rows;
+    in property <bool> round;
+
+    height: 44px + rows.length * 56px;
+    Label { x: 0; y: 0; height: 32px; width: root.width; text: title; heading: true; font-size: 20px; }
+    for row[index] in rows: Rectangle {
+        y: 44px + index * 56px;
+        height: 52px;
+        border-radius: Theme.corner(6px);
+        background: area.has-hover ? Theme.tinted : transparent;
+        accessible-role: button;
+        accessible-label: row.title;
+        accessible-action-default => { Actions.open-listened(row.uri); }
+        Label { x: 0; width: 28px; horizontal-alignment: center; text: index + 1; strong: true; color: index == 0 ? Theme.accent : Theme.subdued; font-size: 16px; }
+        Cover { x: 36px; width: 40px; height: 40px; source: row.cover; round: root.round; }
+        Label { x: 88px; y: 5px; height: 20px; width: root.width - 100px; text: row.title; font-size: 15px; }
+        Label { x: 88px; y: 24px; height: 16px; width: root.width - 100px; text: row.detail; font-size: 12px; color: Theme.subdued; }
+        Rectangle { x: 88px; y: 44px; width: (root.width - 100px) * row.share; height: 3px; border-radius: 1.5px; background: Theme.accent; opacity: 0.8; }
+        area := TouchArea { mouse-cursor: pointer; clicked => { Actions.open-listened(row.uri); } }
+    }
+}
+
+component Clock inherits Rectangle {
+    private property <length> bar: root.width / 24;
+
+    height: 168px;
+    Label { x: 0; y: 0; height: 32px; width: root.width; text: "Tes heures"; heading: true; font-size: 20px; }
+    Label { x: 120px; y: 4px; height: 26px; width: root.width - 120px; text: Listening.peak; horizontal-alignment: right; color: Theme.subdued; font-size: 13px; }
+    for share[hour] in Listening.hours: Rectangle {
+        x: hour * bar;
+        y: 40px;
+        width: bar;
+        height: 124px;
+        Rectangle {
+            y: 96px - self.height;
+            width: max(3px, bar - 6px);
+            height: max(3px, 96px * share);
+            border-radius: Theme.corner(min(self.width / 2, 4px));
+            background: share > 0 ? Theme.accent : Theme.track;
+            opacity: share > 0 ? 0.45 + 0.55 * share : 0.5;
+        }
+        if mod(hour, 6) == 0 || hour == 23: Label { x: hour == 23 ? parent.width - 40px : 0px; y: 102px; width: 40px; height: 16px; horizontal-alignment: hour == 23 ? right : left; text: hour + " h"; font-size: 11px; color: Theme.subdued; }
+    }
+}
+
+export component ListeningPage inherits Rectangle {
+    private property <length> inset: root.width >= 720px ? 40px : 20px;
+    private property <length> room: root.width - 2 * inset;
+    private property <bool> wide: root.width >= 720px;
+    private property <int> across: wide ? 4 : 2;
+    private property <length> tile: (room - (across - 1) * 12px) / across;
+    private property <length> tiles-height: ceil(Listening.figures.length / across) * 104px;
+    private property <bool> empty: Listening.recent.length == 0;
+    private property <length> ranks: 160px + tiles-height;
+    private property <length> rank-height: 44px + max(Listening.songs.length, Listening.artists.length) * 56px;
+    private property <length> clock-top: ranks + (wide ? rank-height : Listening.artists.length * 56px + Listening.songs.length * 56px + 112px) + 28px;
+    private property <length> recent-top: clock-top + 196px;
+
+    if !empty: scroll := ScrollArea {
+        content-height: recent-top + 44px + Listening.recent.length * Theme.row + 88px;
+
+        Label { x: inset; y: 32px; height: 40px; width: room; text: "Tes écoutes"; heading: true; font-size: 32px; }
+        HorizontalLayout {
+            x: inset;
+            y: 88px;
+            height: 32px;
+            spacing: 8px;
+            for name[index] in ["7 jours", "30 jours", "Depuis le début"]: Chip { label: name; selected: Listening.period == index; clicked => { Listening.period = index; Actions.refresh-listening(); } }
+        }
+        for figure[index] in Listening.figures: Tile {
+            x: inset + mod(index, across) * (tile + 12px);
+            y: 136px + floor(index / across) * 104px;
+            width: tile;
+            figure: figure;
+        }
+        Ranking { x: inset; y: ranks; width: wide ? (room - 32px) / 2 : room; title: "Tes artistes"; rows: Listening.artists; round: true; }
+        Ranking { x: wide ? inset + (room + 32px) / 2 : inset; y: wide ? ranks : ranks + 56px + Listening.artists.length * 56px; width: wide ? (room - 32px) / 2 : room; title: "Tes titres"; rows: Listening.songs; }
+        Clock { x: inset; y: clock-top; width: room; }
+        Label { x: inset; y: recent-top; height: 32px; width: room; text: "Écoutés récemment"; heading: true; font-size: 20px; }
+        SongTable {
+            x: inset;
+            y: recent-top + 44px;
+            width: room;
+            songs: Listening.recent;
+            source: SongSource.history;
+            scrolled: scroll.offset - recent-top - 44px;
+            window: root.height;
+        }
+        Label { x: inset; y: recent-top + 44px + Listening.recent.length * Theme.row + 28px; height: 32px; width: room - 180px; text: "Compté et gardé seulement sur ce PC."; font-size: 12px; color: Theme.subdued; }
+        PillButton { x: root.width - inset - self.width; y: recent-top + 44px + Listening.recent.length * Theme.row + 28px; label: "Effacer l'historique"; clicked => { Actions.erase-listening(); } }
+    }
+    if empty: VerticalLayout {
+        alignment: center;
+        spacing: 12px;
+        HorizontalLayout { alignment: center; Icon { glyph: Icons.clock; size: 48px; tint: Theme.accent; } }
+        Label { horizontal-alignment: center; heading: true; font-size: 24px; text: Preferences.journal ? "Rien écouté pour le moment" : "L'historique est coupé"; }
+        Label { horizontal-alignment: center; color: Theme.subdued; text: Preferences.journal ? "Tes titres apparaissent ici après 30 secondes d'écoute." : "Tu peux le rallumer dans les paramètres."; }
+    }
+}

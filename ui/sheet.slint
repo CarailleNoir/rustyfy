@@ -47,6 +47,7 @@ export component Sheet inherits Rectangle {
             x: (root.width - column) / 2;
             y: 0;
             width: column;
+            alignment: start;
             padding-top: 32px;
             padding-bottom: 40px;
             Label { height: 40px; text: title; heading: true; font-size: 32px; }
@@ -61,7 +62,7 @@ export component Door inherits Line {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
-    Rectangle { x: -12px; width: root.width + 24px; border-radius: 6px; background: area.has-hover ? Theme.tinted : transparent; }
+    Rectangle { x: -12px; width: root.width + 24px; border-radius: Theme.corner(6px); background: area.has-hover ? Theme.tinted : transparent; }
     Icon { x: root.width - 16px; glyph: Icons.chevron-right; }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }

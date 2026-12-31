@@ -15,8 +15,10 @@ const UNPACKING: &str = "engine.unpacking";
 const OUTDATED: &str = "engine.old";
 const EDITION: &str = "engine.edition";
 const SETTINGS: &str = "settings.json";
+const JOURNAL: &str = "listening.jsonl";
 const THEMES: &str = "themes";
 const WEB: &str = "web";
+const BENCH: &str = "atelier";
 const WALLPAPER: &str = "wallpaper.jpg";
 const PICTURE: &str = "picture.jpg";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
@@ -40,8 +42,16 @@ impl Store {
         self.root.join(SETTINGS)
     }
 
+    pub fn journal(&self) -> PathBuf {
+        self.root.join(JOURNAL)
+    }
+
     pub fn themes(&self) -> PathBuf {
         self.root.join(THEMES)
+    }
+
+    pub fn bench(&self) -> PathBuf {
+        self.root.join(BENCH)
     }
 
     pub fn web(&self) -> PathBuf {

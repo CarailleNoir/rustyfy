@@ -5,6 +5,7 @@ mod fonts;
 mod github;
 mod governor;
 mod host;
+mod journal;
 mod lyrics;
 mod pictures;
 mod player;
@@ -14,6 +15,7 @@ mod themes;
 mod update;
 mod view;
 mod window;
+mod words;
 
 #[allow(
     clippy::all,
@@ -97,7 +99,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     window.run()?;
     window.hide()?;
     let installing = Session::get(&window).get_stage() == Stage::Installing;
-    with_view(View::remember_moment);
+    with_view(View::take_leave);
     VIEW.set(None);
     drop(window);
     let _ = commands.send(Command::Quit);

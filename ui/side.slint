@@ -7,9 +7,13 @@ import { SongTable } from "songs.slint";
 component PlayingPanel inherits Rectangle {
     private property <length> edge: root.width - 32px;
     private property <length> about-top: edge + 160px;
+    private property <length> tale: Player.artist-about == "" ? 0px : min(92px, about.preferred-height);
+    private property <length> about-height: 390px + (tale > 0px ? tale + 12px : 0px);
+
+    about := Text { visible: false; width: edge - 32px; text: Player.artist-about; font-family: Theme.body; font-size: 14px; wrap: word-wrap; }
 
     ScrollArea {
-        content-height: about-top + (Player.artist-name != "" ? 460px : 0px) + 16px;
+        content-height: about-top + (Player.artist-name != "" ? about-height : 0px) + 16px;
 
         Label { x: 16px; y: 20px; width: edge - 40px; height: 24px; text: Player.context != "" ? Player.context : Player.title; strong: true; font-size: 16px; }
         IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Masquer la vue En cours de lecture"; clicked => { Queue.panel = SidePanel.hidden; } }
@@ -30,30 +34,30 @@ component PlayingPanel inherits Rectangle {
             x: 16px;
             y: about-top;
             width: edge;
-            height: 460px;
-            border-radius: max(Theme.cover-radius, 4px);
-            background: Theme.surface;
+            height: about-height;
+            border-radius: Theme.cover-radius == 0px ? 0px : max(Theme.cover-radius, 4px);
+            background: Theme.soft;
             clip: true;
             Image { y: 0; width: 100%; height: 260px; source: Player.artist-cover; image-fit: cover; }
             Rectangle { y: 0; height: 80px; background: @linear-gradient(180deg, #000000b3 0%, #00000000 100%); }
             Label { x: 16px; y: 16px; height: 24px; text: "À propos de l'artiste"; strong: true; color: #ffffff; font-size: 16px; }
             Label { x: 16px; y: 276px; width: edge - 32px; height: 24px; text: Player.artist-name; strong: true; font-size: 16px; }
-            Label { x: 16px; y: 308px; width: edge - 150px; height: 32px; text: Player.artist-listeners; color: Theme.subdued; font-size: 16px; }
+            Label { x: 16px; y: 302px; width: edge - 32px; height: 24px; text: Player.artist-listeners; color: Theme.subdued; font-size: 16px; }
             PillButton {
-                x: edge - self.width - 16px;
-                y: 308px;
+                x: 16px;
+                y: 340px;
                 label: Player.artist-followed ? "Abonné" : "S'abonner";
                 clicked => { Actions.set-saved(Player.artist-uri, !Player.artist-followed); }
             }
-            Text { x: 16px; y: 352px; width: edge - 32px; height: 92px; text: Player.artist-about; font-family: Theme.body; font-size: 14px; color: Theme.subdued; wrap: word-wrap; overflow: elide; }
+            Text { x: 16px; y: 386px; width: edge - 32px; height: tale; text: Player.artist-about; font-family: Theme.body; font-size: 14px; color: Theme.subdued; wrap: word-wrap; overflow: elide; }
             TouchArea { y: 0; height: 300px; mouse-cursor: pointer; clicked => { Actions.open(Player.artist-uri); } }
         }
     }
 }
 
 component QueuePanel inherits Rectangle {
-    Label { x: 20px; y: 20px; height: 24px; text: "File d'attente"; strong: true; font-size: 16px; }
-    Rectangle { x: 20px; y: 48px; width: 86px; height: 2px; background: Theme.accent; }
+    heading := Label { x: 16px; y: 20px; width: self.preferred-width; height: 24px; text: "File d'attente"; strong: true; font-size: 16px; }
+    Rectangle { x: 16px; y: 48px; width: heading.width; height: 2px; background: Theme.accent; }
     IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Fermer"; clicked => { Queue.panel = SidePanel.playing; } }
     list := ScrollArea {
         y: 64px;
@@ -79,9 +83,17 @@ component QueuePanel inherits Rectangle {
 }
 
 export component SideArea inherits Rectangle {
-    border-radius: Theme.panel-radius;
+    border-radius: Theme.side-radius;
     background: Theme.base;
     clip: true;
-    if Queue.panel == SidePanel.playing: PlayingPanel { }
-    if Queue.panel == SidePanel.queue: QueuePanel { }
+    Rectangle {
+        x: Theme.side-border;
+        y: Theme.side-border;
+        width: root.width - 2 * Theme.side-border;
+        height: root.height - 2 * Theme.side-border;
+        border-radius: max(0px, Theme.side-radius - Theme.side-border);
+        clip: true;
+        if Queue.panel == SidePanel.playing: PlayingPanel { }
+        if Queue.panel == SidePanel.queue: QueuePanel { }
+    }
 }

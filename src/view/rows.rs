@@ -1,20 +1,90 @@
+use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use slint::{Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::catalog::Details;
 use crate::covers::{CoverKey, CoverSize};
+use crate::player::Bans;
 use crate::spotify::{ItemKind, Match, Song};
-use crate::ui::{EntryRow, SongRow};
+use crate::ui::{EntryRow, SongRow, SortKey};
 use crate::view::artwork::Gallery;
+use crate::words;
 
 const WINDOW: usize = 40;
 const KEPT_AROUND: usize = 80;
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Arrangement {
+    pub words: String,
+    pub key: SortKey,
+    pub descending: bool,
+}
+
+impl Default for Arrangement {
+    fn default() -> Self {
+        Self {
+            words: String::new(),
+            key: SortKey::Original,
+            descending: false,
+        }
+    }
+}
+
+impl Arrangement {
+    fn keeps(&self, song: &Song) -> bool {
+        self.words.is_empty()
+            || words::contains(
+                &format!("{} {} {}", song.name, song.artists.join(" "), song.album),
+                &self.words,
+            )
+    }
+
+    fn compare(&self, one: &Song, two: &Song) -> Ordering {
+        let length = |song: &Song| {
+            song.details
+                .as_ref()
+                .map_or(0, |details| details.duration_ms)
+        };
+        let artist = |song: &Song| song.artists.first().map(|name| words::fold(name));
+        let order = match self.key {
+            SortKey::Original => Ordering::Equal,
+            SortKey::Title => words::fold(&one.name).cmp(&words::fold(&two.name)),
+            SortKey::Artist => artist(one).cmp(&artist(two)),
+            SortKey::Album => words::fold(&one.album).cmp(&words::fold(&two.album)),
+            SortKey::Duration => length(one).cmp(&length(two)),
+        };
+        if self.descending {
+            order.reverse()
+        } else {
+            order
+        }
+    }
+
+    fn apply(&self, list: &[Song]) -> Vec<usize> {
+        let mut shown: Vec<usize> = list
+            .iter()
+            .enumerate()
+            .filter(|(_, song)| self.keeps(song))
+            .map(|(index, _)| index)
+            .collect();
+        match self.key {
+            SortKey::Original if self.descending => shown.reverse(),
+            SortKey::Original => {}
+            _ => shown.sort_by(|&one, &two| self.compare(&list[one], &list[two])),
+        }
+        shown
+    }
+}
+
 #[derive(Default)]
 pub struct Songs {
     pub list: Vec<Song>,
+    shown: Vec<usize>,
+    arrangement: Arrangement,
+    bans: Arc<Bans>,
     first: usize,
     rows: Rc<VecModel<SongRow>>,
 }
@@ -25,11 +95,49 @@ impl Songs {
     }
 
     pub fn replace(&mut self, list: Vec<Song>, gallery: &mut Gallery) {
-        self.rows
-            .set_vec(list.iter().map(song_row).collect::<Vec<_>>());
         self.list = list;
+        self.lay_out();
         self.first = 0;
         self.unveil(gallery);
+    }
+
+    fn lay_out(&mut self) {
+        self.shown = self.arrangement.apply(&self.list);
+        let rows: Vec<SongRow> = self.visible().map(|song| self.row(song)).collect();
+        self.rows.set_vec(rows);
+    }
+
+    fn row(&self, song: &Song) -> SongRow {
+        SongRow {
+            blocked: self.bans.covers(song),
+            ..song_row(song)
+        }
+    }
+
+    pub fn visible(&self) -> impl Iterator<Item = &Song> {
+        self.shown.iter().map(|&index| &self.list[index])
+    }
+
+    pub fn origin(&self, row: usize) -> Option<usize> {
+        self.shown.get(row).copied()
+    }
+
+    pub fn is_arranged(&self) -> bool {
+        self.arrangement != Arrangement::default()
+    }
+
+    pub fn arrange(&mut self, arrangement: Arrangement, gallery: &mut Gallery) {
+        if arrangement != self.arrangement {
+            self.arrangement = arrangement;
+            self.lay_out();
+            self.first = 0;
+            self.unveil(gallery);
+        }
+    }
+
+    pub fn ban(&mut self, bans: &Arc<Bans>) {
+        self.bans = Arc::clone(bans);
+        self.refresh(|_| true);
     }
 
     pub fn update(&mut self, list: Vec<Song>, gallery: &mut Gallery) {
@@ -40,6 +148,9 @@ impl Songs {
 
     pub fn describe(&mut self, details: &Details, gallery: &mut Gallery) {
         details.apply(&mut self.list);
+        if self.arrangement.key == SortKey::Duration {
+            self.lay_out();
+        }
         let described: HashSet<&str> = details
             .entities
             .iter()
@@ -55,13 +166,13 @@ impl Songs {
     }
 
     fn refresh(&self, concerned: impl Fn(&Song) -> bool) {
-        for (index, song) in self.list.iter().enumerate() {
+        for (index, song) in self.visible().enumerate() {
             if concerned(song)
                 && let Some(shown) = self.rows.row_data(index)
             {
                 let row = SongRow {
                     cover: shown.cover.clone(),
-                    ..song_row(song)
+                    ..self.row(song)
                 };
                 if row != shown {
                     self.rows.set_row_data(index, row);
@@ -73,7 +184,7 @@ impl Songs {
     fn unveil(&self, gallery: &mut Gallery) {
         let kept = self.first.saturating_sub(KEPT_AROUND)..self.first + WINDOW + KEPT_AROUND;
         let shown = self.first..self.first + WINDOW;
-        for (index, song) in self.list.iter().enumerate() {
+        for (index, song) in self.visible().enumerate() {
             let Some(mut row) = self.rows.row_data(index) else {
                 continue;
             };
@@ -96,7 +207,7 @@ impl Songs {
         if key.size != CoverSize::Row {
             return;
         }
-        let shown = self.list.iter().enumerate().skip(self.first).take(WINDOW);
+        let shown = self.visible().enumerate().skip(self.first).take(WINDOW);
         for (index, song) in shown {
             if song.cover.as_ref() == Some(&key.url)
                 && let Some(mut row) = self.rows.row_data(index)
@@ -244,6 +355,7 @@ fn song_row(song: &Song) -> SongRow {
         }),
         explicit: details.is_some_and(|details| details.explicit),
         saved: song.saved,
+        blocked: false,
         cover: Image::default(),
     }
 }
@@ -290,6 +402,34 @@ mod tests {
         assert_eq!(clock(3_725_000), "1:02:05");
         assert_eq!(long_duration(132_000), "2 min 12 s");
         assert_eq!(long_duration(46_080_000), "12 h 48 min");
+    }
+
+    #[test]
+    fn songs_are_filtered_and_sorted_without_losing_their_place() {
+        let song = |name: &str, artist: &str| Song {
+            name: name.to_owned(),
+            artists: vec![artist.to_owned()],
+            ..Song::default()
+        };
+        let list = [
+            song("Été", "Nova"),
+            song("Aube", "Kaito"),
+            song("Encore", "Nova"),
+        ];
+        let by = |words: &str, key, descending| {
+            let words = words.to_owned();
+            Arrangement {
+                words,
+                key,
+                descending,
+            }
+            .apply(&list)
+        };
+        assert_eq!(by("", SortKey::Original, false), [0, 1, 2]);
+        assert_eq!(by("", SortKey::Title, false), [1, 2, 0]);
+        assert_eq!(by("", SortKey::Title, true), [0, 2, 1]);
+        assert_eq!(by("nova", SortKey::Original, false), [0, 2]);
+        assert_eq!(by("ete", SortKey::Artist, false), [0]);
     }
 
     #[test]

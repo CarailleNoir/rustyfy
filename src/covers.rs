@@ -1,13 +1,16 @@
-use std::io::Read;
+use std::io::{Cursor, Read};
 use std::sync::mpsc::Receiver;
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
+use image::{ImageReader, Limits};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 const WORKERS: usize = 4;
 const MAX_BYTES: u64 = 4 * 1024 * 1024;
+const LARGEST_SIDE: u32 = 4096;
+const LARGEST_MEMORY: u64 = 64 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
 const RETRY_DELAY: Duration = Duration::from_secs(1);
 const NEUTRAL: Tint = Tint([83, 83, 83]);
@@ -134,7 +137,15 @@ fn fetch(agent: &ureq::Agent, url: &str, size: CoverSize) -> Option<Artwork> {
         .read_to_end(&mut bytes)
         .ok()?;
     let edge = size.pixels();
-    let decoded = image::load_from_memory(&bytes).ok()?;
+    let mut reader = ImageReader::new(Cursor::new(&bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(LARGEST_SIDE);
+    limits.max_image_height = Some(LARGEST_SIDE);
+    limits.max_alloc = Some(LARGEST_MEMORY);
+    reader.limits(limits);
+    let decoded = reader.decode().ok()?;
     let fitted = if decoded.width() > edge || decoded.height() > edge {
         decoded.thumbnail(edge, edge).into_rgba8()
     } else {

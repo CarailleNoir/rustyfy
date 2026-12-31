@@ -9,7 +9,7 @@ use super::View;
 use super::history::Place;
 use crate::lyrics::{Lyrics, Request};
 use crate::player::{Playback, Program};
-use crate::ui::{AppWindow, LyricLine, Lyrics as LyricsView, LyricsState};
+use crate::ui::{AppWindow, LyricLine, Lyrics as LyricsView, LyricsState, Session};
 
 const STEP: Duration = Duration::from_millis(100);
 const ANTICIPATION: Duration = Duration::from_millis(150);
@@ -142,7 +142,8 @@ impl View {
     }
 
     pub(super) fn sing_along(&mut self) {
-        if self.history.current() == &Place::Lyrics {
+        let shown = Session::get(&self.window).get_immersive();
+        if shown || self.history.current() == &Place::Lyrics {
             self.singing.listen(&self.window, &self.playback);
             self.singing.timer.restart();
         } else {

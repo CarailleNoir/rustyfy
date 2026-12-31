@@ -64,7 +64,7 @@ export component ProfilePage inherits Rectangle {
 
     ScrollArea {
         content-height: top + Account.shelves.length * shelf-height + 24px;
-        Rectangle { y: 0; height: picture + 58px; background: @linear-gradient(180deg, Theme.wash(#535353) 0%, Theme.surface 100%); }
+        Rectangle { y: 0; height: picture + 58px; background: @linear-gradient(180deg, Theme.wash(#535353).with-alpha(Theme.scenic ? 0.3 : 1) 0%, Theme.surface.with-alpha(Theme.scenic ? 0 : 1) 100%); }
         Cover { x: inset; y: 34px; width: picture; height: picture; round: true; source: Account.picture; }
         VerticalLayout {
             x: inset + picture + 24px;
@@ -79,7 +79,7 @@ export component ProfilePage inherits Rectangle {
                 height: size * 1.25;
                 text: Account.name;
                 heading: true;
-                font-weight: 800;
+                font-weight: min(900, Theme.title-weight + 100);
                 font-size: size;
             }
             Label { height: 24px; text: Account.summary; }

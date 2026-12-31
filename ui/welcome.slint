@@ -1,11 +1,11 @@
 import { Theme } from "theme.slint";
 import { Session, Stage, Actions } from "models.slint";
-import { Label, PillButton } from "widgets.slint";
+import { Label, PillButton, Backing } from "widgets.slint";
 
 export component Welcome inherits Rectangle {
     private property <length> column: min(root.width - 48px, 440px);
 
-    background: Theme.base;
+    Backing { }
     TouchArea { }
 
     VerticalLayout {

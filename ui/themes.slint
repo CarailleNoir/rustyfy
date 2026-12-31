@@ -6,6 +6,7 @@ import { Section, Line, Choice, Options, Sheet, Note } from "sheet.slint";
 
 component Miniature inherits Rectangle {
     in property <ThemeCard> card;
+    private property <bool> painted: card.scene.width > 0;
     private property <length> side: root.width * 0.24;
     private property <length> top: card.player-top ? 26px : 14px;
     private property <length> body: root.height - 40px;
@@ -13,6 +14,7 @@ component Miniature inherits Rectangle {
 
     clip: true;
     background: card.window;
+    if painted: Rectangle { border-radius: root.border-radius; clip: true; Image { width: 100%; height: 100%; source: card.scene; } }
     Rectangle { x: root.width * 0.3; y: 4px; width: root.width * 0.4; height: 7px; border-radius: 3.5px; background: card.surface; }
     Rectangle {
         x: card.library-right ? root.width - side - 4px : 4px;
@@ -20,7 +22,7 @@ component Miniature inherits Rectangle {
         width: side;
         height: body;
         border-radius: corner;
-        background: card.panel;
+        background: painted ? transparent : card.panel;
         for index in 4: Rectangle {
             x: 4px;
             y: 5px + index * 13px;
@@ -37,7 +39,7 @@ component Miniature inherits Rectangle {
         width: root.width - side - 12px;
         height: body;
         border-radius: corner;
-        background: card.panel;
+        background: painted ? transparent : card.panel;
         clip: true;
         Rectangle { x: 8px; y: 8px; width: 46px; height: 5px; background: card.text; }
         for index in 3: Rectangle {
@@ -65,7 +67,7 @@ component ThemeTile inherits Rectangle {
     callback modified;
     callback deleted;
 
-    border-radius: max(6px, Theme.cover-radius);
+    border-radius: Theme.corner(max(6px, Theme.cover-radius));
     background: area.has-hover ? Theme.tinted-hover : Theme.tinted;
     border-width: card.active ? 2px : 0px;
     border-color: Theme.accent;
@@ -86,6 +88,8 @@ export component ThemesPage inherits Sheet {
     private property <int> columns: max(1, floor((root.column + 16px) / 236px));
     private property <length> tile: (root.column - (columns - 1) * 16px) / columns;
 
+    private property <bool> sifted: Workshop.words != "" || Workshop.family != 0;
+
     title: "Thèmes";
     widest: 980px;
     Rectangle {
@@ -99,7 +103,36 @@ export component ThemesPage inherits Sheet {
             Chip { label: "Communauté"; selected: Workshop.shelf == ThemeShelf.community; clicked => { Workshop.shelf = ThemeShelf.community; } }
             Chip { label: "Mes thèmes"; selected: Workshop.shelf == ThemeShelf.mine; clicked => { Workshop.shelf = ThemeShelf.mine; } }
         }
-        PillButton { x: parent.width - self.width; y: 16px; filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
+        HorizontalLayout {
+            x: parent.width - self.width;
+            y: 16px;
+            width: self.preferred-width;
+            height: 32px;
+            spacing: 8px;
+            PillButton { label: "Guide"; clicked => { Actions.open-guide(); } }
+            PillButton { filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
+        }
+    }
+    Rectangle {
+        height: 52px;
+        seeker := Field {
+            x: 0;
+            y: 0;
+            width: min(260px, root.column * 0.34);
+            labelled: false;
+            name: "Chercher un thème";
+            hint: "Chercher un thème";
+            text <=> Workshop.words;
+            edited => { Actions.filter-themes(); }
+        }
+        HorizontalLayout {
+            x: seeker.width + 16px;
+            y: 2px;
+            height: 32px;
+            spacing: 8px;
+            for name[index] in ["Tous", "Décors", "Sombres", "Clairs"]: Chip { label: name; selected: Workshop.family == index; clicked => { Workshop.family = index; Actions.filter-themes(); } }
+        }
+        if root.column >= 760px: PillButton { x: parent.width - self.width; y: 2px; label: "Au hasard"; clicked => { Actions.surprise-theme(); } }
     }
     Rectangle {
         height: ceil(shown.length / columns) * 188px;
@@ -110,12 +143,13 @@ export component ThemesPage inherits Sheet {
             height: 172px;
             card: card;
             mine: Workshop.shelf == ThemeShelf.mine;
-            worn => { Actions.wear-theme(Workshop.shelf, index); }
-            modified => { Actions.modify-theme(Workshop.shelf, index); }
-            deleted => { Actions.delete-theme(index); }
+            worn => { Actions.wear-theme(Workshop.shelf, card.place); }
+            modified => { Actions.modify-theme(Workshop.shelf, card.place); }
+            deleted => { Actions.delete-theme(card.place); }
         }
     }
-    if Workshop.shelf == ThemeShelf.community && shown.length == 0: Rectangle {
+    if sifted && shown.length == 0: Label { height: 56px; text: "Aucun thème ne correspond."; color: Theme.subdued; }
+    if !sifted && Workshop.shelf == ThemeShelf.community && shown.length == 0: Rectangle {
         height: 96px;
         Label {
             y: 8px;
@@ -129,9 +163,9 @@ export component ThemesPage inherits Sheet {
         }
         if Preferences.catalogue && Workshop.catalogue == CatalogueState.failed: PillButton { x: 0; y: 44px; label: "Réessayer"; clicked => { Actions.refresh-catalogue(); } }
     }
-    if Workshop.shelf == ThemeShelf.mine && shown.length == 0: Label { height: 40px; text: "Tes thèmes enregistrés apparaîtront ici."; color: Theme.subdued; }
+    if !sifted && Workshop.shelf == ThemeShelf.mine && shown.length == 0: Label { height: 40px; text: "Tes thèmes enregistrés apparaîtront ici."; color: Theme.subdued; }
     Note {
-        text: Workshop.shelf == ThemeShelf.community ? "Créés par les utilisateurs et vérifiés avant d'entrer ici. Un thème ne contient que des couleurs et des réglages, jamais de code."
+        text: Workshop.shelf == ThemeShelf.community ? "Créés par les utilisateurs et vérifiés avant d'entrer ici. Un thème ne contient que des réglages, jamais de code."
             : Workshop.shelf == ThemeShelf.official ? "Clique pour l'appliquer, le crayon sert à en faire ta version."
             : "";
     }
@@ -151,7 +185,7 @@ export component ThemesPage inherits Sheet {
                 PillButton { label: "Choisir"; clicked => { Actions.choose-wallpaper(); } }
             }
         }
-        if Theme.decorated: Line {
+        if Theme.decorated && !Theme.scenic: Line {
             label: "Transparence des panneaux";
             reserved: 220px;
             Slider {
@@ -283,8 +317,8 @@ component DialLine inherits Line {
 
     label: dial.label;
     detail: dial.detail;
-    reserved: 270px;
-    Label { x: root.width - 260px; width: 44px; text: dial.value + " px"; color: Theme.subdued; horizontal-alignment: right; }
+    reserved: 290px;
+    Label { x: root.width - 280px; width: 64px; text: dial.value + " " + dial.unit; color: Theme.subdued; horizontal-alignment: right; }
     Slider {
         x: root.width - 200px;
         width: 200px;
@@ -320,6 +354,32 @@ export component EditorPage inherits Sheet {
         border-radius: 6px;
         background: Theme.tinted;
         Label { x: 12px; width: parent.width - 24px; text: Workshop.warning; }
+    }
+    Rectangle {
+        height: 92px;
+        border-radius: Theme.corner(8px);
+        background: Theme.tinted;
+        Label { x: 16px; y: 14px; width: parent.width - 330px; height: 22px; strong: true; text: Workshop.file == "" ? "Mode développeur" : Workshop.fault == "" ? "En direct" : "À corriger"; color: Workshop.fault != "" ? #ff8a7a : Workshop.file != "" ? Theme.accent : Theme.text; }
+        Text {
+            x: 16px;
+            y: 36px;
+            width: parent.width - 330px;
+            height: 44px;
+            text: Workshop.fault != "" ? Workshop.fault : Workshop.file != "" ? "Enregistre le fichier : Rustyfy suit tout de suite, sur toutes les pages." : "Écris le thème dans ton éditeur de texte et regarde Rustyfy changer en direct.";
+            font-family: Theme.body;
+            font-size: 13px;
+            color: Theme.subdued;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            x: parent.width - self.width - 16px;
+            width: self.preferred-width;
+            height: 32px;
+            spacing: 8px;
+            PillButton { label: "Guide"; clicked => { Actions.open-guide(); } }
+            PillButton { filled: true; label: Workshop.file == "" ? "Ouvrir dans mon éditeur" : "Rouvrir le fichier"; clicked => { Actions.open-bench(); } }
+        }
     }
     Section {
         title: "1. Identité";
@@ -367,7 +427,17 @@ export component EditorPage inherits Sheet {
         font := Field { name: "Police"; hint: "Celle de Spotify"; text: Workshop.font; edited => { root.describe(); } }
     }
     Section {
-        title: "5. Partager";
+        title: "5. Décor et verre";
+        Options {
+            label: "Décor";
+            choices: ["Uni", "Lumières", "Pochette"];
+            chosen: Workshop.backdrop;
+            picked(index) => { Actions.set-backdrop(index); }
+        }
+        for dial[index] in Workshop.glass-dials: DialLine { dial: dial; turned(value) => { Actions.set-glass-dial(index, value); } }
+    }
+    Section {
+        title: "6. Partager";
         Note { text: "« Publier » ouvre GitHub ici avec ton thème déjà rempli : tu te connectes et tu valides. Il est contrôlé automatiquement, puis ajouté à la communauté."; }
         Rectangle {
             height: 48px;

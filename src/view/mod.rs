@@ -1,11 +1,20 @@
 mod artwork;
+mod bench;
+mod blocked;
+mod costume;
 mod history;
+mod listening;
 mod menus;
 mod navigation;
+mod palette;
+mod poses;
 mod preferences;
 mod presence;
 mod rows;
 mod singing;
+mod sleep;
+mod staging;
+mod twins;
 mod updates;
 mod web;
 mod wiring;
@@ -13,7 +22,7 @@ mod workshop;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -23,14 +32,19 @@ use slint::{Color, ComponentHandle, Global, ModelRc, SharedString, Timer, VecMod
 use self::artwork::Gallery;
 use self::history::{History, Place};
 use self::menus::{Editing, Retouch};
-use self::rows::{Entries, Songs, entry_row, long_duration, thousands};
+use self::palette::Choice;
+use self::poses::Pose;
+use self::rows::{Arrangement, Entries, Songs, entry_row, long_duration, thousands};
 use self::singing::Singing;
+use self::sleep::Sleep;
+use self::staging::Stagehand;
 use self::workshop::Workshop;
 use crate::catalog::{Artist, Details, News, Page, Query, Results, Shelf, ShelfSlot};
 use crate::covers::{Artwork, CoverKey, CoverSize, Tint};
 use crate::discord;
 use crate::fonts;
 use crate::host::{Frame, MediaPanel, Poster, Store, Taskbar, WebPanel, memory_of};
+use crate::journal::{Journal, Stopwatch};
 use crate::lyrics;
 use crate::player::{Command, Context, Event, Playback, Program};
 use crate::settings::Settings;
@@ -40,11 +54,12 @@ use crate::spotify::{
 use crate::themes::Wardrobe;
 use crate::ui::Page as PageView;
 use crate::ui::{
-    Account, AppWindow, EntryRow, Header, Home, Library, PageKind, Player, Preferences, Queue,
-    RepeatMode, Results as ResultsView, Session, Shelf as LibraryShelf, ShelfRow, SidePanel,
-    SongSource, Stage,
+    Account, AppWindow, EntryRow, Header, Home, Library, LibraryOrder, PageKind, Player,
+    Preferences, Queue, RepeatMode, Results as ResultsView, Session, Shelf as LibraryShelf,
+    ShelfRow, SidePanel, SongSource, SortKey, Stage,
 };
 use crate::update::Release;
+use crate::words;
 
 const MEBIBYTE: usize = 1024 * 1024;
 const SHORTCUTS: usize = 8;
@@ -96,12 +111,22 @@ pub struct View {
     handle: Option<isize>,
     discord: Sender<discord::Message>,
     workshop: Workshop,
+    stage: Stagehand,
     editing: Editing,
     web: Option<WebPanel>,
     web_frame: Frame,
     release: Option<Release>,
     update_checked: bool,
     restarting: Rc<Cell<bool>>,
+    me: Weak<RefCell<View>>,
+    undo: Option<Query>,
+    journal: Journal,
+    watch: Stopwatch,
+    listened: Songs,
+    sleep: Sleep,
+    pose: Pose,
+    choices: Vec<Choice>,
+    twins: Vec<(usize, String)>,
 }
 
 #[derive(Default)]
@@ -141,6 +166,7 @@ impl View {
         store: Option<Store>,
     ) -> Rc<RefCell<Self>> {
         let wardrobe = Wardrobe::open(store.as_ref().map(Store::themes));
+        let journal = Journal::open(store.as_ref().map(Store::journal));
         let mut view = Self {
             window,
             commands: links.commands,
@@ -176,12 +202,22 @@ impl View {
             handle: None,
             discord: links.discord,
             workshop: Workshop::new(wardrobe),
+            stage: Stagehand::default(),
             editing: Editing::default(),
             web: None,
             web_frame: Frame::default(),
             release: None,
             update_checked: false,
             restarting: Rc::default(),
+            me: Weak::new(),
+            undo: None,
+            journal,
+            watch: Stopwatch::default(),
+            listened: Songs::default(),
+            sleep: Sleep::default(),
+            pose: Pose::default(),
+            choices: Vec::new(),
+            twins: Vec::new(),
         };
         Library::get(&view.window).set_entries(view.library_rows.model());
         Library::get(&view.window).set_playlists(view.playlist_rows.model());
@@ -190,10 +226,12 @@ impl View {
         ResultsView::get(&view.window).set_songs(view.result_songs.model());
         Queue::get(&view.window).set_songs(view.queue.model());
         view.present_settings();
+        view.apply_bans();
         view.recall_moment();
         view.present_discord();
         view.prepare_workshop();
         let view = Rc::new(RefCell::new(view));
+        view.borrow_mut().me = Rc::downgrade(&view);
         wiring::connect(&view);
         singing::start(&view);
         view
@@ -266,6 +304,21 @@ impl View {
                 self.show_account();
             }
             News::Created(playlist) => self.open(&playlist),
+            News::Removed { playlist, songs } => {
+                let count = songs.len();
+                let [(position, song)] = songs.as_slice() else {
+                    self.notify(&format!("{count} titres supprimés de la playlist"));
+                    return;
+                };
+                self.offer_undo(
+                    "Supprimé de la playlist",
+                    Query::PutBack {
+                        playlist,
+                        position: *position,
+                        song: song.clone(),
+                    },
+                );
+            }
             News::Edited { playlist, change } => self.retouch(playlist, change),
             News::Library(items) => {
                 self.library = items;
@@ -333,7 +386,12 @@ impl View {
         if let Some(best) = self.results.first() {
             ResultsView::get(&self.window).set_best(best.first());
         }
-        for songs in [&self.page_songs, &self.result_songs, &self.queue] {
+        for songs in [
+            &self.page_songs,
+            &self.result_songs,
+            &self.queue,
+            &self.listened,
+        ] {
             songs.set_cover(key, image);
         }
         if key.size == CoverSize::Row && self.known.avatar.as_ref() == Some(&key.url) {
@@ -373,7 +431,10 @@ impl View {
         let tint = piece.as_ref().map_or(NEUTRAL_TINT, |piece| piece.tint);
         let player = Player::get(&self.window);
         player.set_tint(color(tint));
-        player.set_cover(piece.map(|piece| piece.image).unwrap_or_default());
+        let picture = piece.as_ref().map(|piece| piece.image.clone());
+        player.set_cover(picture.unwrap_or_default());
+        self.light_scene(cover, piece.as_ref());
+        self.light_room();
     }
 
     fn artist_cover(&self) -> Option<&String> {
@@ -394,6 +455,7 @@ impl View {
 
     fn notify(&self, message: &str) {
         let session = Session::get(&self.window);
+        session.set_undo(SharedString::default());
         session.set_message(message.into());
         let weak = self.window.as_weak();
         self.notice
@@ -404,11 +466,25 @@ impl View {
             });
     }
 
+    fn offer_undo(&mut self, message: &str, query: Query) {
+        self.undo = Some(query);
+        self.notify(message);
+        Session::get(&self.window).set_undo("Annuler".into());
+    }
+
+    fn undo(&mut self) {
+        Session::get(&self.window).set_message(SharedString::default());
+        if let Some(query) = self.undo.take() {
+            self.ask(query);
+        }
+    }
+
     fn songs(&self, source: SongSource) -> &Songs {
         match source {
             SongSource::Page => &self.page_songs,
             SongSource::Search => &self.result_songs,
             SongSource::Queue => &self.queue,
+            SongSource::History => &self.listened,
         }
     }
 
@@ -417,12 +493,13 @@ impl View {
             SongSource::Page => &mut self.page_songs,
             SongSource::Search => &mut self.result_songs,
             SongSource::Queue => &mut self.queue,
+            SongSource::History => &mut self.listened,
         };
         songs.reveal(first, &mut self.gallery);
     }
 
     fn play_song(&mut self, source: SongSource, index: usize) {
-        let songs = Arc::from(self.songs(source).list.as_slice());
+        let songs: Arc<[Song]> = self.songs(source).visible().cloned().collect();
         let context = match (source, &self.page) {
             (SongSource::Queue, _) => {
                 self.order(Command::PlayQueued { songs, index });
@@ -441,11 +518,35 @@ impl View {
         });
     }
 
+    fn play_alone(&mut self, song: Song) {
+        self.order(Command::PlaySong {
+            songs: Arc::from([song]),
+            index: 0,
+            context: Context::default(),
+        });
+    }
+
+    fn arrange_songs(&mut self) {
+        let page = PageView::get(&self.window);
+        let arrangement = Arrangement {
+            words: words::fold(page.get_words().trim()),
+            key: page.get_sort(),
+            descending: page.get_descending(),
+        };
+        self.page_songs.arrange(arrangement, &mut self.gallery);
+    }
+
     fn enqueue(&mut self, uri: &str) {
-        let lists = [&self.page_songs, &self.result_songs, &self.queue];
-        if let Some(song) = lists.iter().find_map(|songs| songs.find(uri)) {
-            self.order(Command::Enqueue(Box::new(song.clone())));
+        if let Some(song) = self.song(uri) {
+            self.order(Command::Enqueue(Box::new(song)));
             self.notify("Ajouté à la file d’attente");
+        }
+    }
+
+    fn play_next(&mut self, uri: &str) {
+        if let Some(song) = self.song(uri) {
+            self.order(Command::PlayNext(Box::new(song)));
+            self.notify("Ce titre passe juste après");
         }
     }
 
@@ -455,6 +556,10 @@ impl View {
             .as_ref()
             .filter(|open| open.page.entity.uri == uri)
             .and_then(|_| self.page_songs.list.first());
+        if loaded.is_some() && self.page_songs.is_arranged() {
+            self.play_song(SongSource::Page, 0);
+            return;
+        }
         match (is_liked_songs(uri), loaded) {
             (true, Some(_)) => self.play_song(SongSource::Page, 0),
             (true, None) => self.ask(Query::Play(uri.to_owned())),
@@ -532,12 +637,27 @@ impl View {
             .iter()
             .map(|item| (ItemKind::of(&item.uri), self.library_row(item)))
             .collect();
-        let shown = all
+        let library = Library::get(&self.window);
+        let sought = words::fold(library.get_words().trim());
+        let mut shown: Vec<_> = all
             .iter()
             .filter(|(kind, _)| wanted.is_none_or(|wanted| wanted == *kind))
-            .map(|(_, row)| row.clone());
+            .map(|(_, row)| row.clone())
+            .filter(|(row, _)| {
+                sought.is_empty()
+                    || words::contains(&format!("{} {}", row.title, row.subtitle), &sought)
+            })
+            .collect();
+        match library.get_order() {
+            LibraryOrder::Recent => {}
+            LibraryOrder::Name => shown.sort_by_cached_key(|(row, _)| words::fold(&row.title)),
+            LibraryOrder::Author => shown.sort_by_cached_key(|(row, _)| {
+                (words::fold(&row.subtitle), words::fold(&row.title))
+            }),
+        }
         let known = !self.user.username.is_empty();
-        let pinned = (known && matches!(filter, LibraryShelf::All | LibraryShelf::Playlists))
+        let listed = matches!(filter, LibraryShelf::All | LibraryShelf::Playlists);
+        let pinned = (known && listed && words::contains(&liked.title, &sought))
             .then(|| (liked.clone(), None));
         self.library_rows
             .replace(pinned.into_iter().chain(shown), &mut self.gallery);
@@ -635,7 +755,11 @@ impl View {
         };
         let home = Home::get(&self.window);
         home.set_music(rows(false));
-        home.set_podcasts(rows(true));
+        home.set_podcasts(if self.settings.podcasts {
+            rows(true)
+        } else {
+            ModelRc::default()
+        });
     }
 
     fn show_page(&mut self, mut page: Page) {
@@ -694,8 +818,15 @@ impl View {
         if same {
             self.page_songs.update(songs, &mut self.gallery);
         } else {
+            view.set_words(SharedString::default());
+            view.set_sort(SortKey::Original);
+            view.set_descending(false);
+            self.page_songs.replace(Vec::new(), &mut self.gallery);
+            self.arrange_songs();
             self.page_songs.replace(songs, &mut self.gallery);
         }
+        let view = PageView::get(&self.window);
+        view.set_total(i32::try_from(self.page_songs.list.len()).unwrap_or(i32::MAX));
         view.set_shelves(ModelRc::new(shelves));
         view.set_loading(!complete);
         view.set_kind(if page.kind == ItemKind::Artist {
@@ -848,7 +979,12 @@ impl View {
             }
         }
         let changed = playback.uri != self.playback.uri;
+        let started = !self.playback.uri.is_empty() || self.playback.program != Program::Music;
         self.playback = playback;
+        self.follow_listening();
+        if changed && started {
+            self.sleep_between_songs();
+        }
         self.show_outside();
         self.update_discord();
         self.heard_at = Instant::now();
@@ -899,6 +1035,7 @@ impl View {
             &mut self.page_songs,
             &mut self.result_songs,
             &mut self.queue,
+            &mut self.listened,
         ] {
             songs.set_saved(uri, saved);
         }

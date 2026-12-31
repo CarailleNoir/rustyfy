@@ -25,7 +25,13 @@ impl View {
             ItemKind::Playlist | ItemKind::Album | ItemKind::Artist | ItemKind::Show => {
                 self.go(Place::Entity(uri.to_owned()));
             }
-            ItemKind::Track | ItemKind::Other => {}
+            ItemKind::Track => {
+                let known = self.song(uri);
+                if let Some(song) = known {
+                    self.play_alone(song);
+                }
+            }
+            ItemKind::Other => {}
         }
     }
 
@@ -47,6 +53,9 @@ impl View {
             page.set_turn(page.get_turn().wrapping_add(1));
         }
         self.failed = false;
+        if self.history.current() != &Place::Themes {
+            self.put_themes_away();
+        }
         page.set_failed(false);
         self.sing_along();
         if !matches!(self.history.current(), Place::Site { .. }) {
@@ -76,9 +85,19 @@ impl View {
                 self.unfold(PageKind::Settings);
                 self.weigh_cache();
             }
-            Place::Themes => self.unfold(PageKind::Themes),
+            Place::Themes => {
+                self.show_themes();
+                self.unfold(PageKind::Themes);
+            }
             Place::Editor => self.unfold(PageKind::Editor),
+            Place::Guide => self.unfold(PageKind::Guide),
             Place::Discord => self.unfold(PageKind::Discord),
+            Place::Listening => {
+                self.show_listening();
+                self.unfold(PageKind::Listening);
+            }
+            Place::Blocked => self.unfold(PageKind::Blocked),
+            Place::Shortcuts => self.unfold(PageKind::Shortcuts),
             Place::Site { title, address } => {
                 self.unfold(PageKind::Site);
                 self.show_site(title, &address);
@@ -155,11 +174,7 @@ impl View {
     }
 
     pub(super) fn open_related(&mut self, song: &str, artist: bool) {
-        let lists = [&self.page_songs, &self.result_songs, &self.queue];
-        let details = lists
-            .iter()
-            .find_map(|songs| songs.find(song))
-            .and_then(|song| song.details.clone());
+        let details = self.song(song).and_then(|song| song.details);
         let related = details.and_then(|details| {
             if artist {
                 details.artist_uri

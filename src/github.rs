@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 const REPOSITORY: &str = "CarailleNoir/rustyfy";
+const LONGEST_ADDRESS: usize = 7000;
 const PATIENCE: Duration = Duration::from_secs(20);
 const DOWNLOAD_PATIENCE: Duration = Duration::from_mins(30);
 
@@ -16,11 +17,15 @@ pub fn catalogue() -> String {
     format!("https://raw.githubusercontent.com/{REPOSITORY}/main/themes/index.json")
 }
 
-pub fn new_theme(file: &str, content: &str) -> String {
+pub fn new_theme(file: &str, content: &str) -> Option<String> {
+    let address = format!("{}&value={}", empty_theme(file), encoded(content));
+    (address.len() <= LONGEST_ADDRESS).then_some(address)
+}
+
+pub fn empty_theme(file: &str) -> String {
     format!(
-        "https://github.com/{REPOSITORY}/new/main/themes/community?filename={}&value={}",
-        encoded(file),
-        encoded(content)
+        "https://github.com/{REPOSITORY}/new/main/themes/community?filename={}",
+        encoded(file)
     )
 }
 
@@ -56,8 +61,9 @@ mod tests {
     #[test]
     fn a_theme_travels_inside_the_address() {
         let address = new_theme("été.json", "{\n \"a\": 1 }");
-        assert!(
+        assert!(address.is_some_and(|address| {
             address.ends_with("filename=%C3%A9t%C3%A9.json&value=%7B%0A%20%22a%22%3A%201%20%7D")
-        );
+        }));
+        assert!(new_theme("a.json", &"a".repeat(LONGEST_ADDRESS)).is_none());
     }
 }

@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Session, Preferences, Actions, Library, Queue, SidePanel, Updates, UpdateMode, UpdateState } from "models.slint";
+import { Session, Preferences, Actions, Library, Queue, SidePanel, Updates, UpdateMode, UpdateState, Bin } from "models.slint";
 import { PillButton } from "widgets.slint";
 import { Section, Line, Choice, Options, Door, Sheet } from "sheet.slint";
 
@@ -74,8 +74,25 @@ export component SettingsPage inherits Sheet {
         }
     }
     Section {
+        title: "Lecture et écoutes";
+        Door { label: "Tes écoutes"; detail: "Artistes et titres préférés, heures, historique"; clicked => { Actions.open-listening(); } }
+        Choice {
+            label: "Garder l'historique d'écoute";
+            detail: "Il reste sur ce PC et sert seulement à la page « Tes écoutes ».";
+            on: Preferences.journal;
+            toggled => { Preferences.journal = !Preferences.journal; Actions.save-preferences(); }
+        }
+        Door { label: "Titres et artistes bloqués"; detail: Bin.entries.length == 0 ? "Aucun" : Bin.entries.length + (Bin.entries.length == 1 ? " bloqué" : " bloqués"); clicked => { Actions.open-blocked(); } }
+    }
+    Section {
         title: "Affichage";
         Door { label: "Thèmes"; detail: "Couleurs, formes, disposition, image de fond"; clicked => { Actions.open-themes(); } }
+        Door { label: "Raccourcis clavier"; clicked => { Actions.open-shortcuts(); } }
+        Choice {
+            label: "Podcasts sur l'accueil";
+            on: Preferences.podcasts;
+            toggled => { Preferences.podcasts = !Preferences.podcasts; Actions.save-preferences(); }
+        }
         Choice {
             label: "Panneau « En cours de lecture »";
             on: Preferences.playing-panel;
@@ -128,6 +145,12 @@ export component SettingsPage inherits Sheet {
             choices: ["500 Mo", "1 Go", "3 Go"];
             chosen: Preferences.cache-limit <= 500 ? 0 : Preferences.cache-limit <= 1000 ? 1 : 2;
             picked(index) => { Preferences.cache-limit = index == 0 ? 500 : index == 1 ? 1000 : 3000; Actions.save-preferences(); }
+        }
+        Line {
+            label: "Dossier de la musique gardée par Spotify";
+            detail: "Les morceaux y sont chiffrés par Spotify : ils ne se lisent que dans le lecteur.";
+            reserved: 100px;
+            PillButton { x: parent.width - self.width; y: 12px; label: "Ouvrir"; clicked => { Actions.open-music-folder(); } }
         }
         Line {
             label: "Vider la musique gardée sur le disque";

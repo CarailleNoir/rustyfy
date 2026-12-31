@@ -1,9 +1,26 @@
+export struct Finish {
+    fill: brush,
+    hover: brush,
+    active: brush,
+    active-hover: brush,
+    on-active: color,
+    border: length,
+    border-fill: color,
+    border-hover: color,
+    shadow: length,
+    shadow-fill: color,
+    radius: length,
+}
+
 export global Theme {
     in property <string> spotify-body: "Segoe UI";
     in property <string> spotify-title: "Segoe UI";
     in property <string> chosen-font;
+    in property <string> chosen-title;
     out property <string> body: chosen-font != "" ? chosen-font : spotify-body;
-    out property <string> title: chosen-font != "" ? chosen-font : spotify-title;
+    out property <string> title: chosen-title != "" ? chosen-title : chosen-font != "" ? chosen-font : spotify-title;
+    in property <int> title-weight: 700;
+    in property <int> weight: 400;
 
     in property <color> window: #000000;
     in property <color> panel: #121212;
@@ -17,8 +34,14 @@ export global Theme {
     in property <color> accent: #1ed760;
     in property <color> on-accent: #000000;
     in property <bool> light;
+    in property <color> knob: #ffffff;
 
-    in property <length> panel-radius: 8px;
+    in property <length> library-radius: 8px;
+    in property <length> page-radius: 8px;
+    in property <length> side-radius: 8px;
+    in property <length> library-border;
+    in property <length> page-border;
+    in property <length> side-border;
     in property <length> cover-radius: 4px;
     in property <length> button-radius: 16px;
     in property <length> gap: 8px;
@@ -27,16 +50,42 @@ export global Theme {
 
     in property <bool> library-right;
     in property <bool> player-top;
+    in property <length> player-margin;
+    in property <float> player-width: 1;
+    in property <length> top-inset;
     in property <bool> gradients: true;
+
+    in property <Finish> bubble;
+    in property <Finish> chip;
+    in property <Finish> button;
+    in property <Finish> play;
+    in property <Finish> tile;
+    in property <Finish> song;
+    in property <Finish> entry;
+    in property <Finish> field;
+    in property <Finish> album;
+    in property <Finish> slab;
+
+    in property <bool> scenic;
+    in property <image> scene;
+    in property <image> former-scene;
+    in property <int> scene-turn;
+    in property <length> scene-width;
+    in property <length> scene-height;
+    in property <image> frost;
 
     in property <image> wallpaper;
     in property <float> veil: 0.8;
     out property <bool> decorated: wallpaper.width > 0;
-    out property <color> base: decorated ? panel.with-alpha(veil) : panel;
+    out property <bool> sheer: decorated || scenic;
+    out property <color> base: scenic ? transparent : decorated ? panel.with-alpha(veil) : panel;
 
     out property <color> on-text: panel;
     out property <color> tinted: text.with-alpha(0.1);
     out property <color> tinted-hover: text.with-alpha(0.16);
+    out property <color> soft: scenic ? text.with-alpha(0.1) : surface;
+    out property <color> soft-raised: scenic ? text.with-alpha(0.14) : raised;
+    out property <color> soft-selected: scenic ? text.with-alpha(0.24) : selected;
     out property <color> line: text.with-alpha(0.1);
     out property <color> outline: text.with-alpha(0.45);
     out property <color> accent-hover: light ? accent.darker(0.12) : accent.brighter(0.12);
@@ -47,7 +96,15 @@ export global Theme {
         !gradients ? surface : light ? tint.mix(panel, 35%) : tint
     }
 
+    public pure function corner(natural: length) -> length {
+        cover-radius == 0px ? 0px : natural
+    }
+
     public pure function round(size: length) -> length {
         size / 2 * min(1, button-radius / 16px)
+    }
+
+    public pure function bend(finish: Finish, natural: length) -> length {
+        finish.radius < 0px ? natural : finish.radius
     }
 }

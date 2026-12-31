@@ -57,6 +57,15 @@ impl Taskbar {
     pub fn show(&self, _: &Poster) {}
 }
 
+pub fn clock_offset() -> i64 {
+    let written = Command::new("date").arg("+%z").output();
+    written
+        .ok()
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .and_then(|text| text.trim().parse::<i64>().ok())
+        .map_or(0, |zone| (zone / 100 * 60 + zone % 100) * 60)
+}
+
 pub fn hide_console(_: &mut Command) {}
 
 pub fn starts_with_session() -> bool {
@@ -100,6 +109,15 @@ pub fn memory_of(_: &[u32]) -> usize {
 }
 
 pub fn take_focus(_: isize) {}
+
+pub fn open(place: &Path) -> bool {
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    Command::new(opener).arg(place).spawn().is_ok()
+}
 
 pub fn pick_picture(_: isize) -> Option<PathBuf> {
     None

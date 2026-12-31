@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use super::clock::Clock;
 use super::sequence::{Sequence, Step, is_heard};
-use super::{Command, Context, Event, Moment, Playback, Program};
+use super::{Bans, Command, Context, Event, Moment, Playback, Program};
 use crate::governor;
 use crate::host::{self, Appearance, Ear, Engine, Store};
 use crate::spotify::{Client, ClientError, Current, Repeat, Song, join};
@@ -35,6 +35,7 @@ const REPLACED_PATIENCE: Duration = Duration::from_millis(2500);
 const SILENCE_PATIENCE: Duration = Duration::from_secs(5);
 const MAX_SILENT_SONGS: usize = 4;
 const QUEUE_LENGTH: usize = 50;
+const MOST_DODGES: usize = 3;
 
 type ClientResult = Result<(), ClientError>;
 
@@ -145,6 +146,8 @@ struct Worker<'a, N> {
     resuming: bool,
     recalled: Option<Moment>,
     unproven: Option<Duration>,
+    bans: Arc<Bans>,
+    dodges: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -191,6 +194,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             resuming: false,
             recalled: None,
             unproven: None,
+            bans: Arc::default(),
+            dodges: 0,
         }
     }
 
@@ -223,12 +228,24 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::LimitCache(mebibytes) => self.engine.cache().limit(mebibytes),
             Command::EmptyCache => self.empty_cache(),
             Command::Recall(moment) => self.recalled = Some(moment),
+            Command::Ban(bans) => self.ban(bans),
             Command::RefreshEngine(allowed) => self.refreshing.store(allowed, Ordering::Relaxed),
             Command::LogIn => self.log_in(),
             Command::LogOut => self.log_out(),
             Command::Quit | Command::Retry => {}
             command if self.connection == Connection::Ready => self.obey(command),
             _ => {}
+        }
+    }
+
+    fn ban(&mut self, bans: Arc<Bans>) {
+        self.bans = Arc::clone(&bans);
+        let Some(sequence) = &mut self.sequence else {
+            return;
+        };
+        sequence.ban(bans);
+        if self.connection == Connection::Ready {
+            self.report(|worker| worker.match_queue().and_then(|()| worker.show_queue()));
         }
     }
 
@@ -383,6 +400,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             } => self.play_list(songs, index, context),
             Command::PlayQueued { songs, index } => self.play_queued(songs, index),
             Command::Enqueue(song) => self.enqueue(*song),
+            Command::PlayNext(song) => self.play_next(*song),
+            Command::Unqueue(rank) => self.unqueue(rank),
             Command::SavedChanged { uri, saved } => {
                 if self.playback.uri == uri {
                     self.playback.saved = saved;
@@ -446,6 +465,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.sequence = Sequence::new(songs, index, self.playback.shuffle, looping);
         if let Some(sequence) = &mut self.sequence {
             sequence.skip_silent(self.silent.iter().cloned());
+            sequence.ban(Arc::clone(&self.bans));
         }
         self.context = context;
         self.play_sequence()
@@ -491,6 +511,48 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.upcoming = Upcoming::Unknown;
         self.match_queue()?;
         self.show_queue()
+    }
+
+    fn play_next(&mut self, song: Song) -> ClientResult {
+        self.withdraw_queued()?;
+        for guest in &self.guests {
+            self.client.dequeue(&guest.uri)?;
+        }
+        self.guests.push_front(song);
+        for guest in &self.guests {
+            self.client.enqueue(&guest.uri)?;
+        }
+        self.upcoming = Upcoming::Unknown;
+        self.match_queue()?;
+        self.show_queue()
+    }
+
+    fn unqueue(&mut self, rank: usize) -> ClientResult {
+        if let Some(guest) = self.guests.remove(rank) {
+            self.client.dequeue(&guest.uri)?;
+        } else if let Some(sequence) = &mut self.sequence {
+            sequence.withdraw(rank - self.guests.len());
+        } else {
+            let listed = self.client.queue()?;
+            if let Some(song) = listed.get(rank) {
+                self.client.dequeue(&song.uri)?;
+            }
+        }
+        self.upcoming = Upcoming::Unknown;
+        self.match_queue()?;
+        self.show_queue()
+    }
+
+    fn dodge_banned(&mut self) -> ClientResult {
+        if self.sequence.is_some() || !self.bans.covers_playing(&self.playback) {
+            self.dodges = 0;
+            return Ok(());
+        }
+        if self.dodges >= MOST_DODGES {
+            return Ok(());
+        }
+        self.dodges += 1;
+        self.next()
     }
 
     fn show_queue(&self) -> ClientResult {
@@ -667,6 +729,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         let details = song.details.as_ref();
         playback.duration_ms = details.map_or(0, |details| details.duration_ms);
         playback.artist_uri = details.and_then(|details| details.artist_uri.clone());
+        playback.album.clone_from(&song.album);
         self.clock.restart(Duration::ZERO, true, Instant::now());
         self.publish();
     }
@@ -747,7 +810,11 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             .map(|sequence| sequence.current().clone())
             .or_else(|| self.take_expected(&current));
         self.show_song(&current, song, first);
-        self.match_queue()
+        self.match_queue()?;
+        if first {
+            return Ok(());
+        }
+        self.dodge_banned()
     }
 
     fn is_repeated(&self) -> bool {
@@ -920,6 +987,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             playing,
             uri: String::new(),
             artist_uri: None,
+            album: String::new(),
             cover: None,
             duration_ms: 0,
             saved: false,

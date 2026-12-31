@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Session, Stage, Page, Account, Preferences, Lyrics, PageKind, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Actions, SidePanel } from "models.slint";
+import { Session, Stage, Page, Account, Preferences, Lyrics, PageKind, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Guide, Palette, Listening, Bin, Actions, SidePanel } from "models.slint";
 import { TopBar } from "topbar.slint";
 import { LibraryPanel } from "library.slint";
 import { HomePage, CollectionPage, SearchPage } from "pages.slint";
@@ -9,19 +9,25 @@ import { MenuOverlay } from "menu.slint";
 import { DialogOverlay } from "dialogs.slint";
 import { SitePage } from "site.slint";
 import { ThemesPage, EditorPage } from "themes.slint";
+import { GuidePage } from "guide.slint";
 import { DiscordPage } from "discord.slint";
+import { PaletteOverlay } from "palette.slint";
+import { ListeningPage } from "listening.slint";
+import { BlockedPage } from "blocked.slint";
+import { ShortcutsPage } from "shortcuts.slint";
+import { ImmersiveView } from "immersive.slint";
+import { MiniPlayer } from "mini.slint";
 import { SettingsPage } from "settings.slint";
 import { SetupPage } from "setup.slint";
 import { LyricsPage } from "lyrics.slint";
 import { AccountPage, ProfilePage } from "account.slint";
 import { Welcome } from "welcome.slint";
-import { Label, PillButton } from "widgets.slint";
+import { Label, PillButton, Backing } from "widgets.slint";
 
-component Veil inherits Rectangle {
+component Veil inherits Backing {
     private property <int> turn: Page.turn;
     private property <bool> covering;
 
-    background: Theme.panel;
     opacity: 0;
     visible: self.opacity > 0;
     changed turn => { covering = true; lift.running = true; }
@@ -42,7 +48,49 @@ component Veil inherits Rectangle {
     ]
 }
 
-export { Theme, Lyrics, Account, Preferences, Session, Page, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Actions }
+component Curtain inherits Image {
+    private property <int> turn: Theme.scene-turn;
+    private property <bool> covering;
+
+    source: Theme.former-scene;
+    opacity: 0;
+    visible: self.opacity > 0;
+    changed turn => { covering = true; lift.running = true; }
+
+    lift := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => { self.running = false; root.covering = false; }
+    }
+
+    states [
+        covered when covering: {
+            opacity: 1;
+            out {
+                animate opacity { duration: 600ms; easing: ease-in-out; }
+            }
+        }
+    ]
+}
+
+export struct Place {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+export struct Blueprint {
+    width: length,
+    height: length,
+    top: Place,
+    library: Place,
+    page: Place,
+    side: Place,
+    player: Place,
+}
+
+export { Theme, Lyrics, Account, Preferences, Session, Page, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Guide, Palette, Listening, Bin, Actions }
 
 component Grip inherits TouchArea {
     in property <int> edge;
@@ -58,24 +106,45 @@ export component AppWindow inherits Window {
     icon: @image-url("icon.png");
     preferred-width: 1400px;
     preferred-height: 860px;
-    min-width: 800px;
-    min-height: 600px;
+    min-width: Session.mini ? 320px : 800px;
+    min-height: Session.mini ? 96px : 600px;
+    always-on-top: Session.mini;
     no-frame: true;
     background: Theme.window;
     default-font-family: Theme.body;
 
     private property <length> gap: Theme.gap;
-    private property <length> body-top: 64px + (Theme.player-top ? 88px : 0px);
-    private property <length> body-height: root.height - 64px - 88px - (Theme.player-top ? gap : 0px);
-    private property <bool> roomy: root.width >= library.width + 780px;
+    private property <length> margin: Theme.player-margin;
+    private property <length> player-space: 88px + margin + (margin > 0px ? gap : 0px);
+    private property <length> player-width: min(room - 2 * margin, max(780px, room * Theme.player-width));
+    private property <length> body-top: 64px + (Theme.player-top ? player-space : 0px);
+    private property <length> body-height: storey - 64px - player-space - (Theme.player-top ? gap : 0px);
+    private property <length> room: max(800px, root.width);
+    private property <length> storey: max(600px, root.height);
+    private property <bool> roomy: room >= library.width + 780px;
     private property <bool> side-visible: Queue.panel != SidePanel.hidden && Player.present && roomy && Preferences.introduced;
     private property <bool> queue-over: Queue.panel == SidePanel.queue && Player.present && !roomy;
-    private property <length> side-width: root.width >= 1300px ? 420px : 320px;
+    private property <length> side-width: room >= (Library.expanded ? 1640px : 1300px) ? 420px : 320px;
     private property <length> side-space: side-visible ? side-width + gap : 0px;
     private property <length> main-x: Theme.library-right ? gap + side-space : library.width + 2 * gap;
-    private property <length> main-width: root.width - library.width - 3 * gap - side-space;
+    private property <length> main-width: room - library.width - 3 * gap - side-space;
+
+    out property <Blueprint> blueprint: {
+        width: room,
+        height: storey,
+        top: { x: Theme.top-inset, y: 4px, width: room - 2 * Theme.top-inset, height: 56px },
+        library: { x: library.x, y: library.y, width: library.width, height: library.height },
+        page: { x: main-x, y: body-top, width: main-width, height: body-height },
+        side: side-visible ? { x: side-x, y: body-top, width: side-width, height: body-height } : { x: 0px, y: 0px, width: 0px, height: 0px },
+        player: { x: player.x, y: player.y, width: player.width, height: player.height },
+    };
+    private property <length> side-x: Theme.library-right ? gap : room - side-width - gap;
+    changed blueprint => { Actions.redraw-scene(); }
 
     public function release-focus() { keys.focus(); }
+
+    private property <int> sought;
+    function seek-song() { sought += 1; }
 
     private property <int> turn: Page.turn;
     changed turn => {
@@ -86,7 +155,25 @@ export component AppWindow inherits Window {
 
     forward-focus: keys;
     keys := FocusScope {
+        width: 100%;
+        height: 100%;
+        focus-on-click: false;
         key-pressed(event) => {
+            if (event.text == Key.F11) {
+                Actions.toggle-immersive();
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                if (Session.immersive) {
+                    Actions.toggle-immersive();
+                } else if (Session.mini) {
+                    Actions.toggle-mini();
+                } else if (Session.fullscreen) {
+                    Actions.toggle-fullscreen();
+                }
+                keys.focus();
+                return accept;
+            }
             if (event.modifiers.alt && event.text == Key.LeftArrow) {
                 Actions.go-back();
                 return accept;
@@ -95,9 +182,12 @@ export component AppWindow inherits Window {
                 Actions.go-forward();
                 return accept;
             }
-            if (event.text == Key.Escape && Session.fullscreen) {
-                Actions.toggle-fullscreen();
+            if (event.modifiers.shift && Player.controllable && Player.position >= 0 && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
+                Actions.seek(clamp(Player.position + (event.text == Key.LeftArrow ? -10000 : 10000), 0, max(0, Player.duration - 1000)));
                 return accept;
+            }
+            if (event.modifiers.control && !event.modifiers.alt && Session.ready) {
+                return command(event);
             }
             if (event.text == " " && Player.present) {
                 if (!event.repeat) {
@@ -107,77 +197,141 @@ export component AppWindow inherits Window {
             }
             reject
         }
-    }
 
-    if Theme.decorated: Image { width: 100%; height: 100%; source: Theme.wallpaper; image-fit: cover; }
-
-    TopBar { x: 0; y: 0; width: 100%; }
-
-    library := LibraryPanel { x: Theme.library-right ? root.width - self.width - gap : gap; y: body-top; height: body-height; }
-
-    Rectangle {
-        x: main-x;
-        y: body-top;
-        width: main-width;
-        height: body-height;
-        border-radius: Theme.panel-radius;
-        background: Theme.base;
-        clip: true;
-        if Page.kind == PageKind.home && (Session.ready || Session.stage == Stage.starting): HomePage { }
-        if Page.kind == PageKind.collection || Page.kind == PageKind.artist: collection := CollectionPage {
-            private property <string> shown: Page.header.uri;
-            changed shown => { self.reset(); }
+        function command(event: KeyEvent) -> EventResult {
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                if (Player.controllable && !event.repeat) {
+                    if (event.text == Key.LeftArrow) {
+                        Actions.previous();
+                    } else {
+                        Actions.next();
+                    }
+                }
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                Actions.set-volume(clamp(Player.volume + (event.text == Key.UpArrow ? 0.05 : -0.05), 0, 1));
+                return accept;
+            }
+            if (event.repeat) {
+                return reject;
+            }
+            if (event.text == "k") {
+                Actions.open-palette();
+            } else if (event.text == "f") {
+                root.seek-song();
+            } else if (event.text == "p") {
+                Actions.toggle-lyrics();
+            } else if (event.text == "m") {
+                Actions.toggle-mini();
+            } else if (event.text == "n") {
+                Actions.create-playlist("");
+            } else if (event.text == ",") {
+                Actions.open-settings();
+            } else if (event.text == "s") {
+                Actions.toggle-shuffle();
+            } else if (event.text == "r") {
+                Actions.cycle-repeat();
+            } else if (event.text == "l" && Player.controllable) {
+                Actions.set-saved(Player.uri, !Player.saved);
+            } else {
+                return reject;
+            }
+            accept
         }
-        if Page.kind == PageKind.search: SearchPage { }
-        if Page.kind == PageKind.lyrics: LyricsPage { }
-        if Page.kind == PageKind.account: AccountPage { }
-        if Page.kind == PageKind.profile: ProfilePage { }
-        if Page.kind == PageKind.settings: SettingsPage { }
-        if Page.kind == PageKind.discord: DiscordPage { }
-        if Page.kind == PageKind.themes: ThemesPage { }
-        if Page.kind == PageKind.editor: EditorPage { }
-        if Page.kind == PageKind.site: SitePage { }
-        Veil { }
-        if Page.failed: Rectangle {
-            background: Theme.panel;
-            TouchArea { }
-            VerticalLayout {
-                alignment: center;
-                spacing: 24px;
-                Label { horizontal-alignment: center; heading: true; font-size: 24px; text: "Impossible de charger cette page"; }
-                HorizontalLayout {
+
+        if Theme.scenic: Image { width: 100%; height: 100%; source: Theme.scene; }
+        if Theme.scenic: Curtain { width: 100%; height: 100%; }
+        if Theme.decorated && !Theme.scenic: Image { width: 100%; height: 100%; source: Theme.wallpaper; image-fit: cover; }
+        if Theme.decorated && !Theme.scenic: Rectangle { y: 0; height: 64px; background: Theme.window.with-alpha(0.78); }
+        if Theme.decorated && !Theme.scenic: Rectangle { y: player.y - (Theme.player-top ? 0px : margin); height: player.height + margin; background: Theme.window.with-alpha(0.78); }
+
+        TopBar { x: Theme.top-inset; y: 0; width: room - 2 * Theme.top-inset; }
+
+        library := LibraryPanel { room: root.room; x: Theme.library-right ? room - self.width - gap : gap; y: body-top; height: body-height; }
+
+        Rectangle {
+            x: main-x + Theme.page-border;
+            y: body-top + Theme.page-border;
+            width: main-width - 2 * Theme.page-border;
+            height: body-height - 2 * Theme.page-border;
+            border-radius: max(0px, Theme.page-radius - Theme.page-border);
+            background: Theme.base;
+            clip: true;
+            if Page.kind == PageKind.home && Preferences.introduced && (Session.ready || Session.stage == Stage.starting): HomePage { }
+            if Page.kind == PageKind.collection || Page.kind == PageKind.artist: collection := CollectionPage {
+                private property <string> shown: Page.header.uri;
+                changed shown => { self.reset(); }
+                private property <int> asked: root.sought;
+                changed asked => { self.seek(); }
+            }
+            if Page.kind == PageKind.search: SearchPage { }
+            if Page.kind == PageKind.lyrics: LyricsPage { }
+            if Page.kind == PageKind.account: AccountPage { }
+            if Page.kind == PageKind.profile: ProfilePage { }
+            if Page.kind == PageKind.settings: SettingsPage { }
+            if Page.kind == PageKind.discord: DiscordPage { }
+            if Page.kind == PageKind.themes: ThemesPage { }
+            if Page.kind == PageKind.editor: EditorPage { }
+            if Page.kind == PageKind.guide: GuidePage { }
+            if Page.kind == PageKind.listening: ListeningPage { }
+            if Page.kind == PageKind.blocked: BlockedPage { }
+            if Page.kind == PageKind.shortcuts: ShortcutsPage { }
+            if Page.kind == PageKind.site: SitePage { }
+            Veil { }
+            if Page.failed: Backing {
+                TouchArea { }
+                VerticalLayout {
                     alignment: center;
-                    PillButton { filled: true; label: "Réessayer"; clicked => { Actions.retry(); } }
+                    spacing: 24px;
+                    Label { horizontal-alignment: center; heading: true; font-size: 24px; text: "Impossible de charger cette page"; }
+                    HorizontalLayout {
+                        alignment: center;
+                        PillButton { filled: true; label: "Réessayer"; clicked => { Actions.retry(); } }
+                    }
+                }
+            }
+            if !Session.ready && Session.stage != Stage.starting && Preferences.introduced: Welcome { }
+            if !Preferences.introduced: Backing { SetupPage { } }
+            if Session.message != "": Rectangle {
+                y: parent.height - 64px;
+                width: min(parent.width - 32px, note.preferred-width + (Session.undo != "" ? 128px : 32px));
+                height: 48px;
+                border-radius: min(Theme.page-radius, 24px);
+                background: Theme.text;
+                note := Label { x: 16px; width: parent.width - (Session.undo != "" ? 128px : 32px); text: Session.message; color: Theme.on-text; horizontal-alignment: center; }
+                if Session.undo != "": Rectangle {
+                    x: parent.width - 104px;
+                    width: 96px;
+                    accessible-role: button;
+                    accessible-label: Session.undo;
+                    accessible-action-default => { Actions.undo(); }
+                    Label { text: Session.undo; strong: true; color: Theme.on-text; horizontal-alignment: center; }
+                    TouchArea { mouse-cursor: pointer; clicked => { Actions.undo(); } }
                 }
             }
         }
-        if !Session.ready && Session.stage != Stage.starting && Preferences.introduced: Welcome { }
-        if !Preferences.introduced: SetupPage { }
-        if Session.message != "": Rectangle {
-            y: parent.height - 64px;
-            width: min(parent.width - 32px, note.preferred-width + 32px);
-            height: 48px;
-            border-radius: min(Theme.panel-radius, 24px);
-            background: Theme.text;
-            note := Label { width: parent.width - 32px; text: Session.message; color: Theme.on-text; horizontal-alignment: center; }
-        }
+
+        if queue-over: Backing { x: main-x; y: body-top; width: main-width; height: body-height; border-radius: Theme.page-radius; SideArea { } }
+        if side-visible: SideArea { x: side-x; y: body-top; width: side-width; height: body-height; }
+
+        player := PlayerBar { x: (room - self.width) / 2; y: Theme.player-top ? 64px + margin : storey - 88px - margin; width: player-width; }
     }
 
-    if queue-over: SideArea { x: main-x; y: body-top; width: main-width; height: body-height; }
-    if side-visible: SideArea { x: Theme.library-right ? gap : root.width - side-width - gap; y: body-top; width: side-width; height: body-height; }
-
-    PlayerBar { x: 0; y: Theme.player-top ? 64px : root.height - 88px; width: 100%; }
-
+    if Session.mini: MiniPlayer { width: 100%; height: 100%; }
+    if Session.immersive: ImmersiveView { width: 100%; height: 100%; }
     if Dialog.open: DialogOverlay { width: 100%; height: 100%; }
     if Menu.open: MenuOverlay { width: 100%; height: 100%; }
-    property <bool> menu-open: Menu.open || Dialog.open;
+    if Palette.open: PaletteOverlay { width: 100%; height: 100%; }
+    property <bool> menu-open: Menu.open || Dialog.open || Palette.open;
     changed menu-open => {
         if (!menu-open) {
+            Actions.thaw();
             keys.focus();
         }
     }
 
-    if Session.windowed && !Session.maximized && !Session.fullscreen: Rectangle {
+    if Session.windowed && !Session.immersive && !Session.maximized && !Session.fullscreen: Rectangle {
         Grip { edge: 0; x: 0; y: 6px; width: 4px; height: parent.height - 12px; mouse-cursor: ew-resize; }
         Grip { edge: 1; x: parent.width - 4px; y: 6px; width: 4px; height: parent.height - 12px; mouse-cursor: ew-resize; }
         Grip { edge: 2; x: 6px; y: 0; width: parent.width - 12px; height: 4px; mouse-cursor: ns-resize; }

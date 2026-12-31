@@ -9,23 +9,17 @@ use image::{DynamicImage, ImageReader, Limits};
 use crate::covers::Pixels;
 
 const LARGEST_SIDE: u32 = 12_000;
-const LARGEST_MEMORY: u64 = 512 * 1024 * 1024;
+const LARGEST_MEMORY: u64 = 160 * 1024 * 1024;
 const WALLPAPER: (u32, u32) = (1920, 1200);
 const PLAYLIST: u32 = 640;
 const QUALITY: u8 = 86;
 
 pub fn load(source: &Path) -> Option<Pixels> {
-    decode(source).map(|picture| pixels(&picture))
+    decode(source).map(|picture| pixels(&bounded(picture)))
 }
 
 pub fn keep_wallpaper(source: &Path, target: &Path) -> Option<Pixels> {
-    let picture = decode(source)?;
-    let (width, height) = WALLPAPER;
-    let picture = if picture.width() > width && picture.height() > height {
-        picture.resize_to_fill(width, height, FilterType::Triangle)
-    } else {
-        picture
-    };
+    let picture = bounded(decode(source)?);
     write(&picture, target)?;
     Some(pixels(&picture))
 }
@@ -34,6 +28,15 @@ pub fn keep_cover(source: &Path, target: &Path) -> Option<Pixels> {
     let picture = decode(source)?.resize_to_fill(PLAYLIST, PLAYLIST, FilterType::Triangle);
     write(&picture, target)?;
     Some(pixels(&picture))
+}
+
+fn bounded(picture: DynamicImage) -> DynamicImage {
+    let (width, height) = WALLPAPER;
+    if picture.width() > width || picture.height() > height {
+        picture.resize_to_fill(width, height, FilterType::Triangle)
+    } else {
+        picture
+    }
 }
 
 fn decode(source: &Path) -> Option<DynamicImage> {
