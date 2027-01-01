@@ -98,26 +98,32 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         Session::get(&window).set_stage(Stage::Failed);
     }
     window.run()?;
-    window.hide()?;
     let installing = Session::get(&window).get_stage() == Stage::Installing;
     with_view(View::take_leave);
+    let _ = commands.send(Command::Quit);
+    let player = player.filter(|_| !installing);
+    let restarting = restarting.get();
+    let farewell = thread::spawn(move || see_off(player, &presence, restarting));
+    window.hide()?;
     VIEW.set(None);
     drop(window);
-    let _ = commands.send(Command::Quit);
-    if let Some(player) = player.filter(|_| !installing) {
+    let _ = farewell.join();
+    drop(instance);
+    Ok(())
+}
+
+fn see_off(player: Option<JoinHandle<()>>, presence: &JoinHandle<()>, restarting: bool) -> ! {
+    if let Some(player) = player {
         let _ = player.join();
     }
     let patience = Instant::now() + FAREWELL;
     while !presence.is_finished() && Instant::now() < patience {
         thread::sleep(FAREWELL / 50);
     }
-    if restarting.get() {
-        drop(instance);
-        process::Command::new(std::env::current_exe()?)
-            .arg(update::WAIT)
-            .spawn()?;
+    if restarting && let Ok(program) = std::env::current_exe() {
+        let _ = process::Command::new(program).arg(update::WAIT).spawn();
     }
-    Ok(())
+    process::exit(0)
 }
 
 fn spawn_player(store: Store, client: Client, commands: Receiver<Command>) -> JoinHandle<()> {
