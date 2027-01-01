@@ -1,40 +1,48 @@
 # Rustyfy
 
-L'interface de Spotify refaite en Rust : la même chose, en plus léger. Environ 170 Mo de RAM, avec un compte gratuit.
+Spotify, refait en Rust. Même interface, tes vraies playlists, et environ 180 Mo de RAM au lieu de 500. Ça marche avec un compte gratuit.
 
-## Installer
+![La page d'accueil avec le thème Liquid Glass](docs/accueil.webp)
 
-Télécharge ton fichier dans les [Releases](../../releases), ouvre Rustyfy, connecte-toi.
+## Installation
 
-Au premier lancement, Rustyfy récupère le lecteur officiel chez Spotify (170 Mo). Spotify n'a pas besoin d'être installé, et les publicités du compte gratuit restent là.
+Télécharge `rustyfy-windows-x64.exe` dans les [Releases](../../releases), lance-le et connecte-toi. Pas besoin d'avoir Spotify sur le PC : au premier lancement, Rustyfy télécharge le lecteur officiel (170 Mo) et le garde caché derrière.
 
-| Système | État |
+C'est donc toujours Spotify qui joue la musique. Les pubs du compte gratuit restent, et rien n'est débloqué.
+
+Rustyfy est fait pour Windows 11. La version macOS existe mais personne ne l'a encore essayée, et sous Linux il n'y a que l'interface, sans le son.
+
+## Ce qu'il y a en plus
+
+- 81 thèmes, et un éditeur pour faire le tien
+- les paroles en plein écran, et un mini-lecteur
+- `Ctrl + K` pour trouver n'importe quoi
+- bloquer un titre ou un artiste
+- trier une playlist, y chercher un titre, repérer les doublons
+- une minuterie pour s'endormir en musique
+- tes statistiques d'écoute, qui restent sur ton PC
+- ce que tu écoutes affiché sur Discord
+
+| | |
 | --- | --- |
-| Windows 11 | Fonctionne |
-| macOS | Écrit, pas encore testé |
-| Linux | Interface seulement, pas encore de musique ni de test |
+| ![Thème Néon](docs/neon.webp) | ![Thème Club de jazz](docs/jazz.webp) |
+| ![Thème Manga](docs/manga.webp) | ![La page de profil](docs/profil.webp) |
+| ![Le plein écran](docs/plein-ecran.webp) | ![La page des thèmes](docs/themes.webp) |
 
-## En plus de Spotify
+## Faire un thème
 
-- **Thèmes** : quatre-vingts fournis, un éditeur dans l'application, un [guide](themes/GUIDE.md) pour créer le tien et le [partager](themes/README.md)
-- **Ctrl + K** : tout trouver et tout lancer au clavier
-- Mini-lecteur, plein écran avec paroles, minuterie d'arrêt
-- Tri, recherche et déplacement des titres à la souris, doublons repérés
-- Titres et artistes bloqués, bilan de tes écoutes gardé sur ton PC
-- Présence Discord
+Un thème est un simple fichier JSON. Le [guide](themes/GUIDE.md) explique tout, et tu peux [proposer le tien](themes/README.md) pour qu'il apparaisse dans l'application.
 
-## Compiler
+## Compiler soi-même
+
+Il faut [Rust](https://rustup.rs), puis :
 
 ```
 cargo build --release
 ```
 
-Pour publier une version, pousse un tag `v*` : GitHub compile et publie tout.
-
 ## Licence
 
-© 2026 CarailleNoir, [GPL-3.0](LICENSE). Tu peux faire un fork et le partager, à condition de garder ce crédit, d'indiquer tes changements et de publier ton code sous la même licence.
+[GPL-3.0](LICENSE). Les forks sont les bienvenus : garde le nom de l'auteur, CarailleNoir, et publie ton code sous la même licence.
 
----
-
-Projet indépendant, sans lien avec Spotify AB. Interface faite avec [Slint](https://slint.dev), icônes [Phosphor](https://phosphoricons.com).
+Rustyfy n'est pas affilié à Spotify. L'interface utilise [Slint](https://slint.dev) et les icônes [Phosphor](https://phosphoricons.com).
