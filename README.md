@@ -20,7 +20,7 @@ C'est donc toujours Spotify qui joue la musique. Les pubs du compte gratuit rest
 
 ## Ce qu'il y a en plus
 
-- 81 thèmes, et un éditeur pour faire le tien
+- 89 thèmes, et un éditeur pour faire le tien
 - les paroles en plein écran, et un mini-lecteur
 - `Ctrl + K` pour trouver n'importe quoi
 - bloquer un titre ou un artiste
@@ -37,7 +37,11 @@ C'est donc toujours Spotify qui joue la musique. Les pubs du compte gratuit rest
 
 ## Faire un thème
 
-Un thème est un simple fichier JSON. Le [guide](themes/GUIDE.md) explique tout, et tu peux [proposer le tien](themes/README.md) pour qu'il apparaisse dans l'application.
+![L'éditeur de thème](docs/editeur.webp)
+
+L'éditeur est dans l'application : il propose la suite pendant que tu écris, corrige les erreurs et montre le résultat en direct. Tu peux aussi tout faire à la souris, sans toucher au code.
+
+Un thème est un simple fichier JSON, alors ton logiciel habituel marche aussi. Le [guide](themes/GUIDE.md) explique tout, et tu peux [proposer le tien](themes/README.md) pour qu'il apparaisse dans l'application.
 
 ## Compiler soi-même
 
