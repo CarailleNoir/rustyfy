@@ -3,6 +3,7 @@ name = "rustyfy-scene"
 version = "0.6.0"
 edition = "2024"
 description = "Décor et verre des thèmes Rustyfy"
+license = "GPL-3.0-only"
 
 [dependencies]
 rustyfy-theme = { path = "../theme" }

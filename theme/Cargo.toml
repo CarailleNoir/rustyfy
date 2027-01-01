@@ -3,6 +3,7 @@ name = "rustyfy-theme"
 version = "0.6.0"
 edition = "2024"
 description = "Format et contrôle des thèmes Rustyfy"
+license = "GPL-3.0-only"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

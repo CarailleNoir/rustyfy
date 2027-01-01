@@ -16,6 +16,7 @@ name = "rustyfy"
 version = "0.6.0"
 edition = "2024"
 description = "Client Spotify natif et léger"
+license = "GPL-3.0-only"
 
 [dependencies]
 rustyfy-scene = { path = "scene" }

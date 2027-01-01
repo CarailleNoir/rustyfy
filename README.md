@@ -31,6 +31,10 @@ cargo build --release
 
 Pour publier une version, pousse un tag `v*` : GitHub compile et publie tout.
 
+## Licence
+
+© 2026 CarailleNoir, [GPL-3.0](LICENSE). Tu peux faire un fork et le partager, à condition de garder ce crédit, d'indiquer tes changements et de publier ton code sous la même licence.
+
 ---
 
 Projet indépendant, sans lien avec Spotify AB. Interface faite avec [Slint](https://slint.dev), icônes [Phosphor](https://phosphoricons.com).
