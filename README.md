@@ -6,11 +6,17 @@ Spotify, refait en Rust. Même interface, tes vraies playlists, et environ 180 M
 
 ## Installation
 
-Télécharge `rustyfy-windows-x64.exe` dans les [Releases](../../releases), lance-le et connecte-toi. Pas besoin d'avoir Spotify sur le PC : au premier lancement, Rustyfy télécharge le lecteur officiel (170 Mo) et le garde caché derrière.
+Dans les [Releases](../../releases), prends le fichier de ton système :
+
+| | |
+| --- | --- |
+| Windows 11 | `rustyfy-windows-x64.exe`, à lancer directement |
+| macOS | `rustyfy-macos-arm64.zip` (puce Apple) ou `rustyfy-macos-x64.zip` (Intel). La première fois, autorise-le dans Réglages, Confidentialité et sécurité |
+| Linux | `rustyfy-linux-x64.tar.gz`, à extraire, puis `./rustyfy` |
+
+Connecte-toi, et c'est prêt. Pas besoin d'avoir Spotify : au premier lancement, Rustyfy télécharge le lecteur officiel (170 Mo) et le garde caché derrière. Sous Linux, il récupère aussi Wine (100 Mo) pour le faire tourner, sans rien toucher à ton système. Il y prend plus de mémoire : environ 600 Mo.
 
 C'est donc toujours Spotify qui joue la musique. Les pubs du compte gratuit restent, et rien n'est débloqué.
-
-Rustyfy est fait pour Windows 11. La version macOS existe mais personne ne l'a encore essayée, et sous Linux il n'y a que l'interface, sans le son.
 
 ## Ce qu'il y a en plus
 

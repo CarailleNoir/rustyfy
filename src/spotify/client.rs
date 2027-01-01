@@ -3,9 +3,9 @@ use std::io::{self, Read};
 use std::panic::resume_unwind;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
-use std::sync::mpsc;
+use std::sync::mpsc::{self, Receiver};
 use std::thread::{self, ScopedJoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 
@@ -412,9 +412,8 @@ impl Client {
     }
 
     fn run(&self, arguments: &[&str]) -> Result<String> {
-        let mut command = Command::new(&self.executable);
+        let mut command = host::client(&self.executable);
         command.args(arguments);
-        host::hide_console(&mut command);
         let output = finish(command)?;
         let text = String::from_utf8_lossy(&output.stdout).into_owned();
         if output.status.success() {
@@ -448,38 +447,34 @@ fn finish(mut command: Command) -> Result<Output> {
         .stderr(Stdio::piped())
         .spawn()
         .map_err(ClientError::Launch)?;
-    let (finished, awaited) = mpsc::channel();
-    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
-    thread::scope(|scope| {
-        let output = scope.spawn(move || {
-            let text = drain(stdout);
-            let _ = finished.send(());
-            text
-        });
-        let errors = scope.spawn(move || drain(stderr));
-        let late = awaited.recv_timeout(CALL_TIMEOUT).is_err();
-        if late {
-            let _ = child.kill();
-        }
-        let status = child.wait().map_err(ClientError::Launch)?;
-        let output = Output {
-            status,
-            stdout: join(output),
-            stderr: join(errors),
-        };
-        if late {
-            return Err(ClientError::TimedOut);
-        }
-        Ok(output)
+    let deadline = Instant::now() + CALL_TIMEOUT;
+    let (output, errors) = (drain(child.stdout.take()), drain(child.stderr.take()));
+    let collect = |pipe: Receiver<Vec<u8>>| {
+        pipe.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+    };
+    let (Ok(stdout), Ok(stderr)) = (collect(output), collect(errors)) else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(ClientError::TimedOut);
+    };
+    let status = child.wait().map_err(ClientError::Launch)?;
+    Ok(Output {
+        status,
+        stdout,
+        stderr,
     })
 }
 
-fn drain(pipe: Option<impl Read>) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    if let Some(mut pipe) = pipe {
-        let _ = pipe.read_to_end(&mut bytes);
-    }
-    bytes
+fn drain(pipe: Option<impl Read + Send + 'static>) -> Receiver<Vec<u8>> {
+    let (finished, awaited) = mpsc::channel();
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        let _ = finished.send(bytes);
+    });
+    awaited
 }
 
 pub fn join<T>(handle: ScopedJoinHandle<'_, T>) -> T {

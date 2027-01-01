@@ -23,8 +23,6 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-pub const PICTURES_AVAILABLE: bool = true;
-
 const SECONDS_PER_MINUTE: i64 = 60;
 const LAST_FAILURE: usize = 32;
 const LONGEST_PATH: usize = 32 * 1024;
@@ -85,12 +83,12 @@ pub fn pasted() -> Option<String> {
     }
 }
 
-pub fn pick_picture(owner: isize) -> Option<PathBuf> {
+pub fn pick_picture(owner: Option<isize>) -> Option<PathBuf> {
     let filter: Vec<u16> = PICTURES.encode_utf16().collect();
     let mut path = vec![0_u16; LONGEST_PATH];
     let mut request = OPENFILENAMEW {
         lStructSize: u32::try_from(size_of::<OPENFILENAMEW>()).ok()?,
-        hwndOwner: window(owner),
+        hwndOwner: owner.map_or(ptr::null_mut(), window),
         lpstrFilter: filter.as_ptr(),
         lpstrFile: path.as_mut_ptr(),
         nMaxFile: u32::try_from(LONGEST_PATH).ok()?,

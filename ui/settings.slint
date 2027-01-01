@@ -131,7 +131,7 @@ export component SettingsPage inherits Sheet {
     }
     Section {
         title: "Ordinateur";
-        if Preferences.startup-available: StartupChoice { }
+        StartupChoice { }
         Options {
             label: "Mémoire maximale";
             detail: Session.memory;

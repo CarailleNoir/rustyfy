@@ -238,7 +238,7 @@ impl View {
         view.set_swatches(ModelRc::from(Rc::clone(&self.workshop.swatches)));
         view.set_dials(ModelRc::from(Rc::clone(&self.workshop.dials)));
         view.set_glass_dials(ModelRc::from(Rc::clone(&self.workshop.panes)));
-        view.set_wallpapers_available(host::PICTURES_AVAILABLE && self.store.is_some());
+        view.set_wallpapers_available(self.store.is_some());
         view.set_veil(f32::from(self.settings.veil) / 100.0);
         Dress::get(&self.window).set_veil(f32::from(self.settings.veil) / 100.0);
         self.follow_nights();
@@ -639,9 +639,10 @@ impl View {
     }
 
     pub(super) fn choose_wallpaper(&mut self) {
-        let (Some(store), Some(handle)) = (self.store.clone(), self.handle) else {
+        let Some(store) = self.store.clone() else {
             return;
         };
+        let handle = self.handle;
         background(
             move || {
                 let source = host::pick_picture(handle)?;

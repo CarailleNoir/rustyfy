@@ -1,5 +1,4 @@
 use std::ffi::OsStr;
-use std::fs;
 use std::iter;
 use std::mem;
 use std::os::windows::ffi::OsStrExt;
@@ -43,18 +42,19 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::cache::Cache;
 use super::claims::Claims;
-use super::{Appearance, HostError, signature};
+use super::store::Companion;
+use super::{Appearance, HostError, login, signature};
 
 pub const DOWNLOAD: &str = "https://download.scdn.co/SpotifyFullSetupX64.exe";
 pub const PACKAGE: &str = "engine.exe";
 pub const CLIENT: &str = "spotify_cli.exe";
 pub const RESOURCES: &str = "Apps/xpui.spa";
 pub const AVAILABLE: bool = true;
+pub const COMPANION: Option<Companion> = None;
 
 const EXECUTABLE: &str = "Spotify.exe";
 const PREFERENCES: &str = "Spotify/prefs";
 const CACHE: &str = "Spotify";
-const LOGIN_KEYS: &str = "autologin.";
 const DESKTOP: &str = "Rustyfy";
 const MUTEX: &str = "Local\\RustyfyInstance";
 const LIGHT_ARGUMENTS: &str = "--disable-gpu --disable-gpu-compositing --renderer-process-limit=1 \
@@ -306,19 +306,7 @@ pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
 }
 
 pub fn forget_login() -> Result<(), HostError> {
-    let Some(preferences) = preferences() else {
-        return Ok(());
-    };
-    let failure = |error| HostError::System("déconnexion", error);
-    let text = fs::read_to_string(&preferences).map_err(failure)?;
-    fs::write(&preferences, without_login(&text)).map_err(failure)
-}
-
-fn without_login(preferences: &str) -> String {
-    preferences
-        .split_inclusive('\n')
-        .filter(|line| !line.starts_with(LOGIN_KEYS))
-        .collect()
+    preferences().map_or(Ok(()), |preferences| login::forget(&preferences))
 }
 
 pub fn memory_of(processes: &[u32]) -> usize {
@@ -329,8 +317,10 @@ pub fn memory_of(processes: &[u32]) -> usize {
         .sum()
 }
 
-pub fn hide_console(command: &mut Command) {
+pub fn client(executable: &Path) -> Command {
+    let mut command = Command::new(executable);
     command.creation_flags(CREATE_NO_WINDOW);
+    command
 }
 
 fn create_job() -> Result<OwnedHandle, HostError> {
@@ -463,15 +453,4 @@ const fn size_of_u32<T>() -> u32 {
     #[allow(clippy::cast_possible_truncation)]
     let size = size_of::<T>() as u32;
     size
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn signing_out_only_forgets_the_login() {
-        let kept = without_login("a.b=1\nautologin.blob=\"x\"\nautologin.username=\"y\"\nc=2\n");
-        assert_eq!(kept, "a.b=1\nc=2\n");
-    }
 }

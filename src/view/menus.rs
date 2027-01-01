@@ -139,7 +139,7 @@ impl View {
         dialog.set_description(sheet.description.as_str().into());
         dialog.set_public(sheet.public);
         dialog.set_picture(self.gallery.image(cover.as_deref(), CoverSize::Large));
-        dialog.set_pictures_available(host::PICTURES_AVAILABLE && self.store.is_some());
+        dialog.set_pictures_available(self.store.is_some());
         self.editing = Editing {
             sheet,
             picture: None,
@@ -148,9 +148,10 @@ impl View {
     }
 
     pub(super) fn choose_picture(&mut self) {
-        let (Some(store), Some(handle)) = (self.store.clone(), self.handle) else {
+        let Some(store) = self.store.clone() else {
             return;
         };
+        let handle = self.handle;
         background(
             move || {
                 let source = host::pick_picture(handle)?;

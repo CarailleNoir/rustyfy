@@ -1,11 +1,11 @@
+use std::fs::{File, TryLockError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant};
 
-use super::{HostError, MediaKey, Poster, WebNews};
-
-pub const PICTURES_AVAILABLE: bool = false;
+use super::{HostError, MediaKey, Poster, Store, WebNews};
 
 #[cfg(target_os = "macos")]
 const COPIERS: [&[&str]; 1] = [&["pbcopy"]];
@@ -16,12 +16,43 @@ const COPIERS: [&[&str]; 2] = [&["wl-copy"], &["xclip", "-selection", "clipboard
 #[cfg(not(target_os = "macos"))]
 const PASTERS: [&[&str]; 2] = [&["wl-paste"], &["xclip", "-selection", "clipboard", "-o"]];
 
-pub struct Instance;
+#[cfg(target_os = "macos")]
+const PICKERS: [&[&str]; 1] = [&[
+    "osascript",
+    "-e",
+    "POSIX path of (choose file of type {\"public.jpeg\", \"public.png\"})",
+]];
+#[cfg(not(target_os = "macos"))]
+const PICKERS: [&[&str]; 2] = [
+    &[
+        "zenity",
+        "--file-selection",
+        "--file-filter=*.jpg *.jpeg *.png",
+    ],
+    &["kdialog", "--getopenfilename", ".", "*.jpg *.jpeg *.png"],
+];
+const LOCK: &str = "instance.lock";
+const LOCK_POLL: Duration = Duration::from_millis(100);
+
+pub struct Instance {
+    _lock: Option<File>,
+}
 
 impl Instance {
-    #[allow(clippy::unnecessary_wraps)]
-    pub fn acquire(_: &str, _: Duration) -> Result<Option<Self>, HostError> {
-        Ok(Some(Self))
+    pub fn acquire(_: &str, patience: Duration) -> Result<Option<Self>, HostError> {
+        let Some(store) = Store::locate() else {
+            return Ok(Some(Self { _lock: None }));
+        };
+        let lock = File::create(store.file(LOCK))
+            .map_err(|error| HostError::System("verrou d’instance", error))?;
+        let deadline = Instant::now() + patience;
+        while let Err(TryLockError::WouldBlock) = lock.try_lock() {
+            if Instant::now() >= deadline {
+                return Ok(None);
+            }
+            thread::sleep(LOCK_POLL);
+        }
+        Ok(Some(Self { _lock: Some(lock) }))
     }
 }
 
@@ -65,14 +96,6 @@ pub fn clock_offset() -> i64 {
         .and_then(|text| text.trim().parse::<i64>().ok())
         .map_or(0, |zone| (zone / 100 * 60 + zone % 100) * 60)
 }
-
-pub fn hide_console(_: &mut Command) {}
-
-pub fn starts_with_session() -> bool {
-    false
-}
-
-pub fn set_startup(_: bool) {}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Frame {
@@ -119,8 +142,13 @@ pub fn open(place: &Path) -> bool {
     Command::new(opener).arg(place).spawn().is_ok()
 }
 
-pub fn pick_picture(_: isize) -> Option<PathBuf> {
-    None
+pub fn pick_picture(_: Option<isize>) -> Option<PathBuf> {
+    PICKERS.iter().find_map(|picker| {
+        let output = tool(picker)?.output().ok()?;
+        let chosen = String::from_utf8(output.stdout).ok()?;
+        let chosen = chosen.trim_end();
+        (!chosen.is_empty()).then(|| PathBuf::from(chosen))
+    })
 }
 
 pub fn copy(text: &str) -> bool {

@@ -30,7 +30,7 @@ export component SetupPage inherits Rectangle {
                 on: Preferences.journal;
                 toggled => { Preferences.journal = !Preferences.journal; Actions.save-preferences(); }
             }
-            if Preferences.startup-available: StartupChoice { }
+            StartupChoice { }
         }
         Note { text: "Rustyfy n'envoie aucune statistique. Tout se change plus tard dans les paramètres."; }
     }

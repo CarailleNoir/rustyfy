@@ -27,7 +27,6 @@ impl View {
         view.set_playing_panel(settings.playing_panel);
         view.set_wide_library(settings.wide_library);
         view.set_memory_limit(i32::try_from(settings.memory_limit).unwrap_or_default());
-        view.set_startup_available(cfg!(windows));
         view.set_at_startup(host::starts_with_session());
         view.set_version(VERSION.into());
         view.set_cache_limit(i32::try_from(settings.cache_limit).unwrap_or_default());

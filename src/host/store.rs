@@ -2,13 +2,16 @@ use std::fmt;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{Duration, SystemTime};
+
+use sha2::{Digest, Sha256};
 
 use super::{HostError, platform};
 
 pub const RESOURCES: &str = platform::RESOURCES;
 
-const FOLDER: &str = "Rustyfy";
+pub const FOLDER: &str = "Rustyfy";
 const ENGINE: &str = "engine";
 const READY: &str = "engine.next";
 const UNPACKING: &str = "engine.unpacking";
@@ -21,10 +24,20 @@ const WEB: &str = "web";
 const BENCH: &str = "atelier";
 const WALLPAPER: &str = "wallpaper.jpg";
 const PICTURE: &str = "picture.jpg";
+const COMPANION_UNPACKING: &str = "companion.unpacking";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_hours(1);
 const REFRESH_INTERVAL: Duration = Duration::from_hours(7 * 24);
 const BUFFER: usize = 128 * 1024;
+
+#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
+pub struct Companion {
+    pub link: &'static str,
+    pub digest: &'static str,
+    pub package: &'static str,
+    pub folder: &'static str,
+    pub share: u8,
+}
 
 #[derive(Clone)]
 pub struct Store {
@@ -36,6 +49,11 @@ impl Store {
         let root = platform::data_directory()?.join(FOLDER);
         fs::create_dir_all(&root).ok()?;
         Some(Self { root })
+    }
+
+    #[cfg(not(windows))]
+    pub fn file(&self, name: &str) -> PathBuf {
+        self.root.join(name)
     }
 
     pub fn settings(&self) -> PathBuf {
@@ -78,15 +96,20 @@ impl Store {
         is_complete(&self.engine())
     }
 
-    pub fn prepare(&self, progress: impl FnMut(u8)) -> Result<(), HostError> {
+    pub fn prepare(&self, mut progress: impl FnMut(u8)) -> Result<(), HostError> {
         if !platform::AVAILABLE {
             return Err(HostError::Unsupported);
+        }
+        let missing = platform::COMPANION.filter(|companion| !self.has(companion));
+        let start = missing.as_ref().map_or(0, |companion| companion.share);
+        if let Some(companion) = missing {
+            self.accompany(&companion, |percent| progress(scaled(percent, 0, start)))?;
         }
         self.adopt();
         if self.is_ready() {
             return Ok(());
         }
-        self.fetch(progress)?;
+        self.fetch(|percent| progress(scaled(percent, start, 100)))?;
         self.adopt();
         if self.is_ready() {
             Ok(())
@@ -110,6 +133,31 @@ impl Store {
             return fs::write(&edition, latest).map_err(disk);
         }
         self.fetch(|_| ())
+    }
+
+    fn has(&self, companion: &Companion) -> bool {
+        self.root.join(companion.folder).is_dir()
+    }
+
+    fn accompany(&self, companion: &Companion, progress: impl FnMut(u8)) -> Result<(), HostError> {
+        let package = self.root.join(companion.package);
+        let unpacking = self.root.join(COMPANION_UNPACKING);
+        let _ = fs::remove_dir_all(&unpacking);
+        let outcome = download(companion.link, &package, progress).and_then(|_| {
+            if digest_of(&package).map_err(disk)? != companion.digest {
+                return Err(HostError::Download("fichier abîmé".to_owned()));
+            }
+            fs::create_dir_all(&unpacking).map_err(disk)?;
+            extract(&package, &unpacking)?;
+            let (ready, folder) = (
+                unpacking.join(companion.folder),
+                self.root.join(companion.folder),
+            );
+            fs::rename(ready, folder).map_err(disk)
+        });
+        let _ = fs::remove_file(&package);
+        let _ = fs::remove_dir_all(&unpacking);
+        outcome
     }
 
     fn adopt(&self) {
@@ -136,7 +184,7 @@ impl Store {
         let (unpacking, ready) = (self.root.join(UNPACKING), self.root.join(READY));
         let _ = fs::remove_dir_all(&unpacking);
         let _ = fs::remove_dir_all(&ready);
-        let outcome = download(&package, progress).and_then(|edition| {
+        let outcome = download(platform::DOWNLOAD, &package, progress).and_then(|edition| {
             fs::create_dir_all(&unpacking).map_err(disk)?;
             platform::unpack(&package, &unpacking)?;
             fs::rename(&unpacking, &ready).map_err(disk)?;
@@ -150,6 +198,32 @@ impl Store {
 
 fn is_complete(engine: &Path) -> bool {
     engine.join(platform::CLIENT).is_file() && engine.join(platform::RESOURCES).is_file()
+}
+
+fn scaled(percent: u8, start: u8, end: u8) -> u8 {
+    let span = u16::from(end.saturating_sub(start)) * u16::from(percent) / 100;
+    start.saturating_add(u8::try_from(span).unwrap_or_default())
+}
+
+fn digest_of(file: &Path) -> io::Result<String> {
+    let mut seal = Sha256::new();
+    io::copy(&mut File::open(file)?, &mut seal)?;
+    Ok(format!("{:x}", seal.finalize()))
+}
+
+fn extract(package: &Path, destination: &Path) -> Result<(), HostError> {
+    let status = Command::new("tar")
+        .arg("-xf")
+        .arg(package)
+        .arg("-C")
+        .arg(destination)
+        .status()
+        .map_err(|error| HostError::System("tar", error))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(HostError::MissingEngine)
+    }
 }
 
 fn disk(error: io::Error) -> HostError {
@@ -184,8 +258,8 @@ fn latest_edition() -> Result<String, HostError> {
     Ok(edition_of(&response))
 }
 
-fn download(target: &Path, mut progress: impl FnMut(u8)) -> Result<String, HostError> {
-    let mut response = agent().get(platform::DOWNLOAD).call().map_err(network)?;
+fn download(link: &str, target: &Path, mut progress: impl FnMut(u8)) -> Result<String, HostError> {
+    let mut response = agent().get(link).call().map_err(network)?;
     let edition = edition_of(&response);
     let expected = response.body().content_length().unwrap_or_default();
     let mut source = response.body_mut().as_reader();
@@ -215,11 +289,23 @@ fn download(target: &Path, mut progress: impl FnMut(u8)) -> Result<String, HostE
     Ok(edition)
 }
 
-#[cfg(all(test, any(windows, target_os = "macos")))]
+#[cfg(test)]
 mod tests {
     use std::env;
 
     use super::*;
+
+    #[test]
+    fn both_downloads_share_one_progress() {
+        assert_eq!(
+            [0, 50, 100].map(|percent| scaled(percent, 0, 30)),
+            [0, 15, 30]
+        );
+        assert_eq!(
+            [0, 50, 100].map(|percent| scaled(percent, 30, 100)),
+            [30, 65, 100]
+        );
+    }
 
     #[test]
     #[ignore = "télécharge le lecteur officiel complet"]

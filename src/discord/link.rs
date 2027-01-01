@@ -9,6 +9,8 @@ const CLOSE: u32 = 2;
 const PING: u32 = 3;
 const PONG: u32 = 4;
 const LARGEST_FRAME: u32 = 64 * 1024;
+#[cfg(unix)]
+const SHELTERS: [&str; 3] = ["", "app/com.discordapp.Discord", "snap.discord"];
 
 #[cfg(windows)]
 type Pipe = std::fs::File;
@@ -116,7 +118,10 @@ fn connect(number: u8) -> Option<Pipe> {
         .into_iter()
         .find_map(std::env::var_os)
         .unwrap_or_else(|| "/tmp".into());
-    Pipe::connect(std::path::Path::new(&folder).join(format!("discord-ipc-{number}"))).ok()
+    let folder = std::path::Path::new(&folder);
+    SHELTERS.iter().find_map(|shelter| {
+        Pipe::connect(folder.join(shelter).join(format!("discord-ipc-{number}"))).ok()
+    })
 }
 
 #[cfg(test)]

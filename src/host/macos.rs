@@ -1,3 +1,4 @@
+use std::ffi::{c_int, c_void};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -5,7 +6,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::cache::Cache;
-use super::{Appearance, HostError};
+use super::store::Companion;
+use super::{Appearance, HostError, login};
 
 #[cfg(target_arch = "aarch64")]
 pub const DOWNLOAD: &str = "https://download.scdn.co/SpotifyARM64.dmg";
@@ -15,13 +17,13 @@ pub const PACKAGE: &str = "engine.dmg";
 pub const CLIENT: &str = "Spotify.app/Contents/MacOS/spotify_cli";
 pub const RESOURCES: &str = "Spotify.app/Contents/Resources/Apps/xpui.spa";
 pub const AVAILABLE: bool = true;
+pub const COMPANION: Option<Companion> = None;
 
 const APPLICATION: &str = "Spotify.app";
 const PROCESS: &str = "Spotify.app/Contents/MacOS/Spotify";
 const PUBLISHER: &str = "=anchor apple generic and certificate leaf[subject.OU] = \"2FNC3A47ZF\"";
 const PREFERENCES: &str = "Library/Application Support/Spotify/prefs";
 const CACHE: &str = "Library/Caches/com.spotify.client";
-const LOGIN_KEYS: &str = "autologin.";
 const LIGHT_ARGUMENTS: [&str; 4] = [
     "--disable-gpu",
     "--disable-gpu-compositing",
@@ -29,8 +31,26 @@ const LIGHT_ARGUMENTS: [&str; 4] = [
     "--process-per-site",
 ];
 const HIDDEN_ARGUMENTS: [&str; 2] = ["--minimized", "--blink-settings=scriptEnabled=false"];
+const USAGE_KIND: c_int = 0;
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(8);
 const CLOSE_POLL: Duration = Duration::from_millis(200);
+
+#[repr(C)]
+#[derive(Default)]
+struct Usage {
+    identifier: [u8; 16],
+    times: [u64; 2],
+    wakeups: [u64; 2],
+    page_ins: u64,
+    wired: u64,
+    resident: u64,
+    footprint: u64,
+    lifetime: [u64; 2],
+}
+
+unsafe extern "C" {
+    fn proc_pid_rusage(process: c_int, kind: c_int, usage: *mut c_void) -> c_int;
+}
 
 pub struct Engine {
     directory: PathBuf,
@@ -57,17 +77,10 @@ impl Engine {
     }
 
     pub fn memory(&self) -> usize {
-        let own = std::process::id();
-        let processes: Vec<String> = self
-            .processes()
+        self.processes()
             .into_iter()
-            .chain([own])
-            .map(|id| id.to_string())
-            .collect();
-        output(Command::new("ps").args(["-o", "rss=", "-p", &processes.join(",")]))
-            .lines()
-            .filter_map(|line| line.trim().parse::<usize>().ok())
-            .map(|kibibytes| kibibytes * 1024)
+            .chain([std::process::id()])
+            .map(footprint)
             .sum()
     }
 
@@ -147,17 +160,12 @@ pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
     copied
 }
 
+pub fn client(executable: &Path) -> Command {
+    Command::new(executable)
+}
+
 pub fn forget_login() -> Result<(), HostError> {
-    let Some(preferences) = preferences() else {
-        return Ok(());
-    };
-    let failure = |error| HostError::System("déconnexion", error);
-    let text = fs::read_to_string(&preferences).map_err(failure)?;
-    let kept: String = text
-        .split_inclusive('\n')
-        .filter(|line| !line.starts_with(LOGIN_KEYS))
-        .collect();
-    fs::write(&preferences, kept).map_err(failure)
+    preferences().map_or(Ok(()), |preferences| login::forget(&preferences))
 }
 
 fn install(source: &Path, destination: &Path) -> Result<(), HostError> {
@@ -171,6 +179,19 @@ fn install(source: &Path, destination: &Path) -> Result<(), HostError> {
         Ok(())
     } else {
         Err(HostError::MissingEngine)
+    }
+}
+
+fn footprint(process: u32) -> usize {
+    let Ok(process) = c_int::try_from(process) else {
+        return 0;
+    };
+    let mut usage = Usage::default();
+    let status = unsafe { proc_pid_rusage(process, USAGE_KIND, (&raw mut usage).cast()) };
+    if status == 0 {
+        usize::try_from(usage.footprint).unwrap_or_default()
+    } else {
+        0
     }
 }
 
@@ -195,4 +216,14 @@ fn output(command: &mut Command) -> String {
         .output()
         .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn this_process_weighs_something() {
+        assert!(footprint(std::process::id()) > 0);
+    }
 }
