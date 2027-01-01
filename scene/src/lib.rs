@@ -1,21 +1,25 @@
 mod brush;
 mod canvas;
+mod figure;
 mod legible;
 mod math;
+mod motif;
 mod plate;
 
 use std::num::NonZero;
 use std::thread;
 
-use rustyfy_theme::{Palette, Source, Theme, Zone};
+use rustyfy_theme::{Measure, Palette, Source, Theme, Zone};
 
 pub use canvas::Picture;
 
 use crate::brush::{Brush, Tint};
 use crate::canvas::{Canvas, Fit, Rgb};
+use crate::figure::Shape;
 use crate::legible::Guard;
 use crate::math::{byte, ease, mix, noise, whole};
-use crate::plate::Glass;
+use crate::motif::Motif;
+use crate::plate::{Behind, Glass};
 
 const COARSE: f32 = 4.0;
 const FEWEST_CELLS: f32 = 8.0;
@@ -71,13 +75,16 @@ pub fn render(
     let wallpaper = decor.wallpaper.filter(|picture| !picture.is_empty());
     let decor = Decor { wallpaper, ..decor };
     let backdrop = backdrop(theme, palette, frame, decor);
-    let guard = Guard::new(theme);
+    let drawing = Drawing::new(theme, palette, frame, decor);
     let glasses: Vec<Glass> = zones
         .iter()
         .filter(|(zone, area)| !theme.is_bare(*zone) && area.width >= 1.0 && area.height >= 1.0)
-        .map(|(zone, area)| Glass::new(&theme.plate(*zone), palette, *area, frame.scale, &backdrop))
+        .map(|(zone, area)| {
+            let guard = Guard::new(theme, palette, *zone);
+            Glass::new(&theme.plate(*zone), palette, *area, frame.scale, guard)
+        })
         .collect();
-    let canvases = blurred(&backdrop, &glasses, frame.scale);
+    let canvases = blurred(&backdrop, &drawing, &glasses, frame.scale);
     let veils: Vec<Shade> = zones
         .iter()
         .filter(|(zone, _)| wallpaper.is_some() && theme.is_bare(*zone))
@@ -107,14 +114,21 @@ pub fn render(
                 }
             })
             .collect();
+        drawing.paint(middle, 1.0, &mut colors);
         for veil in &veils {
             veil.cover(middle, &mut colors, dim.color);
         }
+        let clean = (!drawing.is_empty() || sharp.is_some()).then(|| colors.clone());
         for glass in &glasses {
             glass.shade(middle, &mut colors);
         }
         for (glass, canvas) in glasses.iter().zip(&canvases) {
-            glass.paint(middle, &mut colors, canvas, cell, &guard);
+            let behind = Behind {
+                canvas,
+                cell,
+                sharp: clean.as_deref(),
+            };
+            glass.paint(middle, &mut colors, &behind);
         }
         for (x, (target, color)) in line
             .as_chunks_mut::<CHANNELS>()
@@ -129,6 +143,46 @@ pub fn render(
         }
     };
     in_parallel(pixels, width * CHANNELS, row);
+}
+
+struct Drawing {
+    motif: Option<Motif>,
+    shapes: Vec<Shape>,
+    middle: (f32, f32),
+}
+
+impl Drawing {
+    fn new(theme: &Theme, palette: &Palette, frame: Frame, decor: Decor<'_>) -> Self {
+        let look = &theme.backdrop;
+        let (width, height) = (whole(frame.width as usize), whole(frame.height as usize));
+        let shown = decor.wallpaper.is_none();
+        Self {
+            motif: Motif::new(look, palette, frame.scale).filter(|_| shown),
+            shapes: look
+                .shapes
+                .iter()
+                .filter(|_| shown)
+                .map(|figure| Shape::new(figure, palette, width, height, frame.scale))
+                .collect(),
+            middle: (width / 2.0, height / 2.0),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.motif.is_none() && self.shapes.is_empty()
+    }
+
+    fn paint(&self, y: f32, cell: f32, colors: &mut [Rgb]) {
+        if let Some(motif) = &self.motif {
+            for (place, color) in colors.iter_mut().enumerate() {
+                let x = (whole(place) + 0.5) * cell;
+                *color = motif.over(x - self.middle.0, y - self.middle.1, cell, *color);
+            }
+        }
+        for shape in &self.shapes {
+            shape.paint(y, cell, colors);
+        }
+    }
 }
 
 struct Shade {
@@ -203,7 +257,8 @@ fn backdrop(theme: &Theme, palette: &Palette, frame: Frame, decor: Decor<'_>) ->
             look.angle.get(),
             across,
             down,
-        );
+        )
+        .spread(look.gradient);
         Canvas::paint(width, height, |x, y| brush.at(x, y).over(window))
     };
     canvas.veil(window, share);
@@ -223,11 +278,19 @@ fn backdrop(theme: &Theme, palette: &Palette, frame: Frame, decor: Decor<'_>) ->
             }
         }
     }
+    canvas.darken_edges(f32::from(Measure::or(look.vignette, 0)) / 100.0);
     canvas
 }
 
-fn blurred(backdrop: &Canvas, glasses: &[Glass], scale: f32) -> Vec<Canvas> {
+fn blurred(backdrop: &Canvas, drawing: &Drawing, glasses: &[Glass], scale: f32) -> Vec<Canvas> {
     let cell = (COARSE * scale).max(1.0);
+    let mut backdrop = backdrop.clone();
+    if !drawing.is_empty() && !glasses.is_empty() {
+        let width = backdrop.width;
+        for (y, line) in backdrop.pixels.chunks_exact_mut(width).enumerate() {
+            drawing.paint((whole(y) + 0.5) * cell, cell, line);
+        }
+    }
     glasses
         .iter()
         .map(|glass| {
@@ -252,7 +315,7 @@ pub fn frost(
     };
     let (cell, width, height) = frame.coarse();
     let plate = theme.plate(Zone::Menu);
-    let guard = Guard::new(theme);
+    let guard = Guard::new(theme, palette, Zone::Menu);
     let mut canvas = Canvas::covered(width, height, shot);
     canvas.blur(f32::from(plate.blur) * scale / cell);
     canvas.saturate(plate.saturation);

@@ -1,0 +1,64 @@
+{
+  "name": "Platine",
+  "author": "Rustyfy",
+  "description": "Chaque pochette devient un vinyle, posé sur du bois",
+  "vars": {
+    "laiton": "#e0a84f",
+    "bois": "#2b1a10"
+  },
+  "colors": {
+    "window": "#150c07",
+    "panel": "#1e120a",
+    "surface": "$bois",
+    "raised": "#3a2416",
+    "menu": "#27170d",
+    "selected": "#4d311e",
+    "text": "#f7ead9",
+    "subdued": "#c9ad8d",
+    "track": "#5a3d28",
+    "accent": "$laiton",
+    "on-accent": "#1e120a"
+  },
+  "text": { "title-font": "Georgia", "title-italic": true },
+  "shape": { "cover-style": "disc", "panels": 10, "buttons": 20 },
+  "layout": {
+    "player-height": 104,
+    "player-order": "controls-first",
+    "player-progress": "edge",
+    "header": "center",
+    "gradients": false
+  },
+  "backdrop": {
+    "fill": ["#3a2213", "#150c07"],
+    "pattern": "lines",
+    "pattern-fill": "#000000 22%",
+    "pattern-size": 9,
+    "pattern-width": 2,
+    "pattern-angle": 90,
+    "lights": [
+      { "color": "$laiton 22%", "x": 50, "y": 0, "size": 45 }
+    ],
+    "vignette": 35
+  },
+  "zones": {
+    "all": { "fill": "panel 84%", "border": 1, "border-fill": "$laiton 22%" },
+    "player": { "fill": ["#3a2415", "#22140b"] },
+    "menu": { "fill": "menu 97%", "shadow": 24 }
+  },
+  "parts": {
+    "covers": { "shadow": 18 },
+    "play": { "fill": ["#f6cf86", "$laiton", "#a8742a"], "angle": 145 },
+    "player-play": { "fill": ["#f6cf86", "$laiton", "#a8742a"], "angle": 145, "text": "#1e120a" },
+    "chips": { "active": "accent" }
+  },
+  "bars": { "height": 4, "fill": "accent" },
+  "lyrics": {
+    "font": "Georgia",
+    "align": "center",
+    "size": 34,
+    "fill": ["#3a2213", "#150c07"],
+    "active": "$laiton",
+    "past": "text 55%",
+    "coming": "text 38%"
+  }
+}

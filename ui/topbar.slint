@@ -6,14 +6,16 @@ import { Icon, IconButton, Label, Cover, Plaque } from "widgets.slint";
 component Caption inherits Rectangle {
     in property <string> name;
     in property <bool> danger;
+    in property <color> dot;
     callback clicked;
 
     width: 45px;
-    background: !area.has-hover ? transparent : danger ? #e81123 : Theme.surface;
+    background: !area.has-hover || Theme.dots ? transparent : danger ? #e81123 : Theme.surface;
     accessible-role: button;
     accessible-label: name;
     accessible-action-default => { root.clicked(); }
-    @children
+    Rectangle { visible: !Theme.dots; @children }
+    if Theme.dots: Rectangle { width: 14px; height: 14px; border-radius: 7px; background: area.has-hover ? dot.brighter(0.25) : dot; }
     area := TouchArea { clicked => { root.clicked(); } }
 }
 
@@ -25,13 +27,13 @@ component SearchBox inherits Plaque {
     natural: Theme.round(48px);
     lit: area.has-hover || focused;
     border-width: focused ? 2px : Theme.bubble.border;
-    border-color: focused ? Theme.text : Theme.bubble.border-fill;
+    border-color: focused ? Theme.top-tones.text : Theme.bubble.border-fill;
 
     area := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
 
-    Icon { x: 12px; glyph: Icons.search; size: 24px; tint: focused || area.has-hover ? Theme.text : Theme.subdued; }
-    long := Label { visible: false; width: self.preferred-width; text: "Que souhaitez-vous écouter ou regarder ?"; font-size: 16px; }
-    if input.text == "": Label { x: 48px; width: parent.width - 60px; text: root.width - 60px < long.preferred-width ? "Rechercher" : long.text; font-size: 16px; color: Theme.subdued; }
+    Icon { x: 12px; glyph: Icons.search; size: 24px; tint: focused || area.has-hover ? Theme.ink(Theme.bubble, Theme.top-tones, true) : Theme.faded(Theme.bubble, Theme.top-tones); }
+    long := Label { color: Theme.top-tones.text; visible: false; width: self.preferred-width; text: "Que souhaitez-vous écouter ou regarder ?"; font-size: Theme.em(16px); }
+    if input.text == "": Label { x: 48px; width: parent.width - 60px; text: root.width - 60px < long.preferred-width ? "Rechercher" : long.text; font-size: Theme.em(16px); color: Theme.faded(Theme.bubble, Theme.top-tones); }
     input := TextInput {
         x: 48px;
         width: parent.width - 104px;
@@ -41,15 +43,16 @@ component SearchBox inherits Plaque {
         accessible-label: "Rechercher";
         vertical-alignment: center;
         font-family: Theme.body;
-        font-size: 16px;
+        font-size: Theme.em(16px);
         font-weight: Theme.weight;
-        color: Theme.text;
+        color: Theme.ink(Theme.bubble, Theme.top-tones, true);
         selection-background-color: Theme.accent;
         selection-foreground-color: Theme.on-accent;
         edited => { pause.running = false; pause.running = true; }
         accepted => { pause.running = false; root.submit(); }
     }
     if input.text != "": IconButton {
+        tones: Theme.top-tones;
         x: parent.width - 44px;
         glyph: Icons.close;
         size: 20px;
@@ -95,9 +98,9 @@ export component TopBar inherits Rectangle {
         }
     }
 
-    IconButton { x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.text; clicked => { Actions.frost(); Menu.show(MenuKind.main, 12px, 52px); } }
-    IconButton { x: 67px; glyph: Icons.chevron-left; size: 20px; name: "Page précédente"; enabled: Session.can-go-back; clicked => { Actions.go-back(); } }
-    IconButton { x: 101px; glyph: Icons.chevron-right; size: 20px; name: "Page suivante"; enabled: Session.can-go-forward; clicked => { Actions.go-forward(); } }
+    IconButton { tones: Theme.top-tones; x: 20px; glyph: Icons.more; size: 24px; name: "Menu"; rest: Theme.top-tones.text; clicked => { Actions.frost(); Menu.show(MenuKind.main, 12px, 52px); } }
+    IconButton { tones: Theme.top-tones; x: 67px; glyph: Icons.chevron-left; size: 20px; name: "Page précédente"; enabled: Session.can-go-back; clicked => { Actions.go-back(); } }
+    IconButton { tones: Theme.top-tones; x: 101px; glyph: Icons.chevron-right; size: 20px; name: "Page suivante"; enabled: Session.can-go-forward; clicked => { Actions.go-forward(); } }
 
     Plaque {
         x: centre;
@@ -112,7 +115,7 @@ export component TopBar inherits Rectangle {
         Icon {
             glyph: Page.kind == PageKind.home ? Icons.home-active : Icons.home;
             size: 24px;
-            tint: Page.kind == PageKind.home || home.has-hover ? Theme.text : Theme.subdued;
+            tint: Page.kind == PageKind.home || home.has-hover ? Theme.ink(Theme.bubble, Theme.top-tones, true) : Theme.faded(Theme.bubble, Theme.top-tones);
         }
         home := TouchArea { mouse-cursor: pointer; clicked => { Actions.go-home(); } }
     }
@@ -139,23 +142,26 @@ export component TopBar inherits Rectangle {
         Caption {
             x: 0;
             name: "Réduire";
+            dot: #f5bd2f;
             clicked => { Actions.minimize(); }
-            Rectangle { width: 10px; height: 1px; background: Theme.text; }
+            Rectangle { width: 10px; height: 1px; background: Theme.top-tones.text; }
         }
         Caption {
             x: 45px;
             name: "Agrandir";
+            dot: #35c94a;
             clicked => { Actions.toggle-maximized(); }
-            Rectangle { x: Session.maximized ? 19px : (parent.width - 10px) / 2; y: Session.maximized ? 25px : (parent.height - 10px) / 2; width: Session.maximized ? 9px : 10px; height: self.width; border-width: 1px; border-color: Theme.text; }
-            if Session.maximized: Rectangle { x: 21px; y: 23px; width: 7px; height: 1px; background: Theme.text; }
-            if Session.maximized: Rectangle { x: 29px; y: 23px; width: 1px; height: 8px; background: Theme.text; }
+            Rectangle { x: Session.maximized ? 19px : (parent.width - 10px) / 2; y: Session.maximized ? 25px : (parent.height - 10px) / 2; width: Session.maximized ? 9px : 10px; height: self.width; border-width: 1px; border-color: Theme.top-tones.text; }
+            if Session.maximized: Rectangle { x: 21px; y: 23px; width: 7px; height: 1px; background: Theme.top-tones.text; }
+            if Session.maximized: Rectangle { x: 29px; y: 23px; width: 1px; height: 8px; background: Theme.top-tones.text; }
         }
         Caption {
             x: 90px;
             name: "Fermer";
+            dot: #f2564d;
             danger: true;
             clicked => { Actions.close(); }
-            Icon { glyph: Icons.close; size: 13px; tint: Theme.text; }
+            Icon { glyph: Icons.close; size: 13px; tint: Theme.top-tones.text; }
         }
     }
 }

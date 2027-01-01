@@ -27,6 +27,12 @@ pub struct Pane {
     pub shadow_fill: Option<Ink>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub radius: Option<Measure<0, 44>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subdued: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accent: Option<Ink>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,13 +79,43 @@ pub struct Plate {
     pub radius: u16,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tones {
+    pub text: Ink,
+    pub subdued: Ink,
+    pub accent: Ink,
+}
+
 impl Pane {
     pub fn is_empty(&self) -> bool {
         self == &Self::default()
     }
+
+    fn is_clear(&self) -> bool {
+        let glass = Self {
+            text: None,
+            subdued: None,
+            accent: None,
+            ..self.clone()
+        };
+        glass.is_empty()
+    }
 }
 
 impl Zones {
+    pub const EACH: [Zone; 6] = [
+        Zone::Top,
+        Zone::Library,
+        Zone::Page,
+        Zone::Side,
+        Zone::Player,
+        Zone::Menu,
+    ];
+
+    fn is_clear(&self) -> bool {
+        self.all.is_clear() && Self::EACH.iter().all(|zone| self.of(*zone).is_clear())
+    }
+
     pub fn is_empty(&self) -> bool {
         self == &Self::default()
     }
@@ -98,11 +134,23 @@ impl Zones {
 
 impl Theme {
     pub fn is_scenic(&self) -> bool {
-        !self.backdrop.is_empty() || !self.zones.is_empty()
+        !self.backdrop.is_empty() || !self.zones.is_clear()
     }
 
     pub fn is_bare(&self, zone: Zone) -> bool {
-        matches!(zone, Zone::Top | Zone::Player) && self.zones.of(zone).is_empty()
+        matches!(zone, Zone::Top | Zone::Player) && self.zones.of(zone).is_clear()
+    }
+
+    pub fn tones(&self, zone: Zone) -> Tones {
+        let (own, shared) = (self.zones.of(zone), &self.zones.all);
+        let pick = |own: Option<Ink>, shared: Option<Ink>, tone| {
+            own.or(shared).unwrap_or(Ink::new(tone, 100))
+        };
+        Tones {
+            text: pick(own.text, shared.text, Tone::Text),
+            subdued: pick(own.subdued, shared.subdued, Tone::Subdued),
+            accent: pick(own.accent, shared.accent, Tone::Accent),
+        }
     }
 
     pub fn plate(&self, zone: Zone) -> Plate {

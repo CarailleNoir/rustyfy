@@ -1,0 +1,36 @@
+{
+  "name": "Page blanche",
+  "author": "Rustyfy",
+  "description": "Presque rien à l’écran, juste la musique",
+  "font": "Segoe UI",
+  "colors": {
+    "window": "#ffffff",
+    "panel": "#ffffff",
+    "surface": "#f4f4f4",
+    "raised": "#eaeaea",
+    "menu": "#ffffff",
+    "selected": "#dedede",
+    "text": "#111111",
+    "subdued": "#616161",
+    "track": "#dddddd",
+    "accent": "#111111",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 400, "title-case": "lower", "weight": 300 },
+  "shape": { "panels": 0, "covers": 0, "gap": 0, "rows": 64, "cards": 180, "icons": 90 },
+  "layout": {
+    "player-height": 76,
+    "player-progress": "edge",
+    "page-margin": 64,
+    "header": "center",
+    "gradients": false,
+    "hide": ["shortcuts", "numbers", "album", "explicit", "artist"]
+  },
+  "parts": {
+    "chips": { "fill": "text 0%", "active": "text", "text-active": "#ffffff" },
+    "buttons": { "border": 1, "border-fill": "text 30%" }
+  },
+  "bars": { "height": 2, "radius": 0, "fill": "text", "knob": "never" },
+  "lyrics": { "align": "center", "weight": 300, "size": 36, "fill": "#ffffff", "active": "#111111", "past": "#111111 45%", "coming": "#111111 30%" },
+  "motion": { "speed": 60 }
+}

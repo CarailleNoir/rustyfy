@@ -6,7 +6,7 @@ import { Section, Line, Sheet, Note } from "sheet.slint";
 export component BlockedPage inherits Sheet {
     title: "Titres et artistes bloqués";
     Rectangle { height: 8px; }
-    Note { font-size: 14px; text: "Rustyfy passe au suivant dès qu'un de ces titres arrive. Pour en ajouter un : clic droit sur un titre, puis « Ne plus jouer »."; }
+    Note { font-size: Theme.em(14px); text: "Rustyfy passe au suivant dès qu'un de ces titres arrive. Pour en ajouter un : clic droit sur un titre, puis « Ne plus jouer »."; }
     if Bin.entries.length == 0: Label { height: 72px; text: "Rien de bloqué."; color: Theme.subdued; }
     if Bin.entries.length > 0: Section {
         for entry in Bin.entries: Line {

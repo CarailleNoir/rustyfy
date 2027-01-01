@@ -14,8 +14,8 @@ use crate::ui::{AppWindow, Blueprint, Place, Session, Theme as Dress};
 use crate::with_view;
 
 const FADE: Duration = Duration::from_millis(900);
-const TILE: (u32, u32) = (440, 208);
-const MOST_TILES: usize = 160;
+const TILE: (u32, u32) = (480, 270);
+const TILE_SCALE: f32 = 0.5;
 const BLURRED: u16 = 20;
 const BURST: Duration = Duration::from_millis(250);
 const REST: Duration = Duration::from_millis(90);
@@ -28,7 +28,6 @@ pub struct Stagehand {
     tint: Color,
     lit: Option<(String, u32)>,
     wallpaper: Option<Pixels>,
-    tiles: Vec<(Theme, Image)>,
     curtain: Timer,
     moved: Option<Instant>,
     rest: Timer,
@@ -42,7 +41,6 @@ impl Default for Stagehand {
             tint: Color::from(NEUTRAL_TINT.0),
             lit: None,
             wallpaper: None,
-            tiles: Vec::new(),
             curtain: Timer::default(),
             moved: None,
             rest: Timer::default(),
@@ -58,12 +56,13 @@ impl Stagehand {
         }
     }
 
-    pub fn tile(&mut self, theme: &Theme) -> Image {
+    pub fn tint(&self) -> Color {
+        self.tint
+    }
+
+    pub fn tile(&self, theme: &Theme) -> Image {
         if !theme.is_scenic() {
             return Image::default();
-        }
-        if let Some((_, tile)) = self.tiles.iter().find(|(known, _)| known == theme) {
-            return tile.clone();
         }
         let decor = Decor {
             wallpaper: None,
@@ -73,17 +72,9 @@ impl Stagehand {
         let frame = Frame {
             width,
             height,
-            scale: 1.0,
+            scale: TILE_SCALE,
         };
-        let tile = painted(theme, self.tint, frame, decor, &tile_zones(theme));
-        if self.tiles.len() < MOST_TILES {
-            self.tiles.push((theme.clone(), tile.clone()));
-        }
-        tile
-    }
-
-    pub fn forget_tiles(&mut self) {
-        self.tiles = Vec::new();
+        painted(theme, self.tint, frame, decor, &tile_zones(theme))
     }
 
     pub fn wears(&self, theme: &Theme) -> bool {
@@ -293,34 +284,41 @@ fn zones(blueprint: &Blueprint) -> [(Zone, Area); 5] {
     ]
 }
 
-fn tile_zones(theme: &Theme) -> [(Zone, Area); 3] {
-    let (width, height) = (440.0, 208.0);
-    let top = theme.layout.player == Edge::Top;
-    let side = width * 0.24;
-    let (y, body) = (if top { 52.0 } else { 28.0 }, height - 80.0);
+fn tile_zones(theme: &Theme) -> [(Zone, Area); 5] {
+    let (width, height) = (960.0, 540.0);
+    let (bar, top, library, side) = (72.0, 56.0, 220.0, 190.0);
+    let gap = f32::from(theme.shape.gap.get());
+    let margin = f32::from(theme.layout.player_margin.get());
+    let spread = f32::from(theme.layout.player_width.get()) / 100.0;
+    let above = theme.layout.player == Edge::Top;
+    let space = bar + margin + if margin > 0.0 { gap } else { 0.0 };
+    let y = top + if above { space } else { 0.0 };
+    let body = height - top - space - if above { gap } else { 0.0 };
+    let page = width - library - side - gap * 4.0;
     let right = theme.layout.library == Side::Right;
-    let (library, page) = if right {
-        (width - side - 8.0, 8.0)
+    let (left, far) = if right {
+        (width - gap - library, gap)
     } else {
-        (8.0, side + 16.0)
+        (gap, width - gap - side)
     };
+    let middle = if right { side } else { library } + gap * 2.0;
+    let long = (width - 2.0 * margin).min(width * spread);
     let area = |x: f32, y: f32, width: f32, height: f32| Area {
         x,
         y,
         width,
         height,
     };
+    let player = if above {
+        top + margin
+    } else {
+        height - bar - margin
+    };
     [
-        (Zone::Library, area(library, y, side, body)),
-        (Zone::Page, area(page, y, width - side - 24.0, body)),
-        (
-            Zone::Player,
-            area(
-                8.0,
-                if top { 22.0 } else { height - 44.0 },
-                width - 16.0,
-                36.0,
-            ),
-        ),
+        (Zone::Top, area(gap, 4.0, width - 2.0 * gap, top - 8.0)),
+        (Zone::Library, area(left, y, library, body)),
+        (Zone::Page, area(middle, y, page, body)),
+        (Zone::Side, area(far, y, side, body)),
+        (Zone::Player, area((width - long) / 2.0, player, long, bar)),
     ]
 }

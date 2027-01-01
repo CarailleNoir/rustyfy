@@ -1833,6 +1833,144 @@
       }
     },
     {
+      "name": "Borne d’arcade",
+      "author": "Rustyfy",
+      "description": "Barres en blocs, angles droits et néons de 1984",
+      "colors": {
+        "window": "#07040f",
+        "panel": "#0d0819",
+        "surface": "#1a1030",
+        "raised": "#271847",
+        "menu": "#140c26",
+        "selected": "#35215f",
+        "text": "#f4f0ff",
+        "subdued": "#b5a8dc",
+        "track": "#35215f",
+        "accent": "#ffe14d",
+        "on-accent": "#0d0819"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 0,
+        "buttons": 0,
+        "gap": 10,
+        "rows": 56,
+        "cards": 154
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "gradients": false,
+        "captions": "dots"
+      },
+      "font": "Consolas",
+      "text": {
+        "title-font": "",
+        "title-weight": 900,
+        "weight": 400,
+        "title-case": "upper",
+        "title-spacing": 2
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#07040f",
+          "#1a0b33"
+        ],
+        "angle": 180,
+        "lights": [
+          {
+            "color": "#ff3fa4 30%",
+            "x": 50,
+            "y": 100,
+            "size": 45
+          }
+        ],
+        "pattern": "grid",
+        "pattern-fill": "#ff3fa4 20%",
+        "pattern-size": 32,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "panel 90%",
+          "border": 2,
+          "border-fill": "#2de2e6 60%"
+        },
+        "player": {
+          "fill": "panel 94%",
+          "border": 2,
+          "border-fill": "#ff3fa4"
+        },
+        "menu": {
+          "border-fill": "#ffe14d"
+        }
+      },
+      "parts": {
+        "chips": {
+          "fill": "panel",
+          "active": "#2de2e6",
+          "border": 2,
+          "border-fill": "#2de2e6 70%",
+          "text-active": "#07040f"
+        },
+        "buttons": {
+          "border": 2,
+          "border-fill": "#ff3fa4"
+        },
+        "play": {
+          "fill": "#ffe14d",
+          "hover": "#2de2e6"
+        },
+        "rows": {
+          "hover": "#ff3fa4 20%",
+          "active": "#ff3fa4 30%"
+        },
+        "player-play": {
+          "fill": "#ffe14d",
+          "text": "#0d0819"
+        },
+        "covers": {
+          "border": 2,
+          "border-fill": "text 25%"
+        },
+        "scrollbars": {
+          "fill": "#ff3fa4",
+          "hover": "#ffe14d",
+          "width": 8,
+          "radius": 0
+        },
+        "switches": {
+          "active": "#2de2e6",
+          "radius": 0
+        }
+      },
+      "bars": {
+        "style": "blocks",
+        "height": 10,
+        "radius": 0,
+        "fill": [
+          "#2de2e6",
+          "#ff3fa4"
+        ],
+        "hover": "#ffe14d",
+        "knob": "never"
+      },
+      "lyrics": {
+        "align": "center",
+        "fill": "#07040f",
+        "active": "#ffe14d",
+        "past": "#2de2e6 60%",
+        "coming": "#ff3fa4 70%"
+      },
+      "motion": {
+        "speed": 200
+      }
+    },
+    {
       "name": "Bossa nova",
       "author": "Rustyfy",
       "description": "Sable, écume et une fin d’après-midi au bord de l’eau",
@@ -2264,6 +2402,176 @@
           "hover": "accent 9%",
           "active": "accent 16%"
         }
+      }
+    },
+    {
+      "name": "Cahier d’écolier",
+      "author": "Rustyfy",
+      "description": "Des lignes, une marge rouge et de l’encre bleue",
+      "colors": {
+        "window": "#f4f1e6",
+        "panel": "#fffdf5",
+        "surface": "#ece8d8",
+        "raised": "#e0dbc6",
+        "menu": "#fffdf5",
+        "selected": "#d3cdb4",
+        "text": "#22304f",
+        "subdued": "#55617c",
+        "track": "#c9c5b2",
+        "accent": "#1f3f8f",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 4,
+        "covers": 3,
+        "buttons": 12,
+        "gap": 8,
+        "rows": 56,
+        "cards": 154
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "gradients": false
+      },
+      "font": "Segoe Print",
+      "text": {
+        "title-font": "",
+        "title-weight": 700,
+        "weight": 400,
+        "size": 94
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": "#fbf9ee",
+        "angle": 180,
+        "shapes": [
+          {
+            "shape": "line",
+            "color": "#d8475a 50%",
+            "x": 12,
+            "y": 50,
+            "size": 60,
+            "angle": 90,
+            "width": 2
+          }
+        ],
+        "pattern": "lines",
+        "pattern-fill": "#5b86c9 32%",
+        "pattern-size": 26,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "panel 62%",
+          "border": 1,
+          "border-fill": "#1f3f8f 22%"
+        },
+        "menu": {
+          "fill": "panel",
+          "shadow": 20,
+          "shadow-fill": "#22304f 25%"
+        }
+      },
+      "parts": {
+        "chips": {
+          "fill": "#ffffff 0%",
+          "active": "#1f3f8f",
+          "border": 2,
+          "border-fill": "#1f3f8f 55%"
+        },
+        "buttons": {
+          "border": 2,
+          "border-fill": "#1f3f8f 55%"
+        },
+        "play": {
+          "fill": "#d8475a",
+          "text": "#ffffff"
+        },
+        "rows": {
+          "hover": "#ffe86b 45%",
+          "active": "#ffe86b 65%"
+        },
+        "covers": {
+          "border": 4,
+          "border-fill": "#ffffff",
+          "shadow": 8,
+          "shadow-fill": "#22304f 30%"
+        },
+        "tips": {
+          "fill": "#ffe86b",
+          "text": "#22304f"
+        }
+      },
+      "bars": {
+        "height": 3,
+        "fill": "#1f3f8f",
+        "hover": "#d8475a",
+        "knob": "always",
+        "knob-size": 10,
+        "knob-fill": "#d8475a"
+      },
+      "lyrics": {
+        "size": 30,
+        "fill": "#fbf9ee",
+        "active": "#1f3f8f",
+        "past": "text 45%",
+        "coming": "text 55%"
+      }
+    },
+    {
+      "name": "Caméléon",
+      "author": "Rustyfy",
+      "description": "Toute l’application prend la couleur de chaque pochette",
+      "colors": {
+        "window": "darker(cover, 84)",
+        "panel": "darker(cover, 72)",
+        "surface": "darker(cover, 60)",
+        "raised": "darker(cover, 48)",
+        "menu": "darker(cover, 66)",
+        "selected": "darker(cover, 40)",
+        "text": "#ffffff",
+        "subdued": "mix(text, accent, 32)",
+        "track": "darker(cover, 30)",
+        "accent": "lighter(vivid(cover, 40), 28)",
+        "on-accent": "readable(accent)"
+      },
+      "shape": {
+        "panels": 16,
+        "covers": 10,
+        "buttons": 16,
+        "gap": 10,
+        "rows": 56,
+        "cards": 154
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "gradients": true
+      },
+      "font": "",
+      "parts": {
+        "chips": {
+          "active": "accent"
+        },
+        "rows": {
+          "hover": "accent 14%",
+          "active": "accent 22%"
+        },
+        "covers": {
+          "shadow": 14
+        }
+      },
+      "bars": {
+        "height": 5,
+        "fill": "accent",
+        "rail": "text 18%"
+      },
+      "motion": {
+        "lift": 4
       }
     },
     {
@@ -2923,6 +3231,176 @@
           ],
           "angle": 90
         }
+      }
+    },
+    {
+      "name": "Constellations",
+      "author": "Rustyfy",
+      "description": "Une carte du ciel tracée à l’encre argentée",
+      "colors": {
+        "window": "#060a18",
+        "panel": "#0b1126",
+        "surface": "#151d3a",
+        "raised": "#1f2950",
+        "menu": "#101733",
+        "selected": "#2b3768",
+        "text": "#eef1ff",
+        "subdued": "#a9b4dc",
+        "track": "#323e6e",
+        "accent": "#ffd98a",
+        "on-accent": "#0b1126"
+      },
+      "shape": {
+        "panels": 14,
+        "covers": 8,
+        "buttons": 16,
+        "gap": 8,
+        "rows": 56,
+        "cards": 154,
+        "cover-style": "circle"
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "gradients": true,
+        "captions": "dots"
+      },
+      "font": "",
+      "text": {
+        "title-font": "Georgia",
+        "title-weight": 500,
+        "weight": 400,
+        "title-spacing": 1
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#0a1030",
+          "#060a18"
+        ],
+        "gradient": "radial",
+        "angle": 180,
+        "shapes": [
+          {
+            "shape": "ring",
+            "color": "#cfd9ff 22%",
+            "x": 50,
+            "y": 50,
+            "size": 22,
+            "width": 1
+          },
+          {
+            "shape": "ring",
+            "color": "#cfd9ff 16%",
+            "x": 50,
+            "y": 50,
+            "size": 34,
+            "width": 1
+          },
+          {
+            "shape": "ring",
+            "color": "#cfd9ff 11%",
+            "x": 50,
+            "y": 50,
+            "size": 47,
+            "width": 1
+          },
+          {
+            "shape": "line",
+            "color": "#cfd9ff 14%",
+            "x": 50,
+            "y": 50,
+            "size": 50,
+            "angle": 25,
+            "width": 1
+          },
+          {
+            "shape": "line",
+            "color": "#cfd9ff 14%",
+            "x": 50,
+            "y": 50,
+            "size": 50,
+            "angle": 115,
+            "width": 1
+          },
+          {
+            "shape": "moon",
+            "color": "#fff3d0 90%",
+            "x": 92,
+            "y": 14,
+            "size": 3,
+            "angle": 35
+          },
+          {
+            "shape": "circle",
+            "color": "#fff3d0 14%",
+            "x": 92,
+            "y": 14,
+            "size": 8,
+            "blur": 70
+          },
+          {
+            "shape": "star",
+            "color": "accent",
+            "x": 21,
+            "y": 9,
+            "size": 1,
+            "angle": 12
+          }
+        ],
+        "pattern": "stars",
+        "pattern-fill": "#cfd9ff 55%",
+        "pattern-size": 40,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "panel 58%",
+          "blur": 4,
+          "border": 1,
+          "border-fill": "#cfd9ff 16%"
+        },
+        "menu": {
+          "fill": "menu 88%",
+          "blur": 20
+        }
+      },
+      "parts": {
+        "chips": {
+          "active": "accent",
+          "border": 1,
+          "border-fill": "#cfd9ff 30%"
+        },
+        "covers": {
+          "border": 1,
+          "border-fill": "#cfd9ff 35%"
+        }
+      },
+      "bars": {
+        "height": 3,
+        "fill": [
+          "#cfd9ff",
+          "accent"
+        ],
+        "knob": "always",
+        "knob-size": 10,
+        "knob-fill": "accent"
+      },
+      "lyrics": {
+        "font": "Georgia",
+        "weight": 500,
+        "align": "center",
+        "fill": [
+          "#0a1030",
+          "#060a18"
+        ],
+        "active": "accent"
+      },
+      "motion": {
+        "speed": 70
       }
     },
     {
@@ -7060,6 +7538,220 @@
       }
     },
     {
+      "name": "Origami",
+      "author": "Rustyfy",
+      "description": "Des feuilles de papier pliées, couleur pêche et menthe",
+      "colors": {
+        "window": "#f7ede4",
+        "panel": "#fffaf5",
+        "surface": "#f3e6da",
+        "raised": "#ead8c8",
+        "menu": "#fffaf5",
+        "selected": "#e0c9b5",
+        "text": "#33415c",
+        "subdued": "#5f6b82",
+        "track": "#dcc9b8",
+        "accent": "#c8502c",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 2,
+        "covers": 2,
+        "buttons": 4,
+        "gap": 14,
+        "rows": 56,
+        "cards": 154
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 14,
+        "gradients": false
+      },
+      "font": "",
+      "text": {
+        "title-font": "",
+        "title-weight": 800,
+        "weight": 400
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#fbe3d3",
+          "#dff0e8"
+        ],
+        "angle": 135,
+        "shapes": [
+          {
+            "shape": "triangle",
+            "color": "#ffb59a 75%",
+            "x": 8,
+            "y": 20,
+            "size": 26,
+            "angle": 20
+          },
+          {
+            "shape": "triangle",
+            "color": "lighter(#ffb59a, 35) 80%",
+            "x": 20,
+            "y": 8,
+            "size": 18,
+            "angle": 75
+          },
+          {
+            "shape": "triangle",
+            "color": "#9fd8c4 75%",
+            "x": 92,
+            "y": 82,
+            "size": 28,
+            "angle": 200
+          },
+          {
+            "shape": "triangle",
+            "color": "darker(#9fd8c4, 15) 60%",
+            "x": 78,
+            "y": 96,
+            "size": 18,
+            "angle": 140
+          },
+          {
+            "shape": "triangle",
+            "color": "#ffe3a3 80%",
+            "x": 60,
+            "y": 4,
+            "size": 14,
+            "angle": 190
+          }
+        ],
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "panel 88%",
+          "shadow": 22,
+          "shadow-fill": "#33415c 22%"
+        },
+        "top": {
+          "fill": "panel 0%",
+          "shadow": 0
+        }
+      },
+      "parts": {
+        "chips": {
+          "active": "#33415c"
+        },
+        "play": {
+          "fill": "accent",
+          "text": "#ffffff"
+        },
+        "covers": {
+          "shadow": 12,
+          "shadow-fill": "#33415c 30%"
+        }
+      },
+      "bars": {
+        "height": 6,
+        "radius": 0,
+        "fill": "accent",
+        "hover": "#33415c",
+        "knob": "never"
+      },
+      "lyrics": {
+        "fill": [
+          "#fbe3d3",
+          "#dff0e8"
+        ],
+        "active": "accent",
+        "past": "text 50%",
+        "coming": "text 60%"
+      },
+      "motion": {
+        "lift": 6
+      }
+    },
+    {
+      "name": "Page blanche",
+      "author": "Rustyfy",
+      "description": "Presque rien à l’écran, juste la musique",
+      "colors": {
+        "window": "#ffffff",
+        "panel": "#ffffff",
+        "surface": "#f4f4f4",
+        "raised": "#eaeaea",
+        "menu": "#ffffff",
+        "selected": "#dedede",
+        "text": "#111111",
+        "subdued": "#616161",
+        "track": "#dddddd",
+        "accent": "#111111",
+        "on-accent": "#ffffff"
+      },
+      "shape": {
+        "panels": 0,
+        "covers": 0,
+        "buttons": 16,
+        "gap": 0,
+        "rows": 64,
+        "cards": 180,
+        "icons": 90
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "gradients": false,
+        "player-height": 76,
+        "player-progress": "edge",
+        "page-margin": 64,
+        "header": "center",
+        "hide": [
+          "shortcuts",
+          "numbers",
+          "album",
+          "explicit",
+          "artist"
+        ]
+      },
+      "font": "Segoe UI",
+      "text": {
+        "title-font": "",
+        "title-weight": 400,
+        "weight": 300,
+        "title-case": "lower"
+      },
+      "parts": {
+        "chips": {
+          "fill": "text 0%",
+          "active": "text",
+          "text-active": "#ffffff"
+        },
+        "buttons": {
+          "border": 1,
+          "border-fill": "text 30%"
+        }
+      },
+      "bars": {
+        "height": 2,
+        "radius": 0,
+        "fill": "text",
+        "knob": "never"
+      },
+      "lyrics": {
+        "size": 36,
+        "weight": 300,
+        "align": "center",
+        "fill": "#ffffff",
+        "active": "#111111",
+        "past": "#111111 45%",
+        "coming": "#111111 30%"
+      },
+      "motion": {
+        "speed": 60
+      }
+    },
+    {
       "name": "Papier washi",
       "author": "Rustyfy",
       "description": "La pochette infuse derrière du papier de riz",
@@ -7258,6 +7950,133 @@
           "hover": "text 10%",
           "active": "text 16%"
         }
+      }
+    },
+    {
+      "name": "Platine",
+      "author": "Rustyfy",
+      "description": "Chaque pochette devient un vinyle, posé sur du bois",
+      "colors": {
+        "window": "#150c07",
+        "panel": "#1e120a",
+        "surface": "#2b1a10",
+        "raised": "#3a2416",
+        "menu": "#27170d",
+        "selected": "#4d311e",
+        "text": "#f7ead9",
+        "subdued": "#c9ad8d",
+        "track": "#5a3d28",
+        "accent": "#e0a84f",
+        "on-accent": "#1e120a"
+      },
+      "shape": {
+        "panels": 10,
+        "covers": 4,
+        "buttons": 20,
+        "gap": 8,
+        "rows": 56,
+        "cards": 154,
+        "cover-style": "disc"
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "gradients": false,
+        "player-height": 104,
+        "player-order": "controls-first",
+        "player-progress": "edge",
+        "header": "center"
+      },
+      "font": "",
+      "text": {
+        "title-font": "Georgia",
+        "title-weight": 700,
+        "weight": 400,
+        "title-italic": true
+      },
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#3a2213",
+          "#150c07"
+        ],
+        "angle": 180,
+        "lights": [
+          {
+            "color": "#e0a84f 22%",
+            "x": 50,
+            "y": 0,
+            "size": 45
+          }
+        ],
+        "pattern": "lines",
+        "pattern-fill": "#000000 22%",
+        "pattern-size": 9,
+        "pattern-width": 2,
+        "pattern-angle": 90,
+        "vignette": 35,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "panel 84%",
+          "border": 1,
+          "border-fill": "#e0a84f 22%"
+        },
+        "player": {
+          "fill": [
+            "#3a2415",
+            "#22140b"
+          ]
+        },
+        "menu": {
+          "fill": "menu 97%",
+          "shadow": 24
+        }
+      },
+      "parts": {
+        "chips": {
+          "active": "accent"
+        },
+        "play": {
+          "fill": [
+            "#f6cf86",
+            "#e0a84f",
+            "#a8742a"
+          ],
+          "angle": 145
+        },
+        "player-play": {
+          "fill": [
+            "#f6cf86",
+            "#e0a84f",
+            "#a8742a"
+          ],
+          "angle": 145,
+          "text": "#1e120a"
+        },
+        "covers": {
+          "shadow": 18
+        }
+      },
+      "bars": {
+        "height": 4,
+        "fill": "accent"
+      },
+      "lyrics": {
+        "font": "Georgia",
+        "size": 34,
+        "align": "center",
+        "fill": [
+          "#3a2213",
+          "#150c07"
+        ],
+        "active": "#e0a84f",
+        "past": "text 55%",
+        "coming": "text 38%"
       }
     },
     {
@@ -8408,6 +9227,116 @@
           "border": 1,
           "border-fill": "accent 30%"
         }
+      }
+    },
+    {
+      "name": "Ruche",
+      "author": "Rustyfy",
+      "description": "Des alvéoles, du miel et une lumière chaude",
+      "colors": {
+        "window": "#140d02",
+        "panel": "#1f1504",
+        "surface": "#2e2008",
+        "raised": "#40300f",
+        "menu": "#271b06",
+        "selected": "#54401a",
+        "text": "#fff4dc",
+        "subdued": "#d9bd85",
+        "track": "#5c4720",
+        "accent": "#ffb52e",
+        "on-accent": "readable(#ffb52e)"
+      },
+      "shape": {
+        "panels": 22,
+        "covers": 14,
+        "buttons": 16,
+        "gap": 12,
+        "rows": 56,
+        "cards": 154
+      },
+      "layout": {
+        "library": "left",
+        "player": "bottom",
+        "player-margin": 12,
+        "player-width": 90,
+        "gradients": true,
+        "player-order": "mirror"
+      },
+      "font": "",
+      "backdrop": {
+        "source": "colors",
+        "fill": [
+          "#3a2503",
+          "#140d02"
+        ],
+        "gradient": "radial",
+        "angle": 180,
+        "lights": [
+          {
+            "color": "#ffb52e 45%",
+            "x": 85,
+            "y": 10,
+            "size": 35
+          },
+          {
+            "color": "#ff7a1a 30%",
+            "x": 10,
+            "y": 95,
+            "size": 40
+          }
+        ],
+        "pattern": "hexagons",
+        "pattern-fill": "#ffb52e 26%",
+        "pattern-size": 54,
+        "pattern-width": 2,
+        "blur": 60,
+        "saturation": 100,
+        "dim": 0,
+        "grain": 0
+      },
+      "zones": {
+        "all": {
+          "fill": "panel 78%",
+          "blur": 10,
+          "shine": 25
+        },
+        "player": {
+          "fill": "panel 86%",
+          "shadow": 24,
+          "radius": 30
+        }
+      },
+      "parts": {
+        "chips": {
+          "active": "#ffb52e"
+        },
+        "play": {
+          "fill": [
+            "lighter(#ffb52e, 30)",
+            "#ffb52e"
+          ]
+        },
+        "rows": {
+          "hover": "#ffb52e 14%",
+          "active": "#ffb52e 24%"
+        },
+        "player-play": {
+          "fill": "#ffb52e"
+        }
+      },
+      "bars": {
+        "style": "dots",
+        "height": 7,
+        "fill": "#ffb52e",
+        "hover": "lighter(#ffb52e, 40)",
+        "knob": "never"
+      },
+      "lyrics": {
+        "fill": [
+          "#3a2503",
+          "#140d02"
+        ],
+        "active": "#ffb52e"
       }
     },
     {
@@ -10137,5 +11066,14 @@
       }
     }
   ],
-  "community": []
+  "community": [],
+  "sources": {
+    "borne-d-arcade": "{\n  \"name\": \"Borne d’arcade\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Barres en blocs, angles droits et néons de 1984\",\n  \"vars\": {\n    \"cyan\": \"#2de2e6\",\n    \"rose\": \"#ff3fa4\",\n    \"jaune\": \"#ffe14d\"\n  },\n  \"font\": \"Consolas\",\n  \"colors\": {\n    \"window\": \"#07040f\",\n    \"panel\": \"#0d0819\",\n    \"surface\": \"#1a1030\",\n    \"raised\": \"#271847\",\n    \"menu\": \"#140c26\",\n    \"selected\": \"#35215f\",\n    \"text\": \"#f4f0ff\",\n    \"subdued\": \"#b5a8dc\",\n    \"track\": \"#35215f\",\n    \"accent\": \"$jaune\",\n    \"on-accent\": \"#0d0819\"\n  },\n  \"text\": { \"title-case\": \"upper\", \"title-weight\": 900, \"title-spacing\": 2 },\n  \"shape\": { \"panels\": 0, \"covers\": 0, \"buttons\": 0, \"gap\": 10 },\n  \"layout\": { \"captions\": \"dots\", \"gradients\": false },\n  \"backdrop\": {\n    \"fill\": [\"#07040f\", \"#1a0b33\"],\n    \"pattern\": \"grid\",\n    \"pattern-fill\": \"$rose 20%\",\n    \"pattern-size\": 32,\n    \"lights\": [\n      { \"color\": \"$rose 30%\", \"x\": 50, \"y\": 100, \"size\": 45 }\n    ]\n  },\n  \"zones\": {\n    \"all\": { \"fill\": \"panel 90%\", \"border\": 2, \"border-fill\": \"$cyan 60%\" },\n    \"player\": { \"border\": 2, \"border-fill\": \"$rose\", \"fill\": \"panel 94%\" },\n    \"menu\": { \"border-fill\": \"$jaune\" }\n  },\n  \"parts\": {\n    \"chips\": { \"fill\": \"panel\", \"border\": 2, \"border-fill\": \"$cyan 70%\", \"active\": \"$cyan\", \"text-active\": \"#07040f\" },\n    \"buttons\": { \"border\": 2, \"border-fill\": \"$rose\" },\n    \"play\": { \"fill\": \"$jaune\", \"hover\": \"$cyan\" },\n    \"player-play\": { \"fill\": \"$jaune\", \"text\": \"#0d0819\" },\n    \"rows\": { \"hover\": \"$rose 20%\", \"active\": \"$rose 30%\" },\n    \"covers\": { \"border\": 2, \"border-fill\": \"text 25%\" },\n    \"switches\": { \"radius\": 0, \"active\": \"$cyan\" },\n    \"scrollbars\": { \"fill\": \"$rose\", \"hover\": \"$jaune\", \"width\": 8, \"radius\": 0 }\n  },\n  \"bars\": {\n    \"style\": \"blocks\",\n    \"height\": 10,\n    \"radius\": 0,\n    \"fill\": [\"$cyan\", \"$rose\"],\n    \"hover\": \"$jaune\",\n    \"knob\": \"never\"\n  },\n  \"lyrics\": { \"align\": \"center\", \"fill\": \"#07040f\", \"active\": \"$jaune\", \"past\": \"$cyan 60%\", \"coming\": \"$rose 70%\" },\n  \"motion\": { \"speed\": 200 }\n}\n",
+    "cahier-d-ecolier": "{\n  \"name\": \"Cahier d’écolier\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Des lignes, une marge rouge et de l’encre bleue\",\n  \"vars\": {\n    \"encre\": \"#1f3f8f\",\n    \"marge\": \"#d8475a\"\n  },\n  \"font\": \"Segoe Print\",\n  \"colors\": {\n    \"window\": \"#f4f1e6\",\n    \"panel\": \"#fffdf5\",\n    \"surface\": \"#ece8d8\",\n    \"raised\": \"#e0dbc6\",\n    \"menu\": \"#fffdf5\",\n    \"selected\": \"#d3cdb4\",\n    \"text\": \"#22304f\",\n    \"subdued\": \"#55617c\",\n    \"track\": \"#c9c5b2\",\n    \"accent\": \"$encre\",\n    \"on-accent\": \"#ffffff\"\n  },\n  \"text\": { \"size\": 94 },\n  \"shape\": { \"panels\": 4, \"covers\": 3, \"buttons\": 12 },\n  \"layout\": { \"gradients\": false },\n  \"backdrop\": {\n    \"fill\": \"#fbf9ee\",\n    \"pattern\": \"lines\",\n    \"pattern-fill\": \"#5b86c9 32%\",\n    \"pattern-size\": 26,\n    \"shapes\": [\n      { \"shape\": \"line\", \"color\": \"$marge 50%\", \"x\": 12, \"y\": 50, \"size\": 60, \"angle\": 90, \"width\": 2 }\n    ]\n  },\n  \"zones\": {\n    \"all\": { \"fill\": \"panel 62%\", \"border\": 1, \"border-fill\": \"$encre 22%\" },\n    \"menu\": { \"fill\": \"panel\", \"shadow\": 20, \"shadow-fill\": \"#22304f 25%\" }\n  },\n  \"parts\": {\n    \"covers\": { \"border\": 4, \"border-fill\": \"#ffffff\", \"shadow\": 8, \"shadow-fill\": \"#22304f 30%\" },\n    \"chips\": { \"fill\": \"#ffffff 0%\", \"border\": 2, \"border-fill\": \"$encre 55%\", \"active\": \"$encre\" },\n    \"buttons\": { \"border\": 2, \"border-fill\": \"$encre 55%\" },\n    \"rows\": { \"hover\": \"#ffe86b 45%\", \"active\": \"#ffe86b 65%\" },\n    \"play\": { \"fill\": \"$marge\", \"text\": \"#ffffff\" },\n    \"tips\": { \"fill\": \"#ffe86b\", \"text\": \"#22304f\" }\n  },\n  \"bars\": { \"height\": 3, \"fill\": \"$encre\", \"hover\": \"$marge\", \"knob\": \"always\", \"knob-size\": 10, \"knob-fill\": \"$marge\" },\n  \"lyrics\": { \"fill\": \"#fbf9ee\", \"active\": \"$encre\", \"past\": \"text 45%\", \"coming\": \"text 55%\", \"size\": 30 }\n}\n",
+    "cameleon": "{\n  // Tout part d'une seule ligne : remplace \"cover\" par ta couleur.\n  \"name\": \"Caméléon\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Toute l’application prend la couleur de chaque pochette\",\n  \"vars\": {\n    \"base\": \"cover\"\n  },\n  \"colors\": {\n    \"accent\": \"lighter(vivid($base, 40), 28)\",\n    \"on-accent\": \"readable(accent)\",\n    \"window\": \"darker($base, 84)\",\n    \"panel\": \"darker($base, 72)\",\n    \"surface\": \"darker($base, 60)\",\n    \"raised\": \"darker($base, 48)\",\n    \"menu\": \"darker($base, 66)\",\n    \"selected\": \"darker($base, 40)\",\n    \"subdued\": \"mix(text, accent, 32)\",\n    \"track\": \"darker($base, 30)\"\n  },\n  \"shape\": { \"panels\": 16, \"covers\": 10, \"gap\": 10 },\n  \"parts\": {\n    \"chips\": { \"active\": \"accent\" },\n    \"rows\": { \"hover\": \"accent 14%\", \"active\": \"accent 22%\" },\n    \"covers\": { \"shadow\": 14 }\n  },\n  \"bars\": { \"height\": 5, \"fill\": \"accent\", \"rail\": \"text 18%\" },\n  \"motion\": { \"lift\": 4 }\n}\n",
+    "constellations": "{\n  \"name\": \"Constellations\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Une carte du ciel tracée à l’encre argentée\",\n  \"vars\": {\n    \"argent\": \"#cfd9ff\"\n  },\n  \"colors\": {\n    \"window\": \"#060a18\",\n    \"panel\": \"#0b1126\",\n    \"surface\": \"#151d3a\",\n    \"raised\": \"#1f2950\",\n    \"menu\": \"#101733\",\n    \"selected\": \"#2b3768\",\n    \"text\": \"#eef1ff\",\n    \"subdued\": \"#a9b4dc\",\n    \"track\": \"#323e6e\",\n    \"accent\": \"#ffd98a\",\n    \"on-accent\": \"#0b1126\"\n  },\n  \"text\": { \"title-font\": \"Georgia\", \"title-spacing\": 1, \"title-weight\": 500 },\n  \"shape\": { \"panels\": 14, \"covers\": 8, \"cover-style\": \"circle\" },\n  \"layout\": { \"captions\": \"dots\" },\n  \"backdrop\": {\n    \"fill\": [\"#0a1030\", \"#060a18\"],\n    \"gradient\": \"radial\",\n    \"pattern\": \"stars\",\n    \"pattern-fill\": \"$argent 55%\",\n    \"pattern-size\": 40,\n    \"shapes\": [\n      { \"shape\": \"ring\", \"color\": \"$argent 22%\", \"x\": 50, \"y\": 50, \"size\": 22, \"width\": 1 },\n      { \"shape\": \"ring\", \"color\": \"$argent 16%\", \"x\": 50, \"y\": 50, \"size\": 34, \"width\": 1 },\n      { \"shape\": \"ring\", \"color\": \"$argent 11%\", \"x\": 50, \"y\": 50, \"size\": 47, \"width\": 1 },\n      { \"shape\": \"line\", \"color\": \"$argent 14%\", \"x\": 50, \"y\": 50, \"size\": 50, \"angle\": 25, \"width\": 1 },\n      { \"shape\": \"line\", \"color\": \"$argent 14%\", \"x\": 50, \"y\": 50, \"size\": 50, \"angle\": 115, \"width\": 1 },\n      { \"shape\": \"moon\", \"color\": \"#fff3d0 90%\", \"x\": 92, \"y\": 14, \"size\": 3, \"angle\": 35 },\n      { \"shape\": \"circle\", \"color\": \"#fff3d0 14%\", \"x\": 92, \"y\": 14, \"size\": 8, \"blur\": 70 },\n      { \"shape\": \"star\", \"color\": \"accent\", \"x\": 21, \"y\": 9, \"size\": 1, \"angle\": 12 }\n    ]\n  },\n  \"zones\": {\n    \"all\": { \"fill\": \"panel 58%\", \"blur\": 4, \"border\": 1, \"border-fill\": \"$argent 16%\" },\n    \"menu\": { \"fill\": \"menu 88%\", \"blur\": 20 }\n  },\n  \"parts\": {\n    \"chips\": { \"border\": 1, \"border-fill\": \"$argent 30%\", \"active\": \"accent\" },\n    \"covers\": { \"border\": 1, \"border-fill\": \"$argent 35%\" }\n  },\n  \"bars\": { \"height\": 3, \"fill\": [\"$argent\", \"accent\"], \"knob\": \"always\", \"knob-size\": 10, \"knob-fill\": \"accent\" },\n  \"lyrics\": { \"font\": \"Georgia\", \"fill\": [\"#0a1030\", \"#060a18\"], \"active\": \"accent\", \"align\": \"center\", \"weight\": 500 },\n  \"motion\": { \"speed\": 70 }\n}\n",
+    "origami": "{\n  \"name\": \"Origami\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Des feuilles de papier pliées, couleur pêche et menthe\",\n  \"vars\": {\n    \"peche\": \"#ffb59a\",\n    \"menthe\": \"#9fd8c4\",\n    \"nuit\": \"#33415c\"\n  },\n  \"colors\": {\n    \"window\": \"#f7ede4\",\n    \"panel\": \"#fffaf5\",\n    \"surface\": \"#f3e6da\",\n    \"raised\": \"#ead8c8\",\n    \"menu\": \"#fffaf5\",\n    \"selected\": \"#e0c9b5\",\n    \"text\": \"$nuit\",\n    \"subdued\": \"#5f6b82\",\n    \"track\": \"#dcc9b8\",\n    \"accent\": \"#c8502c\",\n    \"on-accent\": \"#ffffff\"\n  },\n  \"text\": { \"title-weight\": 800 },\n  \"shape\": { \"panels\": 2, \"covers\": 2, \"buttons\": 4, \"gap\": 14 },\n  \"layout\": { \"player-margin\": 14, \"gradients\": false },\n  \"backdrop\": {\n    \"fill\": [\"#fbe3d3\", \"#dff0e8\"],\n    \"angle\": 135,\n    \"shapes\": [\n      { \"shape\": \"triangle\", \"color\": \"$peche 75%\", \"x\": 8, \"y\": 20, \"size\": 26, \"angle\": 20 },\n      { \"shape\": \"triangle\", \"color\": \"lighter($peche, 35) 80%\", \"x\": 20, \"y\": 8, \"size\": 18, \"angle\": 75 },\n      { \"shape\": \"triangle\", \"color\": \"$menthe 75%\", \"x\": 92, \"y\": 82, \"size\": 28, \"angle\": 200 },\n      { \"shape\": \"triangle\", \"color\": \"darker($menthe, 15) 60%\", \"x\": 78, \"y\": 96, \"size\": 18, \"angle\": 140 },\n      { \"shape\": \"triangle\", \"color\": \"#ffe3a3 80%\", \"x\": 60, \"y\": 4, \"size\": 14, \"angle\": 190 }\n    ]\n  },\n  \"zones\": {\n    \"all\": { \"fill\": \"panel 88%\", \"shadow\": 22, \"shadow-fill\": \"$nuit 22%\" },\n    \"top\": { \"fill\": \"panel 0%\", \"shadow\": 0 }\n  },\n  \"parts\": {\n    \"play\": { \"fill\": \"accent\", \"text\": \"#ffffff\" },\n    \"chips\": { \"active\": \"$nuit\" },\n    \"covers\": { \"shadow\": 12, \"shadow-fill\": \"$nuit 30%\" }\n  },\n  \"bars\": { \"height\": 6, \"radius\": 0, \"fill\": \"accent\", \"hover\": \"$nuit\", \"knob\": \"never\" },\n  \"lyrics\": { \"fill\": [\"#fbe3d3\", \"#dff0e8\"], \"active\": \"accent\", \"past\": \"text 50%\", \"coming\": \"text 60%\" },\n  \"motion\": { \"lift\": 6 }\n}\n",
+    "platine": "{\n  \"name\": \"Platine\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Chaque pochette devient un vinyle, posé sur du bois\",\n  \"vars\": {\n    \"laiton\": \"#e0a84f\",\n    \"bois\": \"#2b1a10\"\n  },\n  \"colors\": {\n    \"window\": \"#150c07\",\n    \"panel\": \"#1e120a\",\n    \"surface\": \"$bois\",\n    \"raised\": \"#3a2416\",\n    \"menu\": \"#27170d\",\n    \"selected\": \"#4d311e\",\n    \"text\": \"#f7ead9\",\n    \"subdued\": \"#c9ad8d\",\n    \"track\": \"#5a3d28\",\n    \"accent\": \"$laiton\",\n    \"on-accent\": \"#1e120a\"\n  },\n  \"text\": { \"title-font\": \"Georgia\", \"title-italic\": true },\n  \"shape\": { \"cover-style\": \"disc\", \"panels\": 10, \"buttons\": 20 },\n  \"layout\": {\n    \"player-height\": 104,\n    \"player-order\": \"controls-first\",\n    \"player-progress\": \"edge\",\n    \"header\": \"center\",\n    \"gradients\": false\n  },\n  \"backdrop\": {\n    \"fill\": [\"#3a2213\", \"#150c07\"],\n    \"pattern\": \"lines\",\n    \"pattern-fill\": \"#000000 22%\",\n    \"pattern-size\": 9,\n    \"pattern-width\": 2,\n    \"pattern-angle\": 90,\n    \"lights\": [\n      { \"color\": \"$laiton 22%\", \"x\": 50, \"y\": 0, \"size\": 45 }\n    ],\n    \"vignette\": 35\n  },\n  \"zones\": {\n    \"all\": { \"fill\": \"panel 84%\", \"border\": 1, \"border-fill\": \"$laiton 22%\" },\n    \"player\": { \"fill\": [\"#3a2415\", \"#22140b\"] },\n    \"menu\": { \"fill\": \"menu 97%\", \"shadow\": 24 }\n  },\n  \"parts\": {\n    \"covers\": { \"shadow\": 18 },\n    \"play\": { \"fill\": [\"#f6cf86\", \"$laiton\", \"#a8742a\"], \"angle\": 145 },\n    \"player-play\": { \"fill\": [\"#f6cf86\", \"$laiton\", \"#a8742a\"], \"angle\": 145, \"text\": \"#1e120a\" },\n    \"chips\": { \"active\": \"accent\" }\n  },\n  \"bars\": { \"height\": 4, \"fill\": \"accent\" },\n  \"lyrics\": {\n    \"font\": \"Georgia\",\n    \"align\": \"center\",\n    \"size\": 34,\n    \"fill\": [\"#3a2213\", \"#150c07\"],\n    \"active\": \"$laiton\",\n    \"past\": \"text 55%\",\n    \"coming\": \"text 38%\"\n  }\n}\n",
+    "ruche": "{\n  \"name\": \"Ruche\",\n  \"author\": \"Rustyfy\",\n  \"description\": \"Des alvéoles, du miel et une lumière chaude\",\n  \"vars\": {\n    \"miel\": \"#ffb52e\"\n  },\n  \"colors\": {\n    \"window\": \"#140d02\",\n    \"panel\": \"#1f1504\",\n    \"surface\": \"#2e2008\",\n    \"raised\": \"#40300f\",\n    \"menu\": \"#271b06\",\n    \"selected\": \"#54401a\",\n    \"text\": \"#fff4dc\",\n    \"subdued\": \"#d9bd85\",\n    \"track\": \"#5c4720\",\n    \"accent\": \"$miel\",\n    \"on-accent\": \"readable($miel)\"\n  },\n  \"shape\": { \"panels\": 22, \"covers\": 14, \"gap\": 12 },\n  \"layout\": { \"player-margin\": 12, \"player-width\": 90, \"player-order\": \"mirror\" },\n  \"backdrop\": {\n    \"fill\": [\"#3a2503\", \"#140d02\"],\n    \"gradient\": \"radial\",\n    \"pattern\": \"hexagons\",\n    \"pattern-fill\": \"$miel 26%\",\n    \"pattern-size\": 54,\n    \"pattern-width\": 2,\n    \"lights\": [\n      { \"color\": \"$miel 45%\", \"x\": 85, \"y\": 10, \"size\": 35 },\n      { \"color\": \"#ff7a1a 30%\", \"x\": 10, \"y\": 95, \"size\": 40 }\n    ]\n  },\n  \"zones\": {\n    \"all\": { \"fill\": \"panel 78%\", \"blur\": 10, \"shine\": 25 },\n    \"player\": { \"fill\": \"panel 86%\", \"radius\": 30, \"shadow\": 24 }\n  },\n  \"parts\": {\n    \"play\": { \"fill\": [\"lighter($miel, 30)\", \"$miel\"] },\n    \"player-play\": { \"fill\": \"$miel\" },\n    \"chips\": { \"active\": \"$miel\" },\n    \"rows\": { \"hover\": \"$miel 14%\", \"active\": \"$miel 24%\" }\n  },\n  \"bars\": { \"style\": \"dots\", \"height\": 7, \"fill\": \"$miel\", \"hover\": \"lighter($miel, 40)\", \"knob\": \"never\" },\n  \"lyrics\": { \"active\": \"$miel\", \"fill\": [\"#3a2503\", \"#140d02\"] }\n}\n"
+  }
 }

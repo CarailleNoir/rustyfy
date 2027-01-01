@@ -14,7 +14,7 @@ export component Welcome inherits Rectangle {
         Label {
             horizontal-alignment: center;
             heading: true;
-            font-size: 24px;
+            font-size: Theme.em(24px);
             text: Session.stage == Stage.installing ? "Préparation de Rustyfy"
                 : Session.stage == Stage.failed ? "Rustyfy n'a pas pu démarrer"
                 : Session.stage == Stage.opened ? "Connecte-toi dans la fenêtre qui vient de s'ouvrir"
@@ -29,7 +29,7 @@ export component Welcome inherits Rectangle {
                     : Session.stage == Stage.opened ? "Elle se fermera toute seule ensuite."
                     : "Ton compte gratuit ou Premium suffit.";
                 font-family: Theme.body;
-                font-size: 14px;
+                font-size: Theme.em(14px);
                 color: Theme.subdued;
                 horizontal-alignment: center;
                 wrap: word-wrap;

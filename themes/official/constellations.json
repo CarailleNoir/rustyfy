@@ -1,0 +1,52 @@
+{
+  "name": "Constellations",
+  "author": "Rustyfy",
+  "description": "Une carte du ciel tracée à l’encre argentée",
+  "vars": {
+    "argent": "#cfd9ff"
+  },
+  "colors": {
+    "window": "#060a18",
+    "panel": "#0b1126",
+    "surface": "#151d3a",
+    "raised": "#1f2950",
+    "menu": "#101733",
+    "selected": "#2b3768",
+    "text": "#eef1ff",
+    "subdued": "#a9b4dc",
+    "track": "#323e6e",
+    "accent": "#ffd98a",
+    "on-accent": "#0b1126"
+  },
+  "text": { "title-font": "Georgia", "title-spacing": 1, "title-weight": 500 },
+  "shape": { "panels": 14, "covers": 8, "cover-style": "circle" },
+  "layout": { "captions": "dots" },
+  "backdrop": {
+    "fill": ["#0a1030", "#060a18"],
+    "gradient": "radial",
+    "pattern": "stars",
+    "pattern-fill": "$argent 55%",
+    "pattern-size": 40,
+    "shapes": [
+      { "shape": "ring", "color": "$argent 22%", "x": 50, "y": 50, "size": 22, "width": 1 },
+      { "shape": "ring", "color": "$argent 16%", "x": 50, "y": 50, "size": 34, "width": 1 },
+      { "shape": "ring", "color": "$argent 11%", "x": 50, "y": 50, "size": 47, "width": 1 },
+      { "shape": "line", "color": "$argent 14%", "x": 50, "y": 50, "size": 50, "angle": 25, "width": 1 },
+      { "shape": "line", "color": "$argent 14%", "x": 50, "y": 50, "size": 50, "angle": 115, "width": 1 },
+      { "shape": "moon", "color": "#fff3d0 90%", "x": 92, "y": 14, "size": 3, "angle": 35 },
+      { "shape": "circle", "color": "#fff3d0 14%", "x": 92, "y": 14, "size": 8, "blur": 70 },
+      { "shape": "star", "color": "accent", "x": 21, "y": 9, "size": 1, "angle": 12 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": "panel 58%", "blur": 4, "border": 1, "border-fill": "$argent 16%" },
+    "menu": { "fill": "menu 88%", "blur": 20 }
+  },
+  "parts": {
+    "chips": { "border": 1, "border-fill": "$argent 30%", "active": "accent" },
+    "covers": { "border": 1, "border-fill": "$argent 35%" }
+  },
+  "bars": { "height": 3, "fill": ["$argent", "accent"], "knob": "always", "knob-size": 10, "knob-fill": "accent" },
+  "lyrics": { "font": "Georgia", "fill": ["#0a1030", "#060a18"], "active": "accent", "align": "center", "weight": 500 },
+  "motion": { "speed": 70 }
+}

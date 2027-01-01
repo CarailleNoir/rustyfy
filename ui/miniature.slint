@@ -1,0 +1,145 @@
+import { Theme } from "theme.slint";
+import { ThemeCard, Home } from "models.slint";
+
+export component Miniature inherits Rectangle {
+    in property <ThemeCard> card;
+    in property <length> corner: 8px;
+    private property <length> unit: root.width / 960;
+    private property <bool> painted: card.scene.width > 0;
+    private property <length> gap: card.gap / 1px * unit;
+    private property <length> margin: card.margin / 1px * unit;
+    private property <length> bar: 72 * unit;
+    private property <length> top: 56 * unit;
+    private property <length> library: 220 * unit;
+    private property <length> side: 190 * unit;
+    private property <length> space: bar + margin + (card.margin > 0px ? gap : 0px);
+    private property <length> body-top: top + (card.player-top ? space : 0px);
+    private property <length> body: root.height - top - space - (card.player-top ? gap : 0px);
+    private property <length> page: root.width - library - side - 4 * gap;
+    private property <length> page-x: (card.library-right ? side : library) + 2 * gap;
+    private property <length> bend: card.panel-radius / 1px * unit;
+    private property <length> cover-bend: card.cover-radius / 1px * unit;
+    private property <length> cover: (page - 56 * unit - 3 * 20 * unit) / 4;
+    private property <color> plain: painted ? transparent : card.panel;
+    private property <length> long: min(root.width - 2 * margin, root.width * card.spread);
+
+    clip: true;
+    border-radius: corner;
+    background: card.window;
+
+    if painted: Image { width: 100%; height: 100%; source: card.scene; }
+    Rectangle {
+        y: 14 * unit;
+        width: 300 * unit;
+        height: 30 * unit;
+        border-radius: min(self.height / 2, card.button-radius / 1px * unit);
+        background: painted ? card.text.with-alpha(0.14) : card.surface;
+    }
+
+    Rectangle {
+        x: card.library-right ? root.width - gap - library : gap;
+        y: body-top;
+        width: library;
+        height: body;
+        border-radius: bend;
+        background: plain;
+        clip: true;
+        Rectangle { x: 18 * unit; y: 24 * unit; width: 96 * unit; height: 9 * unit; border-radius: self.height / 2; background: card.library-text; }
+        for index in 6: Rectangle {
+            x: 18 * unit;
+            y: 54 * unit + index * 58 * unit;
+            width: library - 36 * unit;
+            height: 44 * unit;
+            Rectangle {
+                x: 0;
+                width: 44 * unit;
+                height: self.width;
+                border-radius: card.round-covers ? self.width / 2 : min(self.width / 2, cover-bend);
+                background: index == 0 ? card.accent : painted ? card.library-text.with-alpha(0.16) : card.raised;
+            }
+            Rectangle { x: 56 * unit; y: 8 * unit; width: (index == 1 || index == 4 ? 84 : 112) * unit; height: 8 * unit; border-radius: self.height / 2; background: index == 0 ? card.accent : card.library-text; }
+            Rectangle { x: 56 * unit; y: 26 * unit; width: 64 * unit; height: 7 * unit; border-radius: self.height / 2; background: card.library-text.with-alpha(0.45); }
+        }
+    }
+
+    Rectangle {
+        x: page-x;
+        y: body-top;
+        width: page;
+        height: body;
+        border-radius: bend;
+        background: plain;
+        clip: true;
+        Text {
+            x: 28 * unit;
+            y: 20 * unit;
+            width: page - 56 * unit;
+            height: 56 * unit;
+            text: card.title-case == 1 ? "BONSOIR" : card.title-case == 2 ? "bonsoir" : "Bonsoir";
+            font-family: card.font != "" ? card.font : Theme.spotify-title;
+            font-size: max(8px, 42 * unit);
+            font-weight: card.title-weight;
+            font-italic: card.title-italic;
+            color: card.text;
+            vertical-alignment: center;
+            horizontal-alignment: card.header-center ? center : left;
+        }
+        Rectangle { x: 28 * unit; y: 90 * unit; width: 76 * unit; height: 28 * unit; border-radius: min(self.height / 2, card.button-radius / 1px * unit); background: card.chip; }
+        for index in 2: Rectangle { x: (114 + index * 86) * unit; y: 90 * unit; width: 76 * unit; height: 28 * unit; border-radius: min(self.height / 2, card.button-radius / 1px * unit); background: card.tile; }
+        for index in 8: Rectangle {
+            private property <length> left: 28 * unit + mod(index, 4) * (cover + 20 * unit);
+            private property <length> high: 138 * unit + floor(index / 4) * (cover + 40 * unit);
+            private property <int> shown: Home.shortcuts.length > 0 ? mod(index, Home.shortcuts.length) : 0;
+            x: left;
+            y: high;
+            width: cover;
+            height: cover + 24 * unit;
+            Rectangle {
+                y: 0;
+                width: cover;
+                height: cover;
+                clip: true;
+                border-radius: card.round-covers ? cover / 2 : min(cover / 2, cover-bend);
+                background: painted ? card.text.with-alpha(0.14) : card.raised;
+                if Home.shortcuts.length > 0 && Home.shortcuts[shown].cover.width > 0: Image { width: 100%; height: 100%; source: Home.shortcuts[shown].cover; image-fit: ImageFit.cover; }
+            }
+            Rectangle { x: 0; y: cover + 11 * unit; width: cover * 0.7; height: 8 * unit; border-radius: self.height / 2; background: card.text.with-alpha(0.8); }
+        }
+    }
+
+    Rectangle {
+        x: card.library-right ? gap : root.width - gap - side;
+        y: body-top;
+        width: side;
+        height: body;
+        border-radius: bend;
+        background: plain;
+        clip: true;
+        Rectangle {
+            x: 16 * unit;
+            y: 20 * unit;
+            width: side - 32 * unit;
+            height: self.width;
+            border-radius: card.round-covers ? self.width / 2 : min(self.width / 2, cover-bend);
+            background: painted ? card.text.with-alpha(0.14) : card.raised;
+            clip: true;
+            if Home.shortcuts.length > 1 && Home.shortcuts[1].cover.width > 0: Image { width: 100%; height: 100%; source: Home.shortcuts[1].cover; image-fit: ImageFit.cover; }
+        }
+        Rectangle { x: 16 * unit; y: side + 8 * unit; width: 110 * unit; height: 10 * unit; border-radius: self.height / 2; background: card.text; }
+        Rectangle { x: 16 * unit; y: side + 28 * unit; width: 70 * unit; height: 8 * unit; border-radius: self.height / 2; background: card.subdued; }
+    }
+
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: card.player-top ? top + margin : root.height - bar - margin;
+        width: long;
+        height: bar;
+        Rectangle { x: 18 * unit; width: 44 * unit; height: self.width; border-radius: card.round-covers ? self.width / 2 : min(self.width / 2, cover-bend); background: painted ? card.player-text.with-alpha(0.16) : card.raised; }
+        Rectangle { x: 74 * unit; y: 25 * unit; width: 96 * unit; height: 9 * unit; border-radius: self.height / 2; background: card.player-text; }
+        Rectangle { x: 74 * unit; y: 42 * unit; width: 62 * unit; height: 7 * unit; border-radius: self.height / 2; background: card.player-text.with-alpha(0.5); }
+        Rectangle { y: 12 * unit; width: 30 * unit; height: self.width; border-radius: self.width / 2; background: card.play; }
+        Rectangle { y: 54 * unit; width: long * 0.36; height: 5 * unit; border-radius: self.height / 2; background: card.rail; }
+        Rectangle { x: long * 0.32; y: 54 * unit; width: long * 0.15; height: 5 * unit; border-radius: self.height / 2; background: card.bar; }
+        Rectangle { x: long - 110 * unit; width: 90 * unit; height: 5 * unit; border-radius: self.height / 2; background: card.player-text.with-alpha(0.7); }
+    }
+}

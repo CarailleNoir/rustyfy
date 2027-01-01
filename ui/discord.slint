@@ -18,7 +18,7 @@ component Preview inherits Rectangle {
     height: 136px;
     border-radius: 8px;
     background: #232428;
-    Label { x: 16px; y: 12px; height: 18px; font-size: 12px; strong: true; color: #dbdee1; text: "Écoute " + Discord.shown-name; }
+    Label { x: 16px; y: 12px; height: 18px; font-size: Theme.em(12px); strong: true; color: #dbdee1; text: "Écoute " + Discord.shown-name; }
     if Discord.cover: Cover { x: 16px; y: 40px; width: 80px; height: 80px; radius: 8px; source: Player.cover; }
     if !Discord.cover: Rectangle {
         x: 16px;
@@ -50,7 +50,7 @@ component Preview inherits Rectangle {
         height: 26px;
         border-radius: 4px;
         background: #4e5058;
-        words := Label { width: parent.width - 16px; text: Discord.shown-label; font-size: 12px; color: #ffffff; horizontal-alignment: center; }
+        words := Label { width: parent.width - 16px; text: Discord.shown-label; font-size: Theme.em(12px); color: #ffffff; horizontal-alignment: center; }
     }
 }
 

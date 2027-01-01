@@ -10,6 +10,78 @@ export struct Finish {
     shadow: length,
     shadow-fill: color,
     radius: length,
+    text: color,
+    text-hover: color,
+    own-text: bool,
+}
+
+export struct Tones {
+    text: color,
+    subdued: color,
+    accent: color,
+}
+
+export struct Leaf {
+    fill: color,
+    text: color,
+    border: length,
+    border-fill: color,
+    shadow: length,
+    shadow-fill: color,
+    radius: length,
+}
+
+export struct Edging {
+    border: length,
+    border-fill: color,
+    shadow: length,
+    shadow-fill: color,
+}
+
+export struct Bars {
+    style: int,
+    height: length,
+    radius: length,
+    own-fill: bool,
+    fill: brush,
+    own-hover: bool,
+    hover: brush,
+    rail: brush,
+    knob: int,
+    knob-size: length,
+    own-knob: bool,
+    knob-fill: color,
+}
+
+export struct Verse {
+    font: string,
+    size: length,
+    weight: int,
+    spacing: length,
+    align: int,
+    filled: bool,
+    fill: brush,
+    colored: bool,
+    active: color,
+    past: color,
+    coming: color,
+}
+
+export struct Rail {
+    own-fill: bool,
+    fill: color,
+    own-hover: bool,
+    hover: color,
+    width: length,
+    radius: length,
+}
+
+export struct Lever {
+    fill: color,
+    active: color,
+    rest: color,
+    knob: color,
+    radius: length,
 }
 
 export global Theme {
@@ -21,6 +93,11 @@ export global Theme {
     out property <string> title: chosen-title != "" ? chosen-title : chosen-font != "" ? chosen-font : spotify-title;
     in property <int> title-weight: 700;
     in property <int> weight: 400;
+    in property <float> letter: 1;
+    in property <int> title-case;
+    in property <length> title-spacing;
+    in property <bool> title-italic;
+    in property <float> icons: 1;
 
     in property <color> window: #000000;
     in property <color> panel: #121212;
@@ -34,7 +111,6 @@ export global Theme {
     in property <color> accent: #1ed760;
     in property <color> on-accent: #000000;
     in property <bool> light;
-    in property <color> knob: #ffffff;
 
     in property <length> library-radius: 8px;
     in property <length> page-radius: 8px;
@@ -47,6 +123,8 @@ export global Theme {
     in property <length> gap: 8px;
     in property <length> row: 56px;
     in property <length> card: 154px;
+    in property <int> sleeve-style;
+    in property <Edging> sleeve;
 
     in property <bool> library-right;
     in property <bool> player-top;
@@ -54,11 +132,41 @@ export global Theme {
     in property <float> player-width: 1;
     in property <length> top-inset;
     in property <bool> gradients: true;
+    in property <length> player-height: 88px;
+    in property <int> player-order;
+    in property <bool> progress-edge;
+    in property <length> library-width;
+    in property <length> side-width;
+    in property <length> page-margin: 40px;
+    in property <bool> header-center;
+    in property <bool> dots;
+    in property <bool> hide-shortcuts;
+    in property <bool> hide-numbers;
+    in property <bool> hide-album;
+    in property <bool> hide-explicit;
+    in property <bool> hide-artist;
+
+    in property <Tones> top-tones: tones;
+    in property <Tones> library-tones: tones;
+    in property <Tones> side-tones: tones;
+    in property <Tones> player-tones: tones;
+    in property <Tones> menu-tones: tones;
+    out property <Tones> tones: { text: text, subdued: subdued, accent: accent };
+
+    in property <Bars> bars: { height: 4px, radius: 2px, rail: #4d4d4d, knob-size: 12px };
+    in property <Verse> verse: { weight: 700, spacing: 14px };
+    in property <Rail> scrollbar: { width: 6px };
+    in property <Lever> lever: { fill: #ffffff66, active: #1ed760, rest: #ffffff, knob: #ffffff, radius: 12px };
+    in property <Leaf> tip;
+    in property <Leaf> notice;
+    in property <float> pace: 1;
+    in property <length> lift;
 
     in property <Finish> bubble;
     in property <Finish> chip;
     in property <Finish> button;
     in property <Finish> play;
+    in property <Finish> player-play;
     in property <Finish> tile;
     in property <Finish> song;
     in property <Finish> entry;
@@ -106,6 +214,26 @@ export global Theme {
 
     public pure function round(size: length) -> length {
         size / 2 * min(1, button-radius / 16px)
+    }
+
+    public pure function em(size: length) -> length {
+        size * letter
+    }
+
+    public pure function cased(words: string) -> string {
+        title-case == 1 ? words.to-uppercase() : title-case == 2 ? words.to-lowercase() : words
+    }
+
+    public pure function jacket(size: length, natural: length) -> length {
+        sleeve-style == 0 ? natural : size / 2
+    }
+
+    public pure function ink(finish: Finish, tones: Tones, lit: bool) -> color {
+        !finish.own-text ? tones.text : lit ? finish.text-hover : finish.text
+    }
+
+    public pure function faded(finish: Finish, tones: Tones) -> color {
+        finish.own-text ? finish.text : tones.subdued
     }
 
     public pure function bend(finish: Finish, natural: length) -> length {

@@ -6,21 +6,24 @@ import { SongTable } from "songs.slint";
 
 component PlayingPanel inherits Rectangle {
     private property <length> edge: root.width - 32px;
+    private property <bool> carded: Player.artist-name != "" && !Theme.hide-artist;
     private property <length> about-top: edge + 160px;
     private property <length> tale: Player.artist-about == "" ? 0px : min(92px, about.preferred-height);
     private property <length> about-height: 390px + (tale > 0px ? tale + 12px : 0px);
 
-    about := Text { visible: false; width: edge - 32px; text: Player.artist-about; font-family: Theme.body; font-size: 14px; wrap: word-wrap; }
+    about := Text { visible: false; width: edge - 32px; text: Player.artist-about; font-family: Theme.body; font-size: Theme.em(14px); wrap: word-wrap; }
 
     ScrollArea {
-        content-height: about-top + (Player.artist-name != "" ? about-height : 0px) + 16px;
+        tones: Theme.side-tones;
+        content-height: about-top + (carded ? about-height : 0px) + 16px;
 
-        Label { x: 16px; y: 20px; width: edge - 40px; height: 24px; text: Player.context != "" ? Player.context : Player.title; strong: true; font-size: 16px; }
-        IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Masquer la vue En cours de lecture"; clicked => { Queue.panel = SidePanel.hidden; } }
+        Label { color: Theme.side-tones.text; x: 16px; y: 20px; width: edge - 40px; height: 24px; text: Player.context != "" ? Player.context : Player.title; strong: true; font-size: Theme.em(16px); }
+        IconButton { tones: Theme.side-tones; x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Masquer la vue En cours de lecture"; clicked => { Queue.panel = SidePanel.hidden; } }
         Cover { x: 16px; y: 64px; width: edge; height: edge; radius: Theme.cover-radius * 2; source: Player.cover; }
-        Label { x: 16px; y: edge + 78px; width: edge - 48px; height: 32px; text: Player.title; heading: true; font-size: 24px; }
-        Link { x: 16px; y: edge + 110px; width: edge - 48px; height: 22px; text: Player.artists; font-size: 16px; clicked => { Actions.open(Player.artist-uri); } }
+        Label { color: Theme.side-tones.text; x: 16px; y: edge + 78px; width: edge - 48px; height: 32px; text: Theme.cased(Player.title); heading: true; font-size: Theme.em(24px); }
+        Link { tones: Theme.side-tones; x: 16px; y: edge + 110px; width: edge - 48px; height: 22px; text: Player.artists; font-size: Theme.em(16px); clicked => { Actions.open(Player.artist-uri); } }
         if Player.controllable: IconButton {
+            tones: Theme.side-tones;
             x: root.width - 48px;
             y: edge + 86px;
             glyph: Player.saved ? Icons.added : Icons.add;
@@ -30,7 +33,7 @@ component PlayingPanel inherits Rectangle {
             clicked => { Actions.set-saved(Player.uri, !Player.saved); }
         }
 
-        if Player.artist-name != "": Rectangle {
+        if carded: Rectangle {
             x: 16px;
             y: about-top;
             width: edge;
@@ -40,40 +43,43 @@ component PlayingPanel inherits Rectangle {
             clip: true;
             Image { y: 0; width: 100%; height: 260px; source: Player.artist-cover; image-fit: cover; }
             Rectangle { y: 0; height: 80px; background: @linear-gradient(180deg, #000000b3 0%, #00000000 100%); }
-            Label { x: 16px; y: 16px; height: 24px; text: "À propos de l'artiste"; strong: true; color: #ffffff; font-size: 16px; }
-            Label { x: 16px; y: 276px; width: edge - 32px; height: 24px; text: Player.artist-name; strong: true; font-size: 16px; }
-            Label { x: 16px; y: 302px; width: edge - 32px; height: 24px; text: Player.artist-listeners; color: Theme.subdued; font-size: 16px; }
+            Label { x: 16px; y: 16px; height: 24px; text: "À propos de l'artiste"; strong: true; color: #ffffff; font-size: Theme.em(16px); }
+            Label { color: Theme.side-tones.text; x: 16px; y: 276px; width: edge - 32px; height: 24px; text: Player.artist-name; strong: true; font-size: Theme.em(16px); }
+            Label { x: 16px; y: 302px; width: edge - 32px; height: 24px; text: Player.artist-listeners; color: Theme.side-tones.subdued; font-size: Theme.em(16px); }
             PillButton {
+                tones: Theme.side-tones;
                 x: 16px;
                 y: 340px;
                 label: Player.artist-followed ? "Abonné" : "S'abonner";
                 clicked => { Actions.set-saved(Player.artist-uri, !Player.artist-followed); }
             }
-            Text { x: 16px; y: 386px; width: edge - 32px; height: tale; text: Player.artist-about; font-family: Theme.body; font-size: 14px; color: Theme.subdued; wrap: word-wrap; overflow: elide; }
+            Text { x: 16px; y: 386px; width: edge - 32px; height: tale; text: Player.artist-about; font-family: Theme.body; font-size: Theme.em(14px); color: Theme.side-tones.subdued; wrap: word-wrap; overflow: elide; }
             TouchArea { y: 0; height: 300px; mouse-cursor: pointer; clicked => { Actions.open(Player.artist-uri); } }
         }
     }
 }
 
 component QueuePanel inherits Rectangle {
-    heading := Label { x: 16px; y: 20px; width: self.preferred-width; height: 24px; text: "File d'attente"; strong: true; font-size: 16px; }
-    Rectangle { x: 16px; y: 48px; width: heading.width; height: 2px; background: Theme.accent; }
-    IconButton { x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Fermer"; clicked => { Queue.leave(); } }
+    heading := Label { color: Theme.side-tones.text; x: 16px; y: 20px; width: self.preferred-width; height: 24px; text: "File d'attente"; strong: true; font-size: Theme.em(16px); }
+    Rectangle { x: 16px; y: 48px; width: heading.width; height: 2px; background: Theme.side-tones.accent; }
+    IconButton { tones: Theme.side-tones; x: root.width - 44px; y: 16px; glyph: Icons.close; name: "Fermer"; clicked => { Queue.leave(); } }
     list := ScrollArea {
+        tones: Theme.side-tones;
         y: 64px;
         height: root.height - 64px;
         content-height: 156px + Queue.songs.length * Theme.row + 16px;
-        Label { x: 16px; y: 8px; height: 24px; text: "Titre en cours de lecture"; strong: true; font-size: 16px; }
+        Label { color: Theme.side-tones.text; x: 16px; y: 8px; height: 24px; text: "Titre en cours de lecture"; strong: true; font-size: Theme.em(16px); }
         Cover { x: 16px; y: 44px; width: 48px; height: 48px; source: Player.cover; }
-        Label { x: 76px; y: 46px; width: root.width - 92px; height: 22px; text: Player.title; font-size: 16px; color: Theme.accent; }
-        Label { x: 76px; y: 68px; width: root.width - 92px; height: 20px; text: Player.artists; color: Theme.subdued; }
-        Label { x: 16px; y: 120px; height: 24px; text: "À suivre"; strong: true; font-size: 16px; }
-        if Queue.songs.length == 0: Label { x: 16px; y: 156px; height: 24px; text: "Rien à suivre pour le moment"; color: Theme.subdued; }
+        Label { x: 76px; y: 46px; width: root.width - 92px; height: 22px; text: Player.title; font-size: Theme.em(16px); color: Theme.side-tones.accent; }
+        Label { x: 76px; y: 68px; width: root.width - 92px; height: 20px; text: Player.artists; color: Theme.side-tones.subdued; }
+        Label { color: Theme.side-tones.text; x: 16px; y: 120px; height: 24px; text: "À suivre"; strong: true; font-size: Theme.em(16px); }
+        if Queue.songs.length == 0: Label { x: 16px; y: 156px; height: 24px; text: "Rien à suivre pour le moment"; color: Theme.side-tones.subdued; }
         SongTable {
             x: 16px;
             y: 156px;
             width: root.width - 32px;
             songs: Queue.songs;
+            tones: Theme.side-tones;
             source: SongSource.queue;
             movable: Queue.movable;
             nudge(step) => { list.nudge(step); }

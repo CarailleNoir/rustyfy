@@ -30,7 +30,7 @@ export component SitePage inherits Rectangle {
 
     IconButton { x: 12px; y: 8px; glyph: Icons.chevron-left; size: 20px; name: "Retour"; clicked => { Actions.go-back(); } }
     Label { x: 52px; y: 4px; width: root.width - 110px; height: 22px; text: Site.title; strong: true; }
-    Label { x: 52px; y: 24px; width: root.width - 110px; height: 18px; text: Site.host; font-size: 12px; color: Theme.subdued; }
+    Label { x: 52px; y: 24px; width: root.width - 110px; height: 18px; text: Site.host; font-size: Theme.em(12px); color: Theme.subdued; }
     IconButton { x: root.width - 44px; y: 8px; glyph: Icons.reload; size: 18px; name: "Recharger"; clicked => { Actions.reload-site(); } }
 
     frame := Rectangle {

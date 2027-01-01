@@ -1,4 +1,6 @@
-use rustyfy_theme::{Ink, Palette};
+use std::f32::consts::TAU;
+
+use rustyfy_theme::{Ink, Palette, Spread};
 
 use crate::canvas::Rgb;
 use crate::math::{index, mix, whole};
@@ -11,6 +13,9 @@ pub struct Tint {
 
 pub struct Brush {
     tints: Vec<Tint>,
+    spread: Spread,
+    centre: (f32, f32),
+    turn: f32,
     across: f32,
     down: f32,
     start: f32,
@@ -19,7 +24,7 @@ pub struct Brush {
 impl Tint {
     pub fn of(ink: Ink, palette: &Palette) -> Self {
         Self {
-            color: palette.color(ink.tone).channels().map(f32::from),
+            color: palette.paint(ink).channels().map(f32::from),
             share: ink.opacity(),
         }
     }
@@ -43,9 +48,28 @@ impl Brush {
         let length = (width * across.abs() + height * down.abs()).max(1.0);
         Self {
             tints: inks.iter().map(|ink| Tint::of(*ink, palette)).collect(),
+            spread: Spread::Linear,
+            centre: (width / 2.0, height / 2.0),
+            turn: f32::from(angle) / 360.0,
             across: across / length,
             down: down / length,
             start: 0.5 - (width * across + height * down) / (2.0 * length),
+        }
+    }
+
+    pub fn spread(self, spread: Spread) -> Self {
+        Self { spread, ..self }
+    }
+
+    fn place(&self, x: f32, y: f32) -> f32 {
+        let (left, top) = (x - self.centre.0, y - self.centre.1);
+        match self.spread {
+            Spread::Linear => self.start + x * self.across + y * self.down,
+            Spread::Radial => left.hypot(top) / self.centre.0.hypot(self.centre.1),
+            Spread::Conic => {
+                let turn = (left.atan2(-top) / TAU - self.turn).rem_euclid(1.0);
+                1.0 - (turn * 2.0 - 1.0).abs()
+            }
         }
     }
 
@@ -58,7 +82,7 @@ impl Brush {
         if steps == 0 {
             return self.tints.first().copied().unwrap_or(clear);
         }
-        let place = (self.start + x * self.across + y * self.down).clamp(0.0, 1.0) * whole(steps);
+        let place = self.place(x, y).clamp(0.0, 1.0) * whole(steps);
         let step = index(place).min(steps - 1);
         match (self.tints.get(step), self.tints.get(step + 1)) {
             (Some(from), Some(to)) => from.toward(*to, place - whole(step)),

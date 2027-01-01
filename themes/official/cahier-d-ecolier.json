@@ -1,0 +1,49 @@
+{
+  "name": "Cahier d’écolier",
+  "author": "Rustyfy",
+  "description": "Des lignes, une marge rouge et de l’encre bleue",
+  "vars": {
+    "encre": "#1f3f8f",
+    "marge": "#d8475a"
+  },
+  "font": "Segoe Print",
+  "colors": {
+    "window": "#f4f1e6",
+    "panel": "#fffdf5",
+    "surface": "#ece8d8",
+    "raised": "#e0dbc6",
+    "menu": "#fffdf5",
+    "selected": "#d3cdb4",
+    "text": "#22304f",
+    "subdued": "#55617c",
+    "track": "#c9c5b2",
+    "accent": "$encre",
+    "on-accent": "#ffffff"
+  },
+  "text": { "size": 94 },
+  "shape": { "panels": 4, "covers": 3, "buttons": 12 },
+  "layout": { "gradients": false },
+  "backdrop": {
+    "fill": "#fbf9ee",
+    "pattern": "lines",
+    "pattern-fill": "#5b86c9 32%",
+    "pattern-size": 26,
+    "shapes": [
+      { "shape": "line", "color": "$marge 50%", "x": 12, "y": 50, "size": 60, "angle": 90, "width": 2 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": "panel 62%", "border": 1, "border-fill": "$encre 22%" },
+    "menu": { "fill": "panel", "shadow": 20, "shadow-fill": "#22304f 25%" }
+  },
+  "parts": {
+    "covers": { "border": 4, "border-fill": "#ffffff", "shadow": 8, "shadow-fill": "#22304f 30%" },
+    "chips": { "fill": "#ffffff 0%", "border": 2, "border-fill": "$encre 55%", "active": "$encre" },
+    "buttons": { "border": 2, "border-fill": "$encre 55%" },
+    "rows": { "hover": "#ffe86b 45%", "active": "#ffe86b 65%" },
+    "play": { "fill": "$marge", "text": "#ffffff" },
+    "tips": { "fill": "#ffe86b", "text": "#22304f" }
+  },
+  "bars": { "height": 3, "fill": "$encre", "hover": "$marge", "knob": "always", "knob-size": 10, "knob-fill": "$marge" },
+  "lyrics": { "fill": "#fbf9ee", "active": "$encre", "past": "text 45%", "coming": "text 55%", "size": 30 }
+}

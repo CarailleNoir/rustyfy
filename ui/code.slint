@@ -1,0 +1,353 @@
+import "fonts/JetBrainsMonoNL-Regular.ttf";
+import { Theme } from "theme.slint";
+import { Code, CodeLine, CodeHint, Deed, Hand, Actions } from "models.slint";
+
+export global Ink {
+    in property <bool> light: Theme.light;
+    out property <color> ground: light ? #fbfbfd : #11131a;
+    out property <color> edge: light ? #f1f2f6 : #161923;
+    out property <color> row: light ? #00000009 : #ffffff0b;
+    out property <color> text: light ? #24292f : #d7dce5;
+    out property <color> faint: light ? #8b93a1 : #5b6375;
+    out property <color> chosen: light ? #b6d5ff : #2c4a7c;
+    out property <color> wrong: light ? #d1242f : #ff6b6b;
+    out property <color> doubt: light ? #b35900 : #f0b44c;
+    out property <color> panel: light ? #ffffff : #1b1f2b;
+    out property <color> line: light ? #00000020 : #ffffff1c;
+    out property <color> mark: light ? #0a63d8 : #6cb0ff;
+    out property <string> font: "JetBrains Mono NL";
+
+    public pure function tint(kind: int) -> color {
+        kind == 0 ? (light ? #6a7280 : #8d96a8)
+            : kind == 1 ? (light ? #8a3fd1 : #c99bff)
+            : kind == 2 ? (light ? #0a63d8 : #7cb8ff)
+            : kind == 3 ? (light ? #1d7a3e : #a5d6a0)
+            : kind == 4 ? (light ? #b04a00 : #ffb27a)
+            : kind == 5 ? (light ? #a3216f : #ff9ecb)
+            : kind == 6 ? (light ? #7a5c00 : #ffd76b)
+            : kind == 7 ? (light ? #0b7285 : #6fd6e3)
+            : kind == 8 ? (light ? #b02525 : #ff8f8f)
+            : faint
+    }
+}
+
+component Hints inherits Rectangle {
+    in property <int> chosen;
+    in property <length> room;
+    callback picked(int);
+    private property <int> shown: min(8, Code.hints.length);
+    private property <length> pitch: 28px;
+    private property <int> first: clamp(chosen - 4, 0, Code.hints.length - shown);
+
+    width: min(440px, room);
+    height: shown * pitch + 8px + (told.visible ? told.height : 0px);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Ink.line;
+    background: Ink.panel;
+    drop-shadow-blur: 18px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: #00000059;
+    TouchArea {
+        scroll-event(event) => { accept }
+    }
+    for slot in shown: Rectangle {
+        private property <int> index: first + slot;
+        private property <CodeHint> hint: Code.hints[index];
+        x: 4px;
+        y: 4px + slot * pitch;
+        width: root.width - 8px;
+        height: pitch;
+        border-radius: 5px;
+        background: index == chosen ? Ink.chosen : area.has-hover ? Ink.row : transparent;
+        accessible-role: list-item;
+        accessible-label: hint.label;
+        Rectangle {
+            x: 8px;
+            width: 14px;
+            height: 14px;
+            border-radius: hint.shaded ? 3px : 7px;
+            background: hint.shaded ? hint.shade : Ink.tint(hint.kind == 1 ? 1 : hint.kind == 2 ? 2 : hint.kind == 3 ? 3 : hint.kind == 4 ? 4 : hint.kind == 5 ? 5 : hint.kind == 6 ? 6 : hint.kind == 7 ? 7 : 8).with-alpha(0.35);
+            border-width: 1px;
+            border-color: hint.shaded ? #80808080 : Ink.tint(hint.kind == 8 ? 8 : hint.kind);
+        }
+        label := Text { x: 30px; width: min(self.preferred-width, parent.width - 38px); height: pitch; text: hint.label; font-family: Ink.font; font-size: 13px; color: Ink.text; vertical-alignment: center; overflow: elide; }
+        Text { x: 42px + label.width; width: max(0px, parent.width - label.width - 50px); height: pitch; text: hint.detail; font-family: Theme.body; font-size: 12px; color: Ink.faint; vertical-alignment: center; horizontal-alignment: right; overflow: elide; }
+        area := TouchArea { mouse-cursor: pointer; clicked => { root.picked(index); } }
+    }
+    told := Rectangle {
+        visible: chosen < Code.hints.length && Code.hints[chosen].about != "";
+        y: shown * pitch + 8px;
+        height: 42px;
+        Rectangle { y: 0; height: 1px; background: Ink.line; }
+        Text { x: 12px; y: 5px; width: root.width - 24px; height: 34px; text: chosen < Code.hints.length ? Code.hints[chosen].about : ""; font-family: Theme.body; font-size: 12px; color: Ink.text; wrap: word-wrap; overflow: elide; vertical-alignment: center; }
+    }
+}
+
+export component CodePane inherits Rectangle {
+    private property <length> em: ruler.preferred-width / 50;
+    private property <length> pitch: ladder.preferred-height / 20;
+    private property <length> gutter: 74px;
+    private property <int> count: Code.lines.length;
+    private property <int> revision: Code.revision;
+    private property <int> first: clamp(floor((-view.content-y - 8px) / pitch), 0, max(0, count - 1));
+    private property <int> slots: min(ceil(root.height / pitch) + 1, count);
+    private property <int> chosen;
+    private property <length> caret-x;
+    private property <length> caret-y;
+    private property <bool> blink: true;
+    private property <length> breadth: max(root.width - gutter, Code.widest * em + 48px);
+    private property <length> depth: max(root.height, count * pitch + 16px + root.height / 3);
+    private property <bool> hinting: Code.hints.length > 0;
+
+    background: Ink.ground;
+    clip: true;
+
+    function hand() -> Hand {
+        return { text: input.text, anchor: input.anchor-position-byte-offset, caret: input.cursor-position-byte-offset, taken: false };
+    }
+    function put(next: Hand) {
+        if (input.text != next.text) {
+            input.text = next.text;
+        }
+        input.set-selection-offsets(next.anchor, next.caret);
+    }
+    public function do(deed: Deed, which: int, key: string) -> bool {
+        later = Actions.work(deed, which, key, hand());
+        if (later.taken) {
+            put(later);
+            chosen = 0;
+        }
+        return later.taken;
+    }
+    private property <Hand> later;
+    public function take-focus() { input.focus(); }
+    function react(deed: Deed, key: string) -> EventResult {
+        do(deed, 0, key) ? accept : reject
+    }
+
+    changed revision => { root.put(Actions.script()); }
+    init => { root.put(Actions.script()); input.focus(); }
+
+    function command(event: KeyEvent) -> EventResult {
+        if (event.text == " ") {
+            do(Deed.suggest, 0, "");
+            return accept;
+        }
+        if (event.text == "z" || event.text == "Z") {
+            do(event.modifiers.shift ? Deed.redo : Deed.undo, 0, "");
+            return accept;
+        }
+        if (event.text == "y") {
+            do(Deed.redo, 0, "");
+            return accept;
+        }
+        if (event.text == "s") {
+            Actions.save-theme();
+            return accept;
+        }
+        if (event.text == "d") {
+            return react(Deed.duplicate, "");
+        }
+        if (event.text == "/" || event.text == ":") {
+            return react(Deed.comment, "");
+        }
+        if (event.modifiers.shift && event.text.to-lowercase() == "f") {
+            do(Deed.tidy, 0, "");
+            return accept;
+        }
+        reject
+    }
+
+    function choose(event: KeyEvent) -> bool {
+        if (event.text == Key.DownArrow) {
+            chosen = mod(chosen + 1, Code.hints.length);
+            return true;
+        }
+        if (event.text == Key.UpArrow) {
+            chosen = mod(chosen + Code.hints.length - 1, Code.hints.length);
+            return true;
+        }
+        if (event.text == Key.PageDown || event.text == Key.PageUp) {
+            chosen = clamp(chosen + (event.text == Key.PageDown ? 7 : -7), 0, Code.hints.length - 1);
+            return true;
+        }
+        if (event.text == Key.Return || event.text == Key.Tab) {
+            do(Deed.accept, chosen, "");
+            return true;
+        }
+        if (event.text == Key.Escape) {
+            do(Deed.dismiss, 0, "");
+            return true;
+        }
+        false
+    }
+
+    ruler := Text { visible: false; text: "00000000000000000000000000000000000000000000000000"; font-family: Ink.font; font-size: Code.size; }
+    ladder := Text { visible: false; text: "0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0"; font-family: Ink.font; font-size: Code.size; }
+
+    Timer {
+        interval: 530ms;
+        running: input.has-focus;
+        triggered => { root.blink = !root.blink; }
+    }
+
+    view := Flickable {
+        x: gutter;
+        y: 0;
+        width: root.width - gutter;
+        height: root.height;
+        interactive: false;
+        content-width: breadth;
+        content-height: depth;
+
+        Rectangle { x: 0; y: 8px + Code.line * pitch; width: breadth; height: pitch; background: Ink.row; }
+        for slot in slots: Rectangle {
+            private property <int> index: first + mod(slot - first, slots);
+            private property <CodeLine> line: Code.lines[index];
+            visible: index < count;
+            x: 0;
+            y: 8px + index * pitch;
+            width: breadth;
+            height: pitch;
+            if line.indent > 0: Rectangle {
+                for step in line.indent / 2: Rectangle { x: step * 2 * em; width: 1px; background: Ink.line; }
+            }
+            for run in line.runs: Text {
+                x: run.column * em;
+                y: 0;
+                text: run.text;
+                font-family: Ink.font;
+                font-size: Code.size;
+                color: Ink.tint(run.tint);
+            }
+            if line.fault > 0: Rectangle { x: line.from * em; y: pitch - 2px; width: line.length * em; height: 2px; border-radius: 1px; background: line.fault == 2 ? Ink.wrong : Ink.doubt; }
+        }
+        input := TextInput {
+            x: 0;
+            y: 8px;
+            width: breadth;
+            height: depth - 8px;
+            single-line: false;
+            wrap: no-wrap;
+            vertical-alignment: top;
+            font-family: Ink.font;
+            font-size: Code.size;
+            color: transparent;
+            selection-background-color: Ink.chosen.with-alpha(0.55);
+            selection-foreground-color: transparent;
+            text-cursor-width: 0px;
+            accessible-label: "Code du thème";
+            key-pressed(event) => {
+                if (hinting && !event.modifiers.control && !event.modifiers.alt && choose(event)) {
+                    return accept;
+                }
+                if (event.modifiers.control && !event.modifiers.alt) {
+                    return command(event);
+                }
+                if (event.modifiers.alt && !event.modifiers.control && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                    do(event.text == Key.UpArrow ? Deed.up : Deed.down, 0, "");
+                    return accept;
+                }
+                if (event.text == Key.Return) {
+                    do(Deed.enter, 0, "");
+                    return accept;
+                }
+                if (event.text == Key.Backspace) {
+                    return react(Deed.erase, "");
+                }
+                if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
+                    do(Deed.outdent, 0, "");
+                    return accept;
+                }
+                if (event.text == Key.Tab) {
+                    do(Deed.indent, 0, "");
+                    return accept;
+                }
+                if (event.text == "\"" || event.text == "{" || event.text == "[" || event.text == "(" || event.text == "}" || event.text == "]" || event.text == ")") {
+                    return react(Deed.press, event.text);
+                }
+                reject
+            }
+            edited => {
+                chosen = 0;
+                Actions.work(Deed.typed, 0, "", hand());
+            }
+            cursor-position-changed(place) => {
+                caret-x = place.x;
+                caret-y = place.y;
+                blink = true;
+                Actions.work(Deed.moved, 0, "", hand());
+            }
+        }
+        if input.has-focus && blink: Rectangle { x: caret-x; y: 8px + caret-y; width: 2px; height: pitch; background: Ink.mark; }
+    }
+
+    Rectangle {
+        x: 0;
+        width: gutter - 10px;
+        background: Ink.edge;
+        for slot in slots: Rectangle {
+            private property <int> index: first + mod(slot - first, slots);
+            private property <CodeLine> line: Code.lines[index];
+            visible: index < count;
+            y: 8px + index * pitch + view.content-y;
+            height: pitch;
+            for shade[place] in line.shades: Rectangle {
+                x: 6px + place * 9px;
+                width: line.shades.length == 1 ? 12px : 8px;
+                height: 12px;
+                border-radius: 2px;
+                background: shade;
+                border-width: 1px;
+                border-color: #80808080;
+            }
+            Text {
+                x: 28px;
+                width: parent.width - 34px;
+                height: pitch;
+                text: index + 1;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                font-family: Ink.font;
+                font-size: max(10px, Code.size - 2px);
+                color: line.fault == 2 ? Ink.wrong : line.fault == 1 ? Ink.doubt : index == Code.line ? Ink.text : Ink.faint;
+            }
+        }
+    }
+
+    if depth > root.height: Rectangle {
+        private property <length> thumb: max(32px, root.height * root.height / depth);
+        private property <length> travel: depth - root.height;
+        x: root.width - 12px;
+        width: 12px;
+        Rectangle { x: 3px; y: (root.height - thumb) * (-view.content-y / travel); width: 6px; height: thumb; border-radius: 3px; background: Ink.faint.with-alpha(slide.has-hover || slide.pressed ? 0.8 : 0.4); }
+        slide := TouchArea {
+            moved => { view.content-y = -clamp((self.mouse-y - thumb / 2) / max(1px, root.height - thumb), 0, 1) * travel; }
+            clicked => { view.content-y = -clamp((self.mouse-y - thumb / 2) / max(1px, root.height - thumb), 0, 1) * travel; }
+        }
+    }
+    if breadth > view.width: Rectangle {
+        private property <length> thumb: max(32px, view.width * view.width / breadth);
+        private property <length> travel: breadth - view.width;
+        x: gutter;
+        y: root.height - 12px;
+        width: view.width - 12px;
+        height: 12px;
+        Rectangle { x: (parent.width - thumb) * (-view.content-x / travel); y: 3px; width: thumb; height: 6px; border-radius: 3px; background: Ink.faint.with-alpha(glide.has-hover || glide.pressed ? 0.8 : 0.4); }
+        glide := TouchArea {
+            moved => { view.content-x = -clamp((self.mouse-x - thumb / 2) / max(1px, self.width - thumb), 0, 1) * travel; }
+            clicked => { view.content-x = -clamp((self.mouse-x - thumb / 2) / max(1px, self.width - thumb), 0, 1) * travel; }
+        }
+    }
+
+    if hinting: hints := Hints {
+        private property <length> under: 8px + (Code.hint-line + 1) * pitch + view.content-y + 4px;
+        private property <length> above: 8px + Code.hint-line * pitch + view.content-y - self.height - 4px;
+        room: root.width - 24px;
+        chosen: root.chosen;
+        x: clamp(gutter + Code.hint-column * em + view.content-x - 30px, 8px, root.width - self.width - 16px);
+        y: under + self.height > root.height && above >= 0px ? above : min(under, max(0px, root.height - self.height - 4px));
+        picked(index) => { root.do(Deed.accept, index, ""); input.focus(); }
+    }
+}

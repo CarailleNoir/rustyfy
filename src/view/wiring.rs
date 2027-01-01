@@ -10,7 +10,7 @@ use super::staging::frost;
 use crate::catalog::Query;
 use crate::host::{MediaKey, MediaPanel, Taskbar};
 use crate::player::Command;
-use crate::ui::{Actions, AppWindow};
+use crate::ui::{Actions, AppWindow, Hand};
 use crate::window;
 
 const SECOND_LOOK: Duration = Duration::from_secs(30);
@@ -276,20 +276,17 @@ fn connect_scene(view: &SharedView, actions: &Actions) {
     actions.on_open_bench(on(view, View::open_bench));
     actions.on_open_guide(on(view, View::open_guide));
     actions.on_copy_guide(on(view, View::copy_guide));
-    actions.on_try_example(on_text(view, View::try_example));
+    actions.on_try_example(on_text(view, View::try_text));
+    actions.on_copy_example(on_text(view, View::copy_example));
+    actions.on_search_guide(on_text(view, View::search_guide));
+    actions.on_insert_setting(on_text(view, View::insert_setting));
+    let weak = Rc::downgrade(view);
+    actions.on_read_guide(move |chapter| {
+        if let (Some(view), Ok(chapter)) = (weak.upgrade(), usize::try_from(chapter)) {
+            view.borrow_mut().read_guide(chapter);
+        }
+    });
     actions.on_open_music_folder(on(view, View::open_music_folder));
-    let weak = Rc::downgrade(view);
-    actions.on_set_backdrop(move |choice| {
-        if let Some(view) = weak.upgrade() {
-            view.borrow_mut().set_backdrop(choice);
-        }
-    });
-    let weak = Rc::downgrade(view);
-    actions.on_set_glass_dial(move |index, value| {
-        if let Some(view) = weak.upgrade() {
-            view.borrow_mut().set_glass_dial(index, value);
-        }
-    });
     let weak = Rc::downgrade(view);
     actions.on_frost(move || {
         if let Some(view) = weak.upgrade() {
@@ -310,6 +307,12 @@ fn connect_themes(view: &SharedView, actions: &Actions) {
     actions.on_choose_wallpaper(on(view, View::choose_wallpaper));
     actions.on_remove_wallpaper(on(view, View::remove_wallpaper));
     actions.on_save_veil(on(view, View::save_veil));
+    let weak = Rc::downgrade(view);
+    actions.on_themes_visible(move |first, count| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().show_tiles(first, count);
+        }
+    });
     let weak = Rc::downgrade(view);
     actions.on_wear_theme(move |shelf, index| {
         if let Some(view) = weak.upgrade() {
@@ -336,35 +339,54 @@ fn connect_editor(view: &SharedView, actions: &Actions) {
     actions.on_publish_theme(on(view, View::publish_theme));
     actions.on_copy_theme(on(view, View::copy_theme));
     actions.on_paste_theme(on(view, View::paste_theme));
+    actions.on_close_bench(on(view, View::close_bench));
+    actions.on_untune(on_text(view, View::untune));
+    actions.on_grow(on_text(view, View::grow));
     let weak = Rc::downgrade(view);
-    actions.on_set_swatch(move |index, shade| {
+    actions.on_work(move |deed, which, key, hand| {
+        weak.upgrade().map_or_else(Hand::default, |view| {
+            view.borrow_mut().work(deed, which, &key, &hand)
+        })
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_script(move || {
+        weak.upgrade()
+            .map_or_else(Hand::default, |view| view.borrow().script())
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_step(move |deed, which| {
         if let Some(view) = weak.upgrade() {
-            view.borrow_mut().set_swatch(index, shade);
+            view.borrow_mut().step(deed, which);
         }
     });
     let weak = Rc::downgrade(view);
-    actions.on_set_swatch_code(move |index, code| {
+    actions.on_tune(move |path, stop, value| {
         if let Some(view) = weak.upgrade() {
-            view.borrow_mut().set_swatch_code(index, &code);
+            view.borrow_mut().tune(&path, stop, &value);
         }
     });
     let weak = Rc::downgrade(view);
-    actions.on_set_dial(move |index, value| {
+    actions.on_shade(move |path, stop, color, strength| {
         if let Some(view) = weak.upgrade() {
-            view.borrow_mut().set_dial(index, value);
+            view.borrow_mut().shade(&path, stop, color, strength);
         }
     });
     let weak = Rc::downgrade(view);
-    actions.on_set_theme_text(move |name, author, description, font| {
+    actions.on_drop(move |path, index| {
         if let Some(view) = weak.upgrade() {
-            view.borrow_mut()
-                .set_theme_text([&name, &author, &description, &font]);
+            view.borrow_mut().drop_item(&path, index);
         }
     });
     let weak = Rc::downgrade(view);
-    actions.on_set_theme_layout(move |right, top, gradients| {
-        if let Some(view) = weak.upgrade() {
-            view.borrow_mut().set_theme_layout(right, top, gradients);
+    actions.on_open_chapter(move |chapter| {
+        if let (Some(view), Ok(chapter)) = (weak.upgrade(), usize::try_from(chapter)) {
+            view.borrow_mut().open_chapter(chapter);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_open_member(move |member| {
+        if let (Some(view), Ok(member)) = (weak.upgrade(), usize::try_from(member)) {
+            view.borrow_mut().open_member(member);
         }
     });
 }

@@ -6,6 +6,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Color(pub u32);
 
+const GREY: f32 = 0.15;
+
 impl Color {
     pub fn parse(text: &str) -> Option<Self> {
         let digits = text.strip_prefix('#').unwrap_or(text);
@@ -32,6 +34,72 @@ impl Color {
         Self::from(mixed)
     }
 
+    #[must_use]
+    pub fn lighter(self, percent: u16) -> Self {
+        Self(0xff_ff_ff).over(self, share(percent))
+    }
+
+    #[must_use]
+    pub fn darker(self, percent: u16) -> Self {
+        Self(0).over(self, share(percent))
+    }
+
+    #[must_use]
+    pub fn vivid(self, percent: u16) -> Self {
+        self.turned(0.0, |level| level + (1.0 - level) * share(percent))
+    }
+
+    #[must_use]
+    pub fn soft(self, percent: u16) -> Self {
+        self.turned(0.0, |level| level * (1.0 - share(percent)))
+    }
+
+    #[must_use]
+    pub fn spin(self, degrees: u16) -> Self {
+        self.turned(f32::from(degrees), |level| level)
+    }
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    pub fn hue(self) -> Option<u16> {
+        let (hue, saturation, _) =
+            parted(self.channels().map(|channel| f32::from(channel) / 255.0));
+        (saturation >= GREY).then(|| (hue * 60.0).rem_euclid(360.0) as u16)
+    }
+
+    #[must_use]
+    pub fn readable(self) -> Self {
+        let (black, white) = (Self(0), Self(0xff_ff_ff));
+        if self.contrast(black) >= self.contrast(white) {
+            black
+        } else {
+            white
+        }
+    }
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    fn turned(self, degrees: f32, intensity: impl Fn(f32) -> f32) -> Self {
+        let levels = self.channels().map(|channel| f32::from(channel) / 255.0);
+        let (hue, saturation, lightness) = parted(levels);
+        let hue = (hue + degrees / 60.0).rem_euclid(6.0);
+        let saturation = if saturation > 0.0 {
+            intensity(saturation)
+        } else {
+            0.0
+        };
+        let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
+        let middle = chroma * (1.0 - (hue % 2.0 - 1.0).abs());
+        let mixed = match hue {
+            hue if hue < 1.0 => [chroma, middle, 0.0],
+            hue if hue < 2.0 => [middle, chroma, 0.0],
+            hue if hue < 3.0 => [0.0, chroma, middle],
+            hue if hue < 4.0 => [0.0, middle, chroma],
+            hue if hue < 5.0 => [middle, 0.0, chroma],
+            _ => [chroma, 0.0, middle],
+        };
+        let base = lightness - chroma / 2.0;
+        Self::from(mixed.map(|level| ((level + base).clamp(0.0, 1.0) * 255.0).round() as u8))
+    }
+
     pub fn luminance(self) -> f32 {
         let [red, green, blue] = self.channels().map(|channel| {
             let level = f32::from(channel) / 255.0;
@@ -48,6 +116,27 @@ impl Color {
         let (one, two) = (self.luminance(), other.luminance());
         (one.max(two) + 0.05) / (one.min(two) + 0.05)
     }
+}
+
+fn share(percent: u16) -> f32 {
+    f32::from(percent.min(100)) / 100.0
+}
+
+fn parted([red, green, blue]: [f32; 3]) -> (f32, f32, f32) {
+    let (most, least) = (red.max(green).max(blue), red.min(green).min(blue));
+    let (spread, lightness) = (most - least, f32::midpoint(most, least));
+    if spread <= 0.0 {
+        return (0.0, 0.0, lightness);
+    }
+    let hue = if most <= red {
+        (green - blue) / spread
+    } else if most <= green {
+        (blue - red) / spread + 2.0
+    } else {
+        (red - green) / spread + 4.0
+    };
+    let saturation = spread / (1.0 - (2.0 * lightness - 1.0).abs());
+    (hue, saturation.min(1.0), lightness)
 }
 
 impl From<[u8; 3]> for Color {
@@ -86,6 +175,20 @@ mod tests {
         assert_eq!(Color::from([1, 2, 3]).channels(), [1, 2, 3]);
         assert_eq!(Color::parse("#12345"), None);
         assert_eq!(Color::parse("#+12345"), None);
+    }
+
+    #[test]
+    fn colors_can_be_derived_from_another() {
+        let red = Color(0xff_00_00);
+        assert_eq!(red.spin(120), Color(0x00_ff_00));
+        assert_eq!(red.spin(360), red);
+        assert_eq!(red.soft(100), Color(0x80_80_80));
+        assert_eq!(red.lighter(50), Color(0xff_80_80));
+        assert_eq!(red.darker(100), Color(0));
+        assert_eq!(Color(0x99_66_66).vivid(100), Color(0xff_00_00));
+        assert_eq!(Color(0x80_80_80).vivid(80), Color(0x80_80_80));
+        assert_eq!(Color(0x1e_d7_60).readable(), Color(0));
+        assert_eq!(Color(0x2b_10_55).readable(), Color(0xff_ff_ff));
     }
 
     #[test]

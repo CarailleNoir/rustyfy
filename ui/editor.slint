@@ -1,0 +1,367 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Workshop, Code, Deed, Actions, Tab } from "models.slint";
+import { Label, Chip, PillButton, Icon, IconButton, PlayButton, Slider, Switch, ScrollArea, Plaque, Cover, Field } from "widgets.slint";
+import { TunerLine } from "tuner.slint";
+import { CodePane, Ink } from "code.slint";
+
+component Choice inherits Rectangle {
+    in property <string> label;
+    in property <bool> chosen;
+    callback clicked;
+
+    height: 34px;
+    border-radius: Theme.corner(6px);
+    background: chosen ? Theme.tinted-hover : area.has-hover ? Theme.tinted : transparent;
+    accessible-role: tab;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    if chosen: Rectangle { x: 0; width: 3px; height: 18px; border-radius: 1.5px; background: Theme.accent; }
+    Label { x: 14px; width: parent.width - 20px; text: label; strong: chosen; color: chosen ? Theme.text : Theme.subdued; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Sample inherits VerticalLayout {
+    private property <bool> on: true;
+    private property <bool> playing;
+
+    spacing: 12px;
+    Label { height: 22px; text: "Aperçu"; strong: true; }
+    HorizontalLayout {
+        height: 52px;
+        spacing: 12px;
+        alignment: start;
+        Rectangle { width: 48px; PlayButton { playing: root.playing; clicked => { root.playing = !root.playing; } } }
+        Rectangle { width: 42px; Switch { name: "Exemple"; on: root.on; toggled => { root.on = !root.on; } } }
+        Rectangle { width: 90px; Slider { width: 90px; name: "Exemple"; value: 0.6; } }
+    }
+    FlexboxLayout {
+        spacing: 8px;
+        Chip { label: "Filtre"; selected: true; }
+        Chip { label: "Filtre"; }
+        PillButton { filled: true; label: "Bouton"; }
+        PillButton { label: "Bouton"; }
+    }
+    Plaque {
+        height: 56px;
+        finish: Theme.tile;
+        natural: Theme.corner(6px);
+        lit: over.has-hover;
+        over := TouchArea { }
+        Cover { x: 8px; width: 40px; height: 40px; liked: true; }
+        Label { x: 60px; width: parent.width - 72px; text: "Une carte"; strong: true; color: Theme.ink(Theme.tile, Theme.tones, over.has-hover); }
+    }
+    Plaque {
+        height: 52px;
+        finish: Theme.song;
+        natural: Theme.corner(6px);
+        lit: true;
+        Label { x: 12px; y: 6px; height: 20px; width: parent.width - 24px; text: "Un titre survolé"; color: Theme.ink(Theme.song, Theme.tones, true); }
+        Label { x: 12px; y: 26px; height: 18px; width: parent.width - 24px; text: "Artiste"; font-size: Theme.em(12px); color: Theme.subdued; }
+    }
+    Field { labelled: false; name: "Exemple"; hint: "Un champ de texte"; }
+}
+
+component Inspector inherits Rectangle {
+    border-radius: Theme.corner(8px);
+    background: Theme.tinted;
+    clip: true;
+    ScrollArea {
+        content-height: lines.preferred-height;
+        lines := VerticalLayout {
+            x: 16px;
+            y: 0;
+            width: root.width - 32px;
+            alignment: start;
+            padding-top: 14px;
+            padding-bottom: 20px;
+            spacing: 8px;
+            Text { text: Code.title != "" ? Code.title : "Place le curseur sur un réglage"; font-family: Theme.body; font-size: Theme.em(16px); font-weight: 700; color: Theme.text; wrap: word-wrap; }
+            if Code.path != "": Text { text: Code.path; font-family: Ink.font; font-size: 12px; color: Theme.accent; wrap: char-wrap; }
+            Text {
+                text: Code.about != "" ? Code.about : "Son explication et ses curseurs s'affichent ici. Ctrl + Espace montre tout ce que tu peux écrire à cet endroit.";
+                font-family: Theme.body;
+                font-size: Theme.em(13px);
+                font-weight: Theme.weight;
+                color: Theme.subdued;
+                wrap: word-wrap;
+            }
+            for tuner in Code.spot: TunerLine { tuner: tuner; bare: true; }
+            Rectangle { height: 1px; background: Theme.line; }
+            Sample { }
+        }
+    }
+}
+
+component Faults inherits Rectangle {
+    callback visited(int);
+    callback repaired(int);
+    private property <int> shown: min(4, Code.faults.length);
+
+    height: Code.faults.length == 0 ? 30px : 30px + shown * 30px;
+    background: Ink.edge;
+    clip: true;
+    Rectangle { y: 0; height: 1px; background: Ink.line; }
+    Rectangle {
+        y: 0;
+        height: 30px;
+        Rectangle { x: 14px; width: 8px; height: 8px; border-radius: 4px; background: Code.grave > 0 ? Ink.wrong : Code.faults.length > 0 ? Ink.doubt : #3ecf6e; }
+        Text {
+            x: 30px;
+            height: 30px;
+            vertical-alignment: center;
+            font-family: Theme.body;
+            font-size: 12px;
+            color: Ink.text;
+            text: Code.grave == 1 ? "1 erreur à corriger" : Code.grave > 1 ? Code.grave + " erreurs à corriger" : Code.faults.length == 1 ? "1 conseil" : Code.faults.length > 1 ? Code.faults.length + " conseils" : "Tout est bon";
+        }
+        Text {
+            x: parent.width - self.width - 84px;
+            width: self.preferred-width;
+            height: 30px;
+            vertical-alignment: center;
+            font-family: Theme.body;
+            font-size: 12px;
+            color: Ink.faint;
+            text: "Ligne " + (Code.line + 1) + ", colonne " + (Code.column + 1);
+        }
+        for sign[index] in ["−", "+"]: Rectangle {
+            x: parent.width - 68px + index * 30px;
+            width: 28px;
+            height: 24px;
+            border-radius: 4px;
+            background: zoom.has-hover ? Ink.row : transparent;
+            accessible-role: button;
+            accessible-label: index == 0 ? "Réduire le code" : "Agrandir le code";
+            Text { text: sign; font-size: 15px; color: Ink.text; }
+            zoom := TouchArea { mouse-cursor: pointer; clicked => { Code.size = clamp(Code.size + (index == 0 ? -1px : 1px), 10px, 22px); } }
+        }
+    }
+    if shown > 0: ScrollArea {
+        y: 30px;
+        height: root.height - 30px;
+        content-height: Code.faults.length * 30px;
+        for fault[index] in Code.faults: Rectangle {
+            y: index * 30px;
+            height: 30px;
+            background: area.has-hover ? Ink.row : transparent;
+            accessible-role: button;
+            accessible-label: fault.message;
+            area := TouchArea { mouse-cursor: pointer; clicked => { root.visited(index); } }
+            Text { x: 14px; width: 62px; height: 30px; vertical-alignment: center; text: "Ligne " + (fault.line + 1); font-family: Theme.body; font-size: 12px; color: fault.grave ? Ink.wrong : Ink.doubt; }
+            Text { x: 78px; width: parent.width - 92px - (fault.fix != "" ? mend.width + 12px : 0px); height: 30px; vertical-alignment: center; text: fault.message; font-family: Theme.body; font-size: 12px; color: Ink.text; overflow: elide; }
+            mend := Rectangle {
+                visible: fault.fix != "";
+                x: parent.width - self.width - 16px;
+                width: min(260px, words.preferred-width + 20px);
+                height: 22px;
+                border-radius: 4px;
+                background: Ink.mark;
+                accessible-role: button;
+                accessible-label: "Corriger : " + fault.fix;
+                words := Text { width: parent.width - 16px; horizontal-alignment: center; text: "Corriger : " + fault.fix; font-family: Theme.body; font-size: 12px; font-weight: 600; color: Ink.ground; overflow: elide; }
+                TouchArea { enabled: fault.fix != ""; mouse-cursor: pointer; clicked => { root.repaired(index); } }
+            }
+        }
+    }
+}
+
+component Settings inherits Rectangle {
+    in property <bool> wide;
+    private property <int> chapter: Workshop.chapter;
+    private property <int> member: Workshop.member;
+
+    ScrollArea {
+        x: 0;
+        width: 196px;
+        content-height: Workshop.chapters.length * 38px + 8px;
+        for tab[index] in Workshop.chapters: Choice {
+            y: index * 38px + 4px;
+            width: 184px;
+            label: tab.name;
+            chosen: index == Workshop.chapter;
+            clicked => { Actions.open-chapter(index); }
+        }
+    }
+    board := ScrollArea {
+        private property <int> chapter: Workshop.chapter;
+        private property <int> member: Workshop.member;
+        changed chapter => { self.reset(); }
+        changed member => { self.reset(); }
+        x: 212px;
+        width: root.width - 212px - (wide ? 296px : 0px);
+        content-height: lines.preferred-height;
+        lines := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: board.width - 24px;
+            alignment: start;
+            padding-top: 4px;
+            padding-bottom: 32px;
+            Text { text: Workshop.about; font-family: Theme.body; font-size: Theme.em(13px); font-weight: Theme.weight; color: Theme.subdued; wrap: word-wrap; }
+            if Workshop.members.length > 0: FlexboxLayout {
+                padding-top: 12px;
+                padding-bottom: 6px;
+                spacing: 8px;
+                for tab[index] in Workshop.members: Chip { label: tab.name; selected: index == Workshop.member; clicked => { Actions.open-member(index); } }
+            }
+            if Workshop.member < Workshop.members.length: Label { height: 30px; text: Workshop.members[Workshop.member].detail; strong: true; font-size: Theme.em(16px); }
+            for tuner in Workshop.tuners: TunerLine { tuner: tuner; }
+        }
+    }
+    if wide: Rectangle {
+        x: root.width - 280px;
+        width: 280px;
+        border-radius: Theme.corner(8px);
+        background: Theme.tinted;
+        clip: true;
+        ScrollArea {
+            content-height: shown.preferred-height;
+            shown := VerticalLayout {
+                x: 16px;
+                y: 0;
+                width: 248px;
+                padding-top: 14px;
+                padding-bottom: 16px;
+                alignment: start;
+                Sample { }
+            }
+        }
+    }
+}
+
+component Snippets inherits Rectangle {
+    callback picked(int);
+
+    width: 400px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Ink.line;
+    background: Ink.panel;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 6px;
+    drop-shadow-color: #00000066;
+    ScrollArea {
+        x: 6px;
+        y: 6px;
+        width: parent.width - 12px;
+        height: parent.height - 12px;
+        content-height: Code.snippets.length * 50px;
+        for snippet[index] in Code.snippets: Rectangle {
+            y: index * 50px;
+            height: 50px;
+            border-radius: 6px;
+            background: area.has-hover ? Ink.row : transparent;
+            accessible-role: button;
+            accessible-label: snippet.label;
+            accessible-action-default => { root.picked(index); }
+            Text { x: 12px; y: 7px; width: parent.width - 32px; text: snippet.label; font-family: Theme.body; font-size: 14px; font-weight: 600; color: Ink.text; overflow: elide; }
+            Text { x: 12px; y: 27px; width: parent.width - 32px; text: snippet.about; font-family: Theme.body; font-size: 12px; color: Ink.faint; overflow: elide; }
+            area := TouchArea { mouse-cursor: pointer; clicked => { root.picked(index); } }
+        }
+    }
+}
+
+export component EditorPage inherits Rectangle {
+    private property <bool> wide: root.width >= 860px;
+    private property <length> pad: 20px;
+    private property <length> top: 108px;
+    private property <length> inner: root.width - 2 * pad;
+    private property <length> floor: root.height - top - 16px;
+    private property <length> aside: clamp(inner * 0.34, 300px, 400px);
+    private property <bool> adding;
+
+    Rectangle {
+        x: pad;
+        y: 12px;
+        width: inner;
+        height: 44px;
+        name := Label { x: 0; width: min(self.preferred-width, parent.width - modes.width - keep.width - 48px); text: Workshop.name; heading: true; font-size: Theme.em(22px); }
+        if Workshop.unsaved: Rectangle { x: name.width + 8px; width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+        keep := HorizontalLayout {
+            x: parent.width - self.width;
+            y: 6px;
+            width: self.preferred-width;
+            height: 32px;
+            spacing: 8px;
+            modes := HorizontalLayout {
+                spacing: 8px;
+                Chip { label: "Code"; selected: !Workshop.visual; clicked => { Workshop.visual = false; } }
+                Chip { label: "Réglages"; selected: Workshop.visual; clicked => { Workshop.visual = true; } }
+            }
+            Rectangle { width: 8px; }
+            PillButton { label: Workshop.unsaved ? "Annuler" : "Fermer"; clicked => { Actions.leave-editor(); } }
+            PillButton { label: "Publier"; clicked => { Actions.publish-theme(); } }
+            PillButton { filled: true; label: "Enregistrer"; clicked => { Actions.save-theme(); } }
+        }
+    }
+    Rectangle {
+        x: pad;
+        y: 60px;
+        width: inner;
+        height: 36px;
+        HorizontalLayout {
+            x: 0;
+            y: 2px;
+            height: 32px;
+            spacing: 6px;
+            PillButton { label: "Ajouter"; clicked => { root.adding = !root.adding; } }
+            IconButton { glyph: Icons.undo; name: "Annuler (Ctrl + Z)"; enabled: Code.can-undo; clicked => { root.run(Deed.undo, 0); } }
+            IconButton { glyph: Icons.redo; name: "Refaire (Ctrl + Y)"; enabled: Code.can-redo; clicked => { root.run(Deed.redo, 0); } }
+            if !Workshop.visual: IconButton { glyph: Icons.tidy; name: "Mettre en forme (Ctrl + Maj + F)"; clicked => { root.run(Deed.tidy, 0); } }
+        }
+        HorizontalLayout {
+            x: parent.width - self.width;
+            y: 2px;
+            width: self.preferred-width;
+            height: 32px;
+            spacing: 6px;
+            IconButton { glyph: Icons.copies; name: "Copier le thème"; clicked => { Actions.copy-theme(); } }
+            IconButton { glyph: Icons.paste; name: "Coller un thème"; clicked => { Actions.paste-theme(); } }
+            PillButton { label: Workshop.file != "" ? "Rouvrir le fichier" : "Ouvrir dans mon logiciel"; clicked => { Actions.open-bench(); } }
+            if Workshop.file != "": PillButton { label: "Ne plus suivre"; clicked => { Actions.close-bench(); } }
+            PillButton { label: "Guide"; clicked => { Actions.open-guide(); } }
+        }
+    }
+
+    function run(deed: Deed, which: int) {
+        Actions.step(deed, which);
+        asked += 1;
+    }
+    private property <int> asked;
+
+    if !Workshop.visual: Rectangle {
+        private property <int> order: asked;
+        changed order => {
+            pane.take-focus();
+        }
+        x: pad;
+        y: top;
+        width: wide ? inner - aside - 12px : inner;
+        height: wide ? floor : floor * 0.6;
+        border-radius: 8px;
+        clip: true;
+        background: Ink.ground;
+        pane := CodePane { x: 0; y: 0; width: 100%; height: parent.height - faults.height; }
+        faults := Faults {
+            y: parent.height - self.height;
+            visited(index) => { root.run(Deed.visit, index); }
+            repaired(index) => { root.run(Deed.fix, index); }
+        }
+    }
+    if !Workshop.visual: Inspector {
+        x: wide ? root.width - pad - aside : pad;
+        y: wide ? top : top + floor * 0.6 + 12px;
+        width: wide ? aside : inner;
+        height: wide ? floor : floor * 0.4 - 12px;
+    }
+    if Workshop.visual: Settings { x: pad; y: top; width: inner; height: floor; wide: root.wide; }
+
+    if root.adding: TouchArea { clicked => { root.adding = false; } }
+    if root.adding: Snippets {
+        x: pad;
+        y: 98px;
+        height: min(root.height - 120px, Code.snippets.length * 50px + 12px);
+        picked(index) => { root.adding = false; root.run(Deed.snippet, index); }
+    }
+}

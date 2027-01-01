@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
@@ -9,6 +11,17 @@ pub struct Catalogue {
     pub official: Vec<Theme>,
     #[serde(default, deserialize_with = "understood")]
     pub community: Vec<Theme>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sources: BTreeMap<String, String>,
+}
+
+impl Catalogue {
+    pub fn source(&self, theme: &Theme) -> Option<&str> {
+        let source = self.sources.get(&theme.slug())?;
+        Theme::parse(source)
+            .is_ok_and(|parsed| parsed == *theme)
+            .then_some(source)
+    }
 }
 
 fn understood<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Theme>, D::Error> {
@@ -34,6 +47,21 @@ mod tests {
             .map(|theme| theme.name.as_str())
             .collect();
         assert_eq!(names, ["A", "C"]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_source_must_be_the_theme_it_claims_to_be() -> Result<(), serde_json::Error> {
+        let catalogue: Catalogue = serde_json::from_str(
+            r#"{"community":[{"name":"A"},{"name":"B"}],
+                "sources":{"a":"{\"name\":\"A\"} // moi","b":"{\"name\":\"X\"}"}}"#,
+        )?;
+        let sources: Vec<bool> = catalogue
+            .community
+            .iter()
+            .map(|theme| catalogue.source(theme).is_some())
+            .collect();
+        assert_eq!(sources, [true, false]);
         Ok(())
     }
 }

@@ -13,7 +13,7 @@ export component Bone inherits Rectangle {
     border-radius: 4px;
     background: Theme.text.with-alpha(Pulse.level * presence);
     init => { presence = 1; }
-    animate presence { duration: 180ms; delay: 90ms; }
+    animate presence { duration: Theme.pace * 180ms; delay: 90ms; }
 }
 
 export component SongBones inherits Rectangle {

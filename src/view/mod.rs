@@ -2,9 +2,12 @@ mod absence;
 mod artwork;
 mod bench;
 mod blocked;
+mod brushes;
 mod costume;
+mod desk;
 mod history;
 mod listening;
+mod manual;
 mod menus;
 mod navigation;
 mod nights;
@@ -16,6 +19,8 @@ mod rows;
 mod singing;
 mod sleep;
 mod staging;
+mod studio;
+mod tuners;
 mod twins;
 mod updates;
 mod web;
@@ -138,7 +143,8 @@ pub struct View {
 
 enum Undo {
     Ask(Query),
-    Theme(Box<Theme>),
+    Theme(Box<Theme>, String),
+    Wear(Box<Theme>),
     Ban(String),
 }
 
@@ -504,7 +510,8 @@ impl View {
         Session::get(&self.window).set_message(SharedString::default());
         match self.undo.take() {
             Some(Undo::Ask(query)) => self.ask(query),
-            Some(Undo::Theme(theme)) => self.bring_back(*theme),
+            Some(Undo::Theme(theme, source)) => self.bring_back(*theme, &source),
+            Some(Undo::Wear(theme)) => self.wear(*theme),
             Some(Undo::Ban(uri)) => self.lift_ban(&uri),
             None => {}
         }

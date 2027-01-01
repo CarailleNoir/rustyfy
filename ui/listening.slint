@@ -11,8 +11,8 @@ component Tile inherits Plaque {
     height: 92px;
     finish: Theme.tile;
     natural: Theme.corner(10px);
-    Label { x: 16px; y: 18px; width: root.width - 32px; height: 32px; text: figure.value; heading: true; font-size: 24px; }
-    Label { x: 16px; y: 52px; width: root.width - 24px; height: 20px; text: figure.label; font-size: 12px; color: Theme.subdued; }
+    Label { x: 16px; y: 18px; width: root.width - 32px; height: 32px; text: figure.value; heading: true; font-size: Theme.em(24px); }
+    Label { x: 16px; y: 52px; width: root.width - 24px; height: 20px; text: figure.label; font-size: Theme.em(12px); color: Theme.subdued; }
 }
 
 component Ranking inherits Rectangle {
@@ -21,7 +21,7 @@ component Ranking inherits Rectangle {
     in property <bool> round;
 
     height: 44px + rows.length * 56px;
-    Label { x: 0; y: 0; height: 32px; width: root.width; text: title; heading: true; font-size: 20px; }
+    Label { x: 0; y: 0; height: 32px; width: root.width; text: Theme.cased(title); heading: true; font-size: Theme.em(20px); }
     for row[index] in rows: Rectangle {
         y: 44px + index * 56px;
         height: 52px;
@@ -30,10 +30,10 @@ component Ranking inherits Rectangle {
         accessible-role: button;
         accessible-label: row.title;
         accessible-action-default => { Actions.open-listened(row.uri); }
-        Label { x: 0; width: 28px; horizontal-alignment: center; text: index + 1; strong: true; color: index == 0 ? Theme.accent : Theme.subdued; font-size: 16px; }
+        Label { x: 0; width: 28px; horizontal-alignment: center; text: index + 1; strong: true; color: index == 0 ? Theme.accent : Theme.subdued; font-size: Theme.em(16px); }
         Cover { x: 36px; width: 40px; height: 40px; source: row.cover; round: root.round; }
-        Label { x: 88px; y: 5px; height: 20px; width: root.width - 100px; text: row.title; font-size: 15px; }
-        Label { x: 88px; y: 24px; height: 16px; width: root.width - 100px; text: row.detail; font-size: 12px; color: Theme.subdued; }
+        Label { x: 88px; y: 5px; height: 20px; width: root.width - 100px; text: row.title; font-size: Theme.em(15px); }
+        Label { x: 88px; y: 24px; height: 16px; width: root.width - 100px; text: row.detail; font-size: Theme.em(12px); color: Theme.subdued; }
         Rectangle { x: 88px; y: 44px; width: (root.width - 100px) * row.share; height: 3px; border-radius: 1.5px; background: Theme.accent; opacity: 0.8; }
         area := TouchArea { mouse-cursor: pointer; clicked => { Actions.open-listened(row.uri); } }
     }
@@ -43,8 +43,8 @@ component Clock inherits Rectangle {
     private property <length> bar: root.width / 24;
 
     height: 168px;
-    Label { x: 0; y: 0; height: 32px; width: root.width; text: "Tes heures"; heading: true; font-size: 20px; }
-    Label { x: 120px; y: 4px; height: 26px; width: root.width - 120px; text: Listening.peak; horizontal-alignment: right; color: Theme.subdued; font-size: 13px; }
+    Label { x: 0; y: 0; height: 32px; width: root.width; text: Theme.cased("Tes heures"); heading: true; font-size: Theme.em(20px); }
+    Label { x: 120px; y: 4px; height: 26px; width: root.width - 120px; text: Listening.peak; horizontal-alignment: right; color: Theme.subdued; font-size: Theme.em(13px); }
     for share[hour] in Listening.hours: Rectangle {
         x: hour * bar;
         y: 40px;
@@ -58,7 +58,7 @@ component Clock inherits Rectangle {
             background: share > 0 ? Theme.accent : Theme.track;
             opacity: share > 0 ? 0.45 + 0.55 * share : 0.5;
         }
-        if mod(hour, 6) == 0 || hour == 23: Label { x: hour == 23 ? parent.width - 40px : 0px; y: 102px; width: 40px; height: 16px; horizontal-alignment: hour == 23 ? right : left; text: hour + " h"; font-size: 11px; color: Theme.subdued; }
+        if mod(hour, 6) == 0 || hour == 23: Label { x: hour == 23 ? parent.width - 40px : 0px; y: 102px; width: 40px; height: 16px; horizontal-alignment: hour == 23 ? right : left; text: hour + " h"; font-size: Theme.em(11px); color: Theme.subdued; }
     }
 }
 
@@ -78,7 +78,7 @@ export component ListeningPage inherits Rectangle {
     if !empty: scroll := ScrollArea {
         content-height: recent-top + 44px + Listening.recent.length * Theme.row + 88px;
 
-        Label { x: inset; y: 32px; height: 40px; width: room; text: "Tes écoutes"; heading: true; font-size: 32px; }
+        Label { x: inset; y: 32px; height: 40px; width: room; text: Theme.cased("Tes écoutes"); heading: true; font-size: Theme.em(32px); }
         HorizontalLayout {
             x: inset;
             y: 88px;
@@ -95,7 +95,7 @@ export component ListeningPage inherits Rectangle {
         Ranking { x: inset; y: ranks; width: wide ? (room - 32px) / 2 : room; title: "Tes artistes"; rows: Listening.artists; round: true; }
         Ranking { x: wide ? inset + (room + 32px) / 2 : inset; y: wide ? ranks : ranks + 56px + Listening.artists.length * 56px; width: wide ? (room - 32px) / 2 : room; title: "Tes titres"; rows: Listening.songs; }
         Clock { x: inset; y: clock-top; width: room; }
-        Label { x: inset; y: recent-top; height: 32px; width: room; text: "Écoutés récemment"; heading: true; font-size: 20px; }
+        Label { x: inset; y: recent-top; height: 32px; width: room; text: Theme.cased("Écoutés récemment"); heading: true; font-size: Theme.em(20px); }
         SongTable {
             x: inset;
             y: recent-top + 44px;
@@ -105,7 +105,7 @@ export component ListeningPage inherits Rectangle {
             scrolled: scroll.offset - recent-top - 44px;
             window: root.height;
         }
-        Label { x: inset; y: recent-top + 44px + Listening.recent.length * Theme.row + 28px; height: 32px; width: room - 180px; text: "Compté et gardé seulement sur ce PC."; font-size: 12px; color: Theme.subdued; }
+        Label { x: inset; y: recent-top + 44px + Listening.recent.length * Theme.row + 28px; height: 32px; width: room - 180px; text: "Compté et gardé seulement sur ce PC."; font-size: Theme.em(12px); color: Theme.subdued; }
         eraser := PillButton {
             in-out property <bool> asked;
             x: root.width - inset - self.width;
@@ -125,7 +125,7 @@ export component ListeningPage inherits Rectangle {
         alignment: center;
         spacing: 12px;
         HorizontalLayout { alignment: center; Icon { glyph: Icons.clock; size: 48px; tint: Theme.accent; } }
-        Label { horizontal-alignment: center; heading: true; font-size: 24px; text: Preferences.journal ? "Rien écouté pour le moment" : "L'historique est coupé"; }
+        Label { horizontal-alignment: center; heading: true; font-size: Theme.em(24px); text: Preferences.journal ? "Rien écouté pour le moment" : "L'historique est coupé"; }
         Label { horizontal-alignment: center; color: Theme.subdued; text: Preferences.journal ? "Tes titres apparaissent ici après 30 secondes d'écoute." : "Tu peux le rallumer dans les paramètres."; }
     }
 }

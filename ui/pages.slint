@@ -30,7 +30,7 @@ component Shortcut inherits Plaque {
         }
     }
     Cover { x: 0; width: 48px; height: 48px; radius: 0px; source: entry.cover; liked: entry.liked; }
-    Label { x: 56px; width: root.width - 64px - (root.lit ? 40px : 0px); text: entry.title; strong: true; }
+    Label { x: 56px; width: root.width - 64px - (root.lit ? 40px : 0px); text: entry.title; strong: true; color: Theme.ink(Theme.tile, Theme.tones, root.lit); }
     if root.lit: Plaque {
         x: root.width - 40px;
         width: 32px;
@@ -57,11 +57,11 @@ component Shortcut inherits Plaque {
 
 export component HomePage inherits Rectangle {
     private property <int> columns: root.width >= 760px ? 4 : 2;
-    private property <int> tiles: Home.filter == HomeFilter.podcasts ? 0 : Home.shortcuts.length;
-    private property <bool> bare: Home.shortcuts.length == 0;
+    private property <int> tiles: Home.filter == HomeFilter.podcasts || Theme.hide-shortcuts ? 0 : Home.shortcuts.length;
+    private property <bool> bare: Home.shortcuts.length == 0 && !Theme.hide-shortcuts;
     private property <bool> waiting: Home.music.length == 0 && !Home.complete;
     private property <int> lines: ceil((bare ? 8 : tiles) / columns);
-    private property <length> tile-width: (root.width - 80px - (columns - 1) * 8px) / columns;
+    private property <length> tile-width: (root.width - 2 * Theme.page-margin - (columns - 1) * 8px) / columns;
     private property <length> shelves-top: 68px + lines * 56px + 24px;
     private property <length> shelf-height: Theme.card-in(root.width) + 158px;
     private property <int> lead: Home.mixes-awaited && !waiting && Home.filter != HomeFilter.podcasts ? 1 : 0;
@@ -73,7 +73,7 @@ export component HomePage inherits Rectangle {
         content-height: shelves-top + shelf-count * shelf-height + 24px;
 
         HorizontalLayout {
-            x: 40px;
+            x: Theme.page-margin;
             y: 20px;
             height: 32px;
             spacing: 8px;
@@ -82,7 +82,7 @@ export component HomePage inherits Rectangle {
             if Preferences.podcasts: Chip { label: "Podcasts"; selected: Home.filter == HomeFilter.podcasts; clicked => { Home.filter = HomeFilter.podcasts; scroll.reset(); } }
         }
         for index in bare ? 8 : 0: Bone {
-            x: 40px + mod(index, columns) * (tile-width + 8px);
+            x: Theme.page-margin + mod(index, columns) * (tile-width + 8px);
             y: 68px + floor(index / columns) * 56px;
             width: tile-width;
             height: 48px;
@@ -94,8 +94,8 @@ export component HomePage inherits Rectangle {
             cover-size: Theme.card-in(root.width);
         }
         for entry[index] in Home.shortcuts: Shortcut {
-            visible: Home.filter != HomeFilter.podcasts;
-            x: 40px + mod(index, columns) * (tile-width + 8px);
+            visible: tiles > 0;
+            x: Theme.page-margin + mod(index, columns) * (tile-width + 8px);
             y: 68px + floor(index / columns) * 56px;
             width: tile-width;
             entry: entry;
@@ -127,7 +127,7 @@ component Sticky inherits Rectangle {
     if Theme.scenic: Rectangle { y: root.height - 1px; height: 1px; background: Theme.line; }
     TouchArea { }
     PlayButton { x: inset; playing: root.playing; clicked => { root.toggled(); } }
-    Label { x: inset + 64px; width: root.width - 2 * inset - 64px; text: title; heading: true; font-size: 24px; }
+    Label { x: inset + 64px; width: root.width - 2 * inset - 64px; text: Theme.cased(title); heading: true; font-size: Theme.em(24px); }
 }
 
 component Column inherits Rectangle {
@@ -153,10 +153,13 @@ export component CollectionPage inherits Rectangle {
     private property <color> wash: Theme.wash(Page.header.tint);
     private property <bool> wide: root.width >= 720px;
     private property <length> picture: wide ? 192px : 128px;
-    private property <length> header-height: picture + 58px;
-    private property <length> inset: wide ? 24px : 16px;
-    private property <length> text-x: inset + picture + (wide ? 24px : 16px);
+    private property <bool> centred: Theme.header-center;
+    private property <length> header-height: picture + (centred ? 66px + words.preferred-height : 58px);
+    private property <length> inset: wide ? Theme.page-margin * 0.6 : 16px;
+    private property <length> text-x: centred ? inset : inset + picture + (wide ? 24px : 16px);
     private property <length> text-width: root.width - text-x - inset;
+    private property <length> tools-width: artist ? 164px + follow-width : Page.header.savable ? 176px : 96px;
+    private property <length> tools-x: centred && root.width >= 600px ? (root.width - tools-width) / 2 : inset;
     private property <length> title-size: !wide ? (artist ? 48px : 32px) : Page.header.title.character-count <= 14 ? 72px : Page.header.title.character-count <= 26 ? 48px : 32px;
     private property <length> songs-top: header-height + (artist ? 128px : 136px);
     private property <int> song-limit: artist ? 5 : 100000;
@@ -206,32 +209,34 @@ export component CollectionPage inherits Rectangle {
         if Theme.scenic && Theme.gradients: Rectangle { y: 0; height: header-height + 200px; background: @linear-gradient(180deg, wash.with-alpha(0.6) 0%, wash.with-alpha(0) 100%); }
 
         Rectangle {
-            x: inset;
+            x: centred ? (root.width - picture) / 2 : inset;
             y: 42px;
             width: picture;
             height: picture;
-            border-radius: artist ? picture / 2 : Theme.cover-radius;
+            border-radius: artist ? picture / 2 : Theme.jacket(picture, Theme.cover-radius);
             background: Theme.scenic ? transparent : Theme.menu;
             drop-shadow-blur: 24px;
             drop-shadow-color: Theme.shadow;
             Cover { source: Page.cover; round: artist; liked: Page.header.liked; }
             if Page.loading && Page.cover.width == 0 && !Page.header.liked: Bone { border-radius: parent.border-radius; }
         }
-        VerticalLayout {
+        words := VerticalLayout {
+            private property <TextHorizontalAlignment> side: centred ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
             x: text-x;
-            y: 42px;
+            y: centred ? picture + 62px : 42px;
             width: text-width;
-            height: picture;
+            height: centred ? self.preferred-height : picture;
             alignment: end;
             spacing: 4px;
-            if !artist: Label { text: Page.header.category; height: 20px; }
+            if !artist: Label { text: Page.header.category; height: 20px; horizontal-alignment: words.side; }
             if Page.loading && Page.header.title == "": Rectangle {
                 height: title-size;
-                Bone { x: 0; width: min(parent.width, 340px); height: title-size * 0.7; }
+                Bone { x: centred ? (parent.width - self.width) / 2 : 0px; width: min(parent.width, 340px); height: title-size * 0.7; }
             }
             Label {
-                text: Page.header.title;
+                text: Theme.cased(Page.header.title);
                 heading: true;
+                horizontal-alignment: words.side;
                 font-weight: min(900, Theme.title-weight + 100);
                 font-size: title-size;
                 height: Page.header.title == "" ? 0px : max(title-size * 1.25, self.preferred-height);
@@ -239,28 +244,29 @@ export component CollectionPage inherits Rectangle {
             if artist && Page.header.verified: HorizontalLayout {
                 spacing: 8px;
                 height: 24px;
+                alignment: centred ? LayoutAlignment.center : LayoutAlignment.start;
                 Icon { glyph: Icons.verified; size: 24px; tint: Theme.verified; }
                 Label { text: "Profil vérifié par Spotify"; strong: true; }
             }
-            if Page.header.description != "" && wide: Label { text: Page.header.description; height: 20px; color: Theme.text.with-alpha(0.7); }
+            if Page.header.description != "" && wide: Label { text: Page.header.description; height: 20px; horizontal-alignment: words.side; color: Theme.text.with-alpha(0.7); }
             HorizontalLayout {
                 height: 24px;
-                alignment: start;
+                alignment: centred ? LayoutAlignment.center : LayoutAlignment.start;
                 if Page.loading && Page.header.detail == "": Rectangle { width: 170px; Bone { x: 0; width: 160px; height: 13px; } }
                 if Page.header.owner != "": Label { text: Page.header.owner; strong: true; }
-                Label { text: (Page.header.owner != "" && Page.header.detail != "" ? " • " : "") + Page.header.detail; color: artist ? Theme.text : Theme.text.with-alpha(0.7); font-size: artist ? 16px : 14px; }
+                Label { text: (Page.header.owner != "" && Page.header.detail != "" ? " • " : "") + Page.header.detail; color: artist ? Theme.text : Theme.text.with-alpha(0.7); font-size: Theme.em(artist ? 16px : 14px); }
             }
         }
 
         PlayButton {
-            x: inset;
+            x: tools-x;
             y: header-height + 16px;
             enabled: Session.ready;
             playing: current;
             clicked => { root.toggle(); }
         }
         IconButton {
-            x: inset + 64px;
+            x: tools-x + 64px;
             y: header-height + 24px;
             glyph: Icons.shuffle;
             size: 24px;
@@ -270,7 +276,7 @@ export component CollectionPage inherits Rectangle {
             clicked => { Actions.toggle-shuffle(); }
         }
         if Page.header.savable && !artist: IconButton {
-            x: inset + 104px;
+            x: tools-x + 104px;
             y: header-height + 24px;
             glyph: Page.header.saved ? Icons.added : Icons.add;
             size: 24px;
@@ -279,7 +285,7 @@ export component CollectionPage inherits Rectangle {
             clicked => { Actions.set-saved(Page.header.uri, !Page.header.saved); }
         }
         if Page.header.savable: more := IconButton {
-            x: inset + (artist ? 132px + follow-width : 144px);
+            x: tools-x + (artist ? 132px + follow-width : 144px);
             y: header-height + 24px;
             glyph: Icons.more;
             size: 24px;
@@ -287,21 +293,21 @@ export component CollectionPage inherits Rectangle {
             clicked => { Actions.open-entry-menu(Page.header.uri, more.absolute-position.x, more.absolute-position.y + 40px); }
         }
         if artist: PillButton {
-            x: inset + 110px;
+            x: tools-x + 110px;
             y: header-height + 24px;
             label: Page.header.saved ? "Abonné" : "S'abonner";
             clicked => { Actions.set-saved(Page.header.uri, !Page.header.saved); }
         }
 
-        if artist: Label { x: inset; y: header-height + 84px; height: 36px; text: "Populaires"; heading: true; font-size: 24px; }
+        if artist: Label { x: inset; y: header-height + 84px; height: 36px; text: Theme.cased("Populaires"); heading: true; font-size: Theme.em(24px); }
         if !artist: Rectangle {
             x: inset;
             y: header-height + 88px;
             width: root.width - 2 * inset;
             height: 36px;
-            Label { x: 8px; width: 33px; text: "#"; color: Theme.subdued; horizontal-alignment: center; }
-            Column { x: 49px; label: Page.sort == SortKey.artist ? "Artiste" : "Titre"; key: Page.sort == SortKey.artist ? SortKey.artist : SortKey.title; chosen => { root.arrange(self.key); } }
-            if root.width - 2 * inset >= 640px: Column { x: parent.width * 0.56; label: "Album"; key: SortKey.album; chosen => { root.arrange(SortKey.album); } }
+            if !Theme.hide-numbers: Label { x: 8px; width: 33px; text: "#"; color: Theme.subdued; horizontal-alignment: center; }
+            Column { x: Theme.hide-numbers ? 8px : 49px; label: Page.sort == SortKey.artist ? "Artiste" : "Titre"; key: Page.sort == SortKey.artist ? SortKey.artist : SortKey.title; chosen => { root.arrange(self.key); } }
+            if root.width - 2 * inset >= 640px && !Theme.hide-album: Column { x: parent.width * 0.56; label: "Album"; key: SortKey.album; chosen => { root.arrange(SortKey.album); } }
             Column { x: parent.width - 86px; width: 48px; glyph: Icons.clock; label: "Durée"; key: SortKey.duration; chosen => { root.arrange(SortKey.duration); } }
             Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
         }
@@ -326,7 +332,7 @@ export component CollectionPage inherits Rectangle {
             horizontal-alignment: right;
             text: Page.songs.length + " sur " + Page.total;
             color: Theme.subdued;
-            font-size: 13px;
+            font-size: Theme.em(13px);
         }
 
         SongTable {
@@ -357,7 +363,7 @@ export component CollectionPage inherits Rectangle {
             width: root.width - 2 * inset;
             text: Page.header.footer;
             font-family: Theme.body;
-            font-size: 12px;
+            font-size: Theme.em(12px);
             font-weight: Theme.weight;
             color: Theme.subdued;
             wrap: word-wrap;
@@ -395,7 +401,7 @@ component EntryGrid inherits Rectangle {
 }
 
 export component SearchPage inherits Rectangle {
-    private property <length> inset: root.width >= 720px ? 24px : 16px;
+    private property <length> inset: root.width >= 720px ? Theme.page-margin * 0.6 : 16px;
     private property <bool> everything: Results.filter == SearchFilter.all;
     private property <length> best-height: everything && Results.best.uri != "" ? 128px : 0px;
     private property <length> featured-height: everything ? Results.featured.length * 268px : 0px;
@@ -425,7 +431,7 @@ export component SearchPage inherits Rectangle {
             lit: best.has-hover;
             best := TouchArea { mouse-cursor: pointer; clicked => { Actions.open(Results.best.uri); } }
             Cover { x: 16px; width: 72px; height: 72px; source: Results.best.cover; round: Results.best.round; }
-            Label { x: 112px; y: 28px; height: 26px; width: parent.width - 190px; text: Results.best.title; heading: true; font-size: 20px; }
+            Label { x: 112px; y: 28px; height: 26px; width: parent.width - 190px; text: Theme.cased(Results.best.title); heading: true; font-size: Theme.em(20px); }
             Label { x: 112px; y: 54px; height: 22px; text: Results.best.subtitle; color: Theme.subdued; }
             PlayButton {
                 private property <bool> loaded: Player.hosts(Results.best.uri, Results.best.title);
@@ -463,7 +469,7 @@ export component SearchPage inherits Rectangle {
             Bone { x: inset; y: 64px; width: root.width - 2 * inset; height: 104px; border-radius: 6px; }
             SongBones { x: inset; y: 192px; width: root.width - 2 * inset; pitch: 64px; bare: true; count: clamp(floor((root.height - 192px) / 64px), 1, 12); }
         }
-        if !Page.loading && !Page.failed && Results.songs.length == 0 && Results.best.uri == "": Label { x: inset + 8px; y: 72px; height: 32px; text: "Aucun résultat pour « " + Results.text + " »"; heading: true; font-size: 20px; }
+        if !Page.loading && !Page.failed && Results.songs.length == 0 && Results.best.uri == "": Label { x: inset + 8px; y: 72px; height: 32px; text: "Aucun résultat pour « " + Results.text + " »"; heading: true; font-size: Theme.em(20px); }
     }
 
     Rectangle {

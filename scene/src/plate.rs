@@ -2,7 +2,7 @@ use rustyfy_theme::{Palette, Plate};
 
 use crate::Area;
 use crate::brush::{Brush, Tint};
-use crate::canvas::{Canvas, Rgb};
+use crate::canvas::{Canvas, Rgb, saturated};
 use crate::legible::Guard;
 use crate::math::{ease, index, mix, whole};
 
@@ -14,6 +14,7 @@ const SUN: (f32, f32) = (-0.5, -0.866);
 const RIM: f32 = 1.6;
 const GLOW: f32 = 0.22;
 const WHITE: Rgb = [255.0; 3];
+const CLEAR: f32 = 3.0;
 
 pub struct Glass {
     pub blur: f32,
@@ -31,6 +32,14 @@ pub struct Glass {
     border_tint: Tint,
     shadow: f32,
     shadow_tint: Tint,
+    guard: Guard,
+    clear: bool,
+}
+
+pub struct Behind<'a> {
+    pub canvas: &'a Canvas,
+    pub cell: f32,
+    pub sharp: Option<&'a [Rgb]>,
 }
 
 struct Spot {
@@ -39,14 +48,7 @@ struct Spot {
 }
 
 impl Glass {
-    pub fn new(
-        plate: &Plate,
-        palette: &Palette,
-        area: Area,
-        scale: f32,
-        backdrop: &Canvas,
-    ) -> Self {
-        debug_assert_ne!(backdrop.pixels.len(), 0);
+    pub fn new(plate: &Plate, palette: &Palette, area: Area, scale: f32, guard: Guard) -> Self {
         let area = Area {
             x: (area.x * scale).round(),
             y: (area.y * scale).round(),
@@ -77,6 +79,8 @@ impl Glass {
             border_tint: Tint::of(plate.border_fill, palette),
             shadow: f32::from(plate.shadow) * scale,
             shadow_tint: Tint::of(plate.shadow_fill, palette),
+            guard,
+            clear: f32::from(plate.blur) < CLEAR,
         }
     }
 
@@ -125,13 +129,14 @@ impl Glass {
         }
     }
 
-    pub fn paint(&self, y: f32, colors: &mut [Rgb], behind: &Canvas, cell: f32, guard: &Guard) {
+    pub fn paint(&self, y: f32, colors: &mut [Rgb], behind: &Behind<'_>) {
         if y < self.area.y || y > self.area.y + self.area.height {
             return;
         }
         let from = index(self.area.x);
         let to = index(self.area.x + self.area.width).min(colors.len());
         for (x, color) in colors.iter_mut().enumerate().take(to).skip(from) {
+            let sharp = behind.sharp.and_then(|sharp| sharp.get(x).copied());
             let x = whole(x) + 0.5;
             let spot = self.spot(x, y);
             let covered = (spot.inside + 0.5).clamp(0.0, 1.0);
@@ -139,14 +144,18 @@ impl Glass {
                 continue;
             }
             let near = 1.0 - (spot.inside / self.edge).clamp(0.0, 1.0);
-            let seen = self.seen(x, y, near, &spot, behind, cell);
+            let seen = match sharp.filter(|_| self.clear && (near <= 0.0 || self.bend <= 0.0)) {
+                Some(color) => saturated(color, self.saturation),
+                None => self.seen(x, y, near, &spot, behind),
+            };
             let tint = self.brush.at(x - self.area.x, y - self.area.y);
-            let glass = self.polished(guard.protect(tint.over(seen)), near, &spot);
+            let glass = self.polished(self.guard.protect(tint.over(seen)), near, &spot);
             *color = mix(*color, glass, covered);
         }
     }
 
-    fn seen(&self, x: f32, y: f32, near: f32, spot: &Spot, behind: &Canvas, cell: f32) -> Rgb {
+    fn seen(&self, x: f32, y: f32, near: f32, spot: &Spot, behind: &Behind<'_>) -> Rgb {
+        let (behind, cell) = (behind.canvas, behind.cell);
         if near <= 0.0 || self.bend <= 0.0 {
             return behind.sample(x / cell, y / cell);
         }

@@ -50,6 +50,17 @@ pub fn dress(window: &AppWindow, engine: &Path) {
     }
 }
 
+pub fn names() -> Vec<String> {
+    let mut names: Vec<String> = shared_collection()
+        .family_names()
+        .filter(|name| !name.starts_with(['@', '.']) && ![BODY, TITLE].contains(name))
+        .map(str::to_owned)
+        .collect();
+    names.sort_by_key(|name| name.to_lowercase());
+    names.dedup();
+    names
+}
+
 fn register(engine: &Path) -> Option<()> {
     let mut archive = zip::ZipArchive::new(File::open(engine.join(RESOURCES)).ok()?).ok()?;
     let mut collection = shared_collection();

@@ -7,7 +7,7 @@ export component Section inherits VerticalLayout {
 
     padding-top: 28px;
     spacing: 4px;
-    Label { height: 32px; text: title; strong: true; font-size: 16px; }
+    Label { height: 32px; text: title; strong: true; font-size: Theme.em(16px); }
     @children
 }
 
@@ -20,7 +20,7 @@ export component Line inherits Rectangle {
 
     height: detail != "" ? 38px + max(18px, tale) : 40px;
     Label { x: 0; y: detail != "" ? 8px : (root.height - 20px) / 2; width: root.width - reserved; height: 20px; text: label; }
-    about := Text { x: 0; y: 28px; width: root.width - reserved; height: max(18px, tale); text: detail; font-family: Theme.body; font-size: 12px; color: Theme.subdued; wrap: word-wrap; overflow: elide; }
+    about := Text { x: 0; y: 28px; width: root.width - reserved; height: max(18px, tale); text: detail; font-family: Theme.body; font-size: Theme.em(12px); color: Theme.subdued; wrap: word-wrap; overflow: elide; }
     @children
 }
 
@@ -52,7 +52,7 @@ export component Sheet inherits Rectangle {
             alignment: start;
             padding-top: 32px;
             padding-bottom: 40px;
-            Label { height: 40px; text: title; heading: true; font-size: 32px; }
+            Label { height: 40px; text: Theme.cased(title); heading: true; font-size: Theme.em(32px); }
             @children
         }
     }
@@ -87,7 +87,7 @@ export component Options inherits Line {
 
 export component Note inherits Text {
     font-family: Theme.body;
-    font-size: 12px;
+    font-size: Theme.em(12px);
     color: Theme.subdued;
     wrap: word-wrap;
 }

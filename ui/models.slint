@@ -16,6 +16,9 @@ export enum DialogKind { closed, edit, delete, duplicates }
 export enum UpdateMode { automatic, ask, never }
 export enum UpdateState { idle, checking, current, available, downloading, ready, failed }
 export enum ThemeShelf { official, community, mine }
+export enum TunerKind { heading, number, paint, choice, words, toggle, line, font, list }
+export enum PassageKind { title, heading, text, point, row, code, setting }
+export enum Deed { typed, moved, press, enter, erase, indent, outdent, undo, redo, duplicate, comment, up, down, tidy, suggest, accept, dismiss, snippet, fix, visit }
 export enum CatalogueState { idle, loading, loaded, failed }
 export enum DiscordState { off, unnamed, refused, searching, connected }
 export enum ActivityName { application, title, artist }
@@ -114,6 +117,7 @@ export struct Blocked {
 }
 
 export struct ThemeCard {
+    shelf: ThemeShelf,
     place: int,
     name: string,
     author: string,
@@ -125,54 +129,123 @@ export struct ThemeCard {
     text: color,
     subdued: color,
     accent: color,
+    on-accent: color,
+    library-text: color,
+    player-text: color,
+    play: brush,
+    chip: brush,
+    tile: brush,
+    bar: brush,
+    rail: color,
     panel-radius: length,
     cover-radius: length,
+    button-radius: length,
+    gap: length,
+    margin: length,
+    spread: float,
+    round-covers: bool,
     library-right: bool,
     player-top: bool,
+    header-center: bool,
+    font: string,
+    title-weight: int,
+    title-case: int,
+    title-italic: bool,
+    scenic: bool,
+    living: bool,
     scene: image,
     active: bool,
     nightly: bool,
 }
 
-export struct Swatch {
-    label: string,
-    detail: string,
-    shade: color,
-    code: string,
+export struct CodeRun {
+    column: int,
+    text: string,
+    tint: int,
 }
 
-export struct Dial {
+export struct CodeLine {
+    runs: [CodeRun],
+    shades: [color],
+    indent: int,
+    fault: int,
+    from: int,
+    length: int,
+}
+
+export struct CodeHint {
     label: string,
     detail: string,
-    value: int,
+    about: string,
+    kind: int,
+    shaded: bool,
+    shade: color,
+}
+
+export struct CodeFault {
+    line: int,
+    message: string,
+    grave: bool,
+    fix: string,
+}
+
+export struct Hand {
+    text: string,
+    anchor: int,
+    caret: int,
+    taken: bool,
+}
+
+export struct Option {
+    name: string,
+    label: string,
+    chosen: bool,
+}
+
+export struct Stop {
+    code: string,
+    shade: color,
+    strength: int,
+}
+
+export struct Tuner {
+    path: string,
+    label: string,
+    about: string,
+    kind: TunerKind,
+    own: bool,
+    value: string,
+    usual: string,
+    number: int,
     least: int,
     most: int,
     unit: string,
+    on: bool,
+    options: [Option],
+    stops: [Stop],
+    sheer: bool,
+    graded: bool,
 }
 
-export struct Setting {
-    key: string,
-    values: string,
-    usual: string,
-    about: string,
+export struct Tab {
+    name: string,
+    detail: string,
 }
 
-export struct Chapter {
-    key: string,
-    title: string,
-    about: string,
-    members: [Setting],
-    settings: [Setting],
-}
-
-export struct Example {
-    title: string,
-    code: string,
+export struct Passage {
+    kind: PassageKind,
+    left: string,
+    right: string,
+    detail: string,
+    path: string,
 }
 
 export global Guide {
-    in property <[Chapter]> chapters;
-    in property <[Example]> examples;
+    in property <[Tab]> chapters;
+    in property <int> chapter;
+    in property <[Passage]> passages;
+    in-out property <string> words;
+    in property <int> found;
 }
 
 export global Session {
@@ -408,31 +481,52 @@ export global Discord {
 
 export global Workshop {
     in-out property <ThemeShelf> shelf: ThemeShelf.official;
-    in property <[ThemeCard]> official;
-    in property <[ThemeCard]> community;
-    in property <[ThemeCard]> mine;
+    in property <[ThemeCard]> shown;
+    in property <ThemeCard> worn;
+    in property <int> officials;
+    in property <int> communals;
+    in property <int> owned;
     in property <CatalogueState> catalogue;
-    in property <string> name;
-    in property <string> author;
-    in property <string> description;
-    in property <string> font;
-    in property <[Swatch]> swatches;
-    in property <[Dial]> dials;
-    in property <bool> library-right;
-    in property <bool> player-top;
-    in property <bool> gradients;
-    in property <string> warning;
-    in property <string> file;
-    in property <string> fault;
-    in property <[Dial]> glass-dials;
-    in property <int> backdrop;
     in property <bool> wallpapers-available;
     in-out property <float> veil: 0.8;
     in-out property <string> words;
     in-out property <int> family;
+    in-out property <int> hue;
     in property <string> day;
     in property <string> night;
-    in property <int> total;
+
+    in property <string> name;
+    in property <bool> unsaved;
+    in property <string> file;
+    in-out property <bool> visual;
+    in property <[Tab]> chapters;
+    in property <int> chapter;
+    in property <[Tab]> members;
+    in property <int> member;
+    in property <string> about;
+    in property <[Tuner]> tuners;
+    in property <[string]> fonts;
+}
+
+export global Code {
+    in property <int> revision;
+    in property <[CodeLine]> lines;
+    in property <int> widest;
+    in property <[CodeHint]> hints;
+    in property <int> hint-line;
+    in property <int> hint-column;
+    in property <[CodeFault]> faults;
+    in property <int> grave;
+    in property <string> title;
+    in property <string> about;
+    in property <string> path;
+    in property <[Tuner]> spot;
+    in property <int> line;
+    in property <int> column;
+    in property <[CodeHint]> snippets;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in-out property <length> size: 13px;
 }
 
 export global Actions {
@@ -471,10 +565,24 @@ export global Actions {
     callback toggle-mini();
     callback open-guide();
     callback copy-guide();
-    callback try-example(string);
     callback open-bench();
-    callback set-backdrop(int);
-    callback set-glass-dial(int, int);
+    callback themes-visible(int, int);
+    callback work(Deed, int, string, Hand) -> Hand;
+    callback script() -> Hand;
+    callback step(Deed, int);
+    callback tune(string, int, string);
+    callback shade(string, int, color, int);
+    callback grow(string);
+    callback drop(string, int);
+    callback untune(string);
+    callback open-chapter(int);
+    callback open-member(int);
+    callback close-bench();
+    callback read-guide(int);
+    callback search-guide(string);
+    callback try-example(string);
+    callback copy-example(string);
+    callback insert-setting(string);
     callback open-music-folder();
     callback frost();
     callback thaw();
@@ -523,11 +631,6 @@ export global Actions {
     callback modify-theme(ThemeShelf, int);
     callback delete-theme(int);
     callback new-theme();
-    callback set-swatch(int, color);
-    callback set-swatch-code(int, string);
-    callback set-dial(int, int);
-    callback set-theme-text(string, string, string, string);
-    callback set-theme-layout(bool, bool, bool);
     callback save-theme();
     callback leave-editor();
     callback publish-theme();

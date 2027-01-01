@@ -1,0 +1,47 @@
+{
+  "name": "Ruche",
+  "author": "Rustyfy",
+  "description": "Des alvéoles, du miel et une lumière chaude",
+  "vars": {
+    "miel": "#ffb52e"
+  },
+  "colors": {
+    "window": "#140d02",
+    "panel": "#1f1504",
+    "surface": "#2e2008",
+    "raised": "#40300f",
+    "menu": "#271b06",
+    "selected": "#54401a",
+    "text": "#fff4dc",
+    "subdued": "#d9bd85",
+    "track": "#5c4720",
+    "accent": "$miel",
+    "on-accent": "readable($miel)"
+  },
+  "shape": { "panels": 22, "covers": 14, "gap": 12 },
+  "layout": { "player-margin": 12, "player-width": 90, "player-order": "mirror" },
+  "backdrop": {
+    "fill": ["#3a2503", "#140d02"],
+    "gradient": "radial",
+    "pattern": "hexagons",
+    "pattern-fill": "$miel 26%",
+    "pattern-size": 54,
+    "pattern-width": 2,
+    "lights": [
+      { "color": "$miel 45%", "x": 85, "y": 10, "size": 35 },
+      { "color": "#ff7a1a 30%", "x": 10, "y": 95, "size": 40 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": "panel 78%", "blur": 10, "shine": 25 },
+    "player": { "fill": "panel 86%", "radius": 30, "shadow": 24 }
+  },
+  "parts": {
+    "play": { "fill": ["lighter($miel, 30)", "$miel"] },
+    "player-play": { "fill": "$miel" },
+    "chips": { "active": "$miel" },
+    "rows": { "hover": "$miel 14%", "active": "$miel 24%" }
+  },
+  "bars": { "style": "dots", "height": 7, "fill": "$miel", "hover": "lighter($miel, 40)", "knob": "never" },
+  "lyrics": { "active": "$miel", "fill": ["#3a2503", "#140d02"] }
+}

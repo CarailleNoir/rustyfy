@@ -1,15 +1,29 @@
-import { Theme } from "theme.slint";
+import { Theme, Tones } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Session, Page, PageKind, Player, Queue, SidePanel, RepeatMode, Menu, MenuKind, Actions } from "models.slint";
 import { IconButton, Label, Link, PlayButton, Cover, Progress, Slider } from "widgets.slint";
 
 export component PlayerBar inherits Rectangle {
+    private property <Tones> tones: Theme.player-tones;
+    private property <bool> leading: Theme.player-order == 1;
+    private property <bool> mirrored: Theme.player-order == 2;
+    private property <bool> edged: Theme.progress-edge;
+    private property <length> picture: root.height - 32px;
     private property <length> middle: clamp(root.width * 0.4, 280px, 722px);
-    private property <length> middle-x: (root.width - middle) / 2;
-    private property <length> bar: min(middle - 122px, 620px, root.width - 658px);
+    private property <length> bar: leading ? clamp(root.width * 0.3 - 112px, 120px, 480px) : min(middle - 122px, 620px, root.width - 658px);
+    private property <length> centre: leading ? 16px + (edged ? 112px : bar / 2 + 56px) : root.width / 2;
+    private property <length> controls-y: (root.height - (edged ? 32px : 56px)) / 2;
+    private property <bool> spacious: root.width >= 940px;
+    private property <length> tools-x: mirrored ? (spacious ? 16px : -16px) : root.width - 297px;
+    private property <length> told: max(name.width, author.width);
+    private property <length> span: picture + 16px + told + (Player.controllable ? 44px : 0px);
+    private property <length> after: centre + (edged ? (root.width >= 900px ? 220px : 132px) : bar / 2 + 80px);
+    private property <length> info-x: mirrored ? root.width - 16px - span : leading ? after : 16px;
+    private property <length> text-x: info-x + picture + 16px;
+    private property <length> text-room: leading ? tools-x + (spacious ? 0px : 32px) - after - picture - 72px : (root.width - middle) / 2 - picture - 84px;
     private property <float> remembered: 0.5;
 
-    height: 88px;
+    height: Theme.player-height;
 
     Timer {
         interval: 1s;
@@ -18,9 +32,9 @@ export component PlayerBar inherits Rectangle {
     }
 
     if Player.present: Cover {
-        x: 16px;
-        width: 56px;
-        height: 56px;
+        x: info-x;
+        width: picture;
+        height: picture;
         source: Player.cover;
         accessible-role: button;
         accessible-label: "En cours de lecture";
@@ -28,10 +42,11 @@ export component PlayerBar inherits Rectangle {
         function toggle() { Queue.panel = Queue.panel == SidePanel.playing ? SidePanel.hidden : SidePanel.playing; }
         TouchArea { mouse-cursor: pointer; clicked => { parent.toggle(); } }
     }
-    name := Label { visible: Player.present; x: 88px; y: 26px; height: 20px; width: min(self.preferred-width, middle-x - 140px); text: Player.title; }
-    author := Link { visible: Player.present; x: 88px; y: 46px; height: 18px; width: min(self.preferred-width, middle-x - 140px); text: Player.artists; font-size: 12px; enabled: Player.artist-uri != ""; clicked => { Actions.open(Player.artist-uri); } }
+    name := Label { visible: Player.present; x: text-x; y: root.height / 2 - 18px; height: 20px; width: max(0px, min(self.preferred-width, text-room)); text: Player.title; color: tones.text; }
+    author := Link { visible: Player.present; x: text-x; y: root.height / 2 + 2px; height: 18px; width: max(0px, min(self.preferred-width, text-room)); text: Player.artists; tones: root.tones; font-size: Theme.em(12px); enabled: Player.artist-uri != ""; clicked => { Actions.open(Player.artist-uri); } }
     if Player.controllable: IconButton {
-        x: 88px + max(name.width, author.width) + 12px;
+        x: text-x + told + 12px;
+        tones: root.tones;
         glyph: Player.saved ? Icons.added : Icons.add;
         name: "Titres likés";
         active: Player.saved;
@@ -39,38 +54,40 @@ export component PlayerBar inherits Rectangle {
     }
 
     HorizontalLayout {
-        x: middle-x;
-        y: 16px;
-        width: middle;
+        x: centre - self.width / 2;
+        y: controls-y;
+        width: 224px;
         height: 32px;
         alignment: center;
         spacing: 16px;
-        IconButton { glyph: Icons.shuffle; name: "Lecture aléatoire"; active: Player.shuffle; dotted: true; enabled: Session.ready; clicked => { Actions.toggle-shuffle(); } }
-        IconButton { glyph: Icons.skip-back; name: "Précédent"; enabled: Player.controllable; clicked => { Actions.previous(); } }
+        IconButton { tones: root.tones; glyph: Icons.shuffle; name: "Lecture aléatoire"; active: Player.shuffle; dotted: true; enabled: Session.ready; clicked => { Actions.toggle-shuffle(); } }
+        IconButton { tones: root.tones; glyph: Icons.skip-back; name: "Précédent"; enabled: Player.controllable; clicked => { Actions.previous(); } }
         PlayButton { size: 32px; light: true; playing: Player.playing; enabled: Player.present; clicked => { Actions.toggle(); } }
-        IconButton { glyph: Icons.skip-forward; name: "Suivant"; enabled: Player.controllable; clicked => { Actions.next(); } }
-        IconButton { glyph: Player.repeat == RepeatMode.track ? Icons.repeat-one : Icons.repeat; name: "Répéter"; active: Player.repeat != RepeatMode.off; dotted: true; enabled: Session.ready; clicked => { Actions.cycle-repeat(); } }
+        IconButton { tones: root.tones; glyph: Icons.skip-forward; name: "Suivant"; enabled: Player.controllable; clicked => { Actions.next(); } }
+        IconButton { tones: root.tones; glyph: Player.repeat == RepeatMode.track ? Icons.repeat-one : Icons.repeat; name: "Répéter"; active: Player.repeat != RepeatMode.off; dotted: true; enabled: Session.ready; clicked => { Actions.cycle-repeat(); } }
     }
 
-    Label {
-        x: (root.width - bar) / 2 - 56px;
-        y: 56px;
-        width: 48px;
-        height: 16px;
-        horizontal-alignment: right;
-        font-size: 12px;
-        color: Theme.subdued;
-        text: !Player.present ? "-:--" : Player.clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position);
+    function past() -> string {
+        !Player.present ? "-:--" : Player.clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position)
     }
+    function whole() -> string {
+        Player.present && Player.duration > 0 ? Player.clock(Player.duration) : "-:--"
+    }
+
+    if !edged: Label { x: centre - bar / 2 - 56px; y: controls-y + 40px; width: 48px; height: 16px; horizontal-alignment: right; font-size: Theme.em(12px); color: tones.subdued; text: past(); }
+    if !edged: Label { x: centre + bar / 2 + 8px; y: controls-y + 40px; width: 48px; height: 16px; font-size: Theme.em(12px); color: tones.subdued; text: whole(); }
+    if edged && root.width >= 900px: Label { x: centre + 120px; width: 84px; height: 16px; font-size: Theme.em(12px); color: tones.subdued; text: past() + " / " + whole(); }
     progress := Progress {
-        x: (root.width - bar) / 2;
-        y: 56px;
-        width: bar;
+        tones: root.tones;
+        private property <length> inset: Theme.player-margin > 0px ? 24px : 0px;
+        x: edged ? inset : centre - bar / 2;
+        y: !edged ? controls-y + 40px : Theme.player-top ? root.height - 8px : -8px;
+        width: edged ? root.width - 2 * inset : bar;
     }
-    Label { x: (root.width + bar) / 2 + 8px; y: 56px; width: 48px; height: 16px; font-size: 12px; color: Theme.subdued; text: Player.present && Player.duration > 0 ? Player.clock(Player.duration) : "-:--"; }
 
-    if root.width >= 940px: sleeper := IconButton {
-        x: root.width - 297px;
+    if spacious: sleeper := IconButton {
+        tones: root.tones;
+        x: tools-x;
         glyph: Icons.moon;
         name: Session.sleep != "" ? "Minuterie : " + Session.sleep : "Minuterie";
         active: Session.sleep != "";
@@ -79,7 +96,8 @@ export component PlayerBar inherits Rectangle {
         clicked => { Actions.frost(); Menu.show(MenuKind.sleep, sleeper.absolute-position.x - 96px, sleeper.absolute-position.y + (Theme.player-top ? 40px : Session.sleep == "" ? -256px : Session.sleep == "Fin du titre" ? -305px : -345px)); }
     }
     IconButton {
-        x: root.width - 265px;
+        tones: root.tones;
+        x: tools-x + 32px;
         glyph: Icons.microphone;
         name: "Paroles";
         active: Page.kind == PageKind.lyrics;
@@ -88,7 +106,8 @@ export component PlayerBar inherits Rectangle {
         clicked => { Actions.toggle-lyrics(); }
     }
     IconButton {
-        x: root.width - 233px;
+        tones: root.tones;
+        x: tools-x + 64px;
         glyph: Icons.queue;
         name: "File d'attente";
         active: Queue.panel == SidePanel.queue;
@@ -104,7 +123,8 @@ export component PlayerBar inherits Rectangle {
         }
     }
     IconButton {
-        x: root.width - 201px;
+        tones: root.tones;
+        x: tools-x + 96px;
         glyph: Player.volume <= 0 ? Icons.volume-off : Player.volume < 0.34 ? Icons.volume-low : Player.volume < 0.67 ? Icons.volume-medium : Icons.volume-high;
         name: "Couper le son";
         enabled: Session.ready;
@@ -118,10 +138,12 @@ export component PlayerBar inherits Rectangle {
         }
     }
     loudness := Slider {
-        x: root.width - 165px;
+        tones: root.tones;
+        x: tools-x + 132px;
         width: 93px;
         name: "Volume";
         live: true;
+        wheels: true;
         enabled: Session.ready;
         value: Player.volume;
         released(level) => { Actions.set-volume(level); }
@@ -129,8 +151,8 @@ export component PlayerBar inherits Rectangle {
         changed value => { shown-volume.running = false; shown-volume.running = true; }
     }
     shown-volume := Timer { interval: 1200ms; running: false; triggered => { self.running = false; } }
-    if (shown-volume.running && settled) || loudness.dragging: Label { x: root.width - 165px; y: 16px; width: 93px; height: 16px; horizontal-alignment: center; font-size: 12px; color: Theme.subdued; text: round(loudness.shown * 100) + " %"; }
+    if (shown-volume.running && settled) || loudness.dragging: Label { x: tools-x + 132px; y: root.height / 2 - 28px; width: 93px; height: 16px; horizontal-alignment: center; font-size: Theme.em(12px); color: tones.subdued; text: round(loudness.shown * 100) + " %"; }
     private property <bool> settled;
     Timer { interval: 4s; running: !settled; triggered => { root.settled = true; } }
-    IconButton { x: root.width - 48px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-immersive(); } }
+    IconButton { tones: root.tones; x: tools-x + 249px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-immersive(); } }
 }

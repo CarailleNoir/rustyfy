@@ -1,0 +1,61 @@
+{
+  "name": "Borne d’arcade",
+  "author": "Rustyfy",
+  "description": "Barres en blocs, angles droits et néons de 1984",
+  "vars": {
+    "cyan": "#2de2e6",
+    "rose": "#ff3fa4",
+    "jaune": "#ffe14d"
+  },
+  "font": "Consolas",
+  "colors": {
+    "window": "#07040f",
+    "panel": "#0d0819",
+    "surface": "#1a1030",
+    "raised": "#271847",
+    "menu": "#140c26",
+    "selected": "#35215f",
+    "text": "#f4f0ff",
+    "subdued": "#b5a8dc",
+    "track": "#35215f",
+    "accent": "$jaune",
+    "on-accent": "#0d0819"
+  },
+  "text": { "title-case": "upper", "title-weight": 900, "title-spacing": 2 },
+  "shape": { "panels": 0, "covers": 0, "buttons": 0, "gap": 10 },
+  "layout": { "captions": "dots", "gradients": false },
+  "backdrop": {
+    "fill": ["#07040f", "#1a0b33"],
+    "pattern": "grid",
+    "pattern-fill": "$rose 20%",
+    "pattern-size": 32,
+    "lights": [
+      { "color": "$rose 30%", "x": 50, "y": 100, "size": 45 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": "panel 90%", "border": 2, "border-fill": "$cyan 60%" },
+    "player": { "border": 2, "border-fill": "$rose", "fill": "panel 94%" },
+    "menu": { "border-fill": "$jaune" }
+  },
+  "parts": {
+    "chips": { "fill": "panel", "border": 2, "border-fill": "$cyan 70%", "active": "$cyan", "text-active": "#07040f" },
+    "buttons": { "border": 2, "border-fill": "$rose" },
+    "play": { "fill": "$jaune", "hover": "$cyan" },
+    "player-play": { "fill": "$jaune", "text": "#0d0819" },
+    "rows": { "hover": "$rose 20%", "active": "$rose 30%" },
+    "covers": { "border": 2, "border-fill": "text 25%" },
+    "switches": { "radius": 0, "active": "$cyan" },
+    "scrollbars": { "fill": "$rose", "hover": "$jaune", "width": 8, "radius": 0 }
+  },
+  "bars": {
+    "style": "blocks",
+    "height": 10,
+    "radius": 0,
+    "fill": ["$cyan", "$rose"],
+    "hover": "$jaune",
+    "knob": "never"
+  },
+  "lyrics": { "align": "center", "fill": "#07040f", "active": "$jaune", "past": "$cyan 60%", "coming": "$rose 70%" },
+  "motion": { "speed": 200 }
+}

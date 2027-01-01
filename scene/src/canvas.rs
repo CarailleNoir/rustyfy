@@ -1,4 +1,4 @@
-use crate::math::{index, mix, whole};
+use crate::math::{ease, index, mix, whole};
 
 pub type Rgb = [f32; 3];
 
@@ -114,10 +114,8 @@ impl Canvas {
         if percent == 100 {
             return;
         }
-        let amount = f32::from(percent) / 100.0;
         for pixel in &mut self.pixels {
-            let grey = luma(*pixel);
-            *pixel = pixel.map(|channel| (grey + (channel - grey) * amount).clamp(0.0, 255.0));
+            *pixel = saturated(*pixel, percent);
         }
     }
 
@@ -126,6 +124,19 @@ impl Canvas {
             for pixel in &mut self.pixels {
                 *pixel = mix(*pixel, color, share);
             }
+        }
+    }
+
+    pub fn darken_edges(&mut self, strength: f32) {
+        if strength <= 0.0 {
+            return;
+        }
+        let (across, down) = (whole(self.width) / 2.0, whole(self.height) / 2.0);
+        for (place, pixel) in self.pixels.iter_mut().enumerate() {
+            let x = (whole(place % self.width) + 0.5 - across) / across;
+            let y = (whole(place / self.width) + 0.5 - down) / down;
+            let share = strength * ease((x.hypot(y) - 0.45) / 0.95);
+            *pixel = mix(*pixel, [0.0; 3], share);
         }
     }
 
@@ -142,6 +153,14 @@ impl Canvas {
             transpose(&other, &mut self.pixels, self.height);
         }
     }
+}
+
+pub fn saturated(color: Rgb, percent: u16) -> Rgb {
+    if percent == 100 {
+        return color;
+    }
+    let (grey, amount) = (luma(color), f32::from(percent) / 100.0);
+    color.map(|channel| (grey + (channel - grey) * amount).clamp(0.0, 255.0))
 }
 
 fn sweep(from: &[Rgb], to: &mut [Rgb], width: usize, radius: usize) {

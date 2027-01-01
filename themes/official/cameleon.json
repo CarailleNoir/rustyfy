@@ -1,0 +1,29 @@
+{
+  // Tout part d'une seule ligne : remplace "cover" par ta couleur.
+  "name": "Caméléon",
+  "author": "Rustyfy",
+  "description": "Toute l’application prend la couleur de chaque pochette",
+  "vars": {
+    "base": "cover"
+  },
+  "colors": {
+    "accent": "lighter(vivid($base, 40), 28)",
+    "on-accent": "readable(accent)",
+    "window": "darker($base, 84)",
+    "panel": "darker($base, 72)",
+    "surface": "darker($base, 60)",
+    "raised": "darker($base, 48)",
+    "menu": "darker($base, 66)",
+    "selected": "darker($base, 40)",
+    "subdued": "mix(text, accent, 32)",
+    "track": "darker($base, 30)"
+  },
+  "shape": { "panels": 16, "covers": 10, "gap": 10 },
+  "parts": {
+    "chips": { "active": "accent" },
+    "rows": { "hover": "accent 14%", "active": "accent 22%" },
+    "covers": { "shadow": 14 }
+  },
+  "bars": { "height": 5, "fill": "accent", "rail": "text 18%" },
+  "motion": { "lift": 4 }
+}

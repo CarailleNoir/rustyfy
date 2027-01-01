@@ -1,464 +1,315 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Workshop, ThemeShelf, ThemeCard, CatalogueState, Swatch, Dial, Actions, Preferences } from "models.slint";
+import { Workshop, ThemeShelf, ThemeCard, CatalogueState, Actions, Preferences } from "models.slint";
 import { Label, Chip, PillButton, Field, Icon, IconButton, Slider, ScrollArea, Plaque } from "widgets.slint";
-import { Section, Line, Choice, Options, Sheet, Note } from "sheet.slint";
+import { Section, Line } from "sheet.slint";
+import { Miniature } from "miniature.slint";
 
-component Miniature inherits Rectangle {
-    in property <ThemeCard> card;
-    private property <bool> painted: card.scene.width > 0;
-    private property <length> side: root.width * 0.24;
-    private property <length> top: card.player-top ? 26px : 14px;
-    private property <length> body: root.height - 40px;
-    private property <length> corner: min(card.panel-radius / 2, 8px);
-
-    clip: true;
-    background: card.window;
-    if painted: Rectangle { border-radius: root.border-radius; clip: true; Image { width: 100%; height: 100%; source: card.scene; } }
-    Rectangle { x: root.width * 0.3; y: 4px; width: root.width * 0.4; height: 7px; border-radius: 3.5px; background: card.surface; }
-    Rectangle {
-        x: card.library-right ? root.width - side - 4px : 4px;
-        y: top;
-        width: side;
-        height: body;
-        border-radius: corner;
-        background: painted ? transparent : card.panel;
-        for index in 4: Rectangle {
-            x: 4px;
-            y: 5px + index * 13px;
-            width: 9px;
-            height: 9px;
-            border-radius: min(card.cover-radius / 2, 4.5px);
-            background: index == 0 ? card.accent : card.raised;
-        }
-        for index in 4: Rectangle { x: 17px; y: 8px + index * 13px; width: side - 24px; height: 3px; background: index == 0 ? card.text : card.subdued; }
-    }
-    Rectangle {
-        x: card.library-right ? 4px : side + 8px;
-        y: top;
-        width: root.width - side - 12px;
-        height: body;
-        border-radius: corner;
-        background: painted ? transparent : card.panel;
-        clip: true;
-        Rectangle { x: 8px; y: 8px; width: 46px; height: 5px; background: card.text; }
-        for index in 3: Rectangle {
-            x: 8px + index * 34px;
-            y: 20px;
-            width: 28px;
-            height: 28px;
-            border-radius: min(card.cover-radius / 2, 14px);
-            background: index == 1 ? card.raised : card.surface;
-        }
-        for index in 3: Rectangle { x: 8px + index * 34px; y: 52px; width: 22px; height: 3px; background: card.subdued; }
-    }
-    Rectangle {
-        y: card.player-top ? 14px : root.height - 20px;
-        height: card.player-top ? 10px : 16px;
-        Rectangle { width: 9px; height: 9px; border-radius: 4.5px; background: card.accent; }
-        Rectangle { x: 8px; width: 40px; height: 3px; background: card.text; }
-    }
+component WornBadge inherits Rectangle {
+    width: words.preferred-width + 34px;
+    height: 24px;
+    border-radius: Theme.round(24px);
+    background: Theme.accent;
+    Icon { x: 9px; glyph: Icons.check; size: 12px; tint: Theme.on-accent; }
+    words := Label { x: 26px; text: "Porté"; strong: true; font-size: Theme.em(12px); color: Theme.on-accent; }
 }
 
-component ThemeTile inherits Plaque {
-    in property <ThemeCard> card;
-    in property <bool> mine;
-    callback worn;
-    callback modified;
-    callback deleted;
-    callback darkened;
+component Trait inherits Rectangle {
+    in property <string> text;
 
+    width: words.preferred-width + 20px;
+    height: 24px;
+    border-radius: Theme.round(24px);
+    background: Theme.tinted;
+    words := Label { text: root.text; font-size: Theme.em(12px); color: Theme.subdued; horizontal-alignment: center; }
+}
+
+component Worn inherits Plaque {
+    private property <ThemeCard> card: Workshop.worn;
+    private property <length> sample: clamp(root.width * 0.44, 240px, 440px);
+    private property <length> told: root.width - sample - 56px;
+
+    height: sample * 9 / 16 + 32px;
     finish: Theme.tile;
-    natural: Theme.corner(max(6px, Theme.cover-radius));
-    lit: area.has-hover;
-    border-width: card.active ? 2px : Theme.tile.border;
-    border-color: card.active ? Theme.accent : Theme.tile.border-fill;
-    accessible-role: button;
-    accessible-label: card.name;
-    accessible-action-default => { root.worn(); }
+    natural: Theme.corner(12px);
 
-    area := TouchArea { mouse-cursor: pointer; clicked => { root.worn(); } }
-    Miniature { x: 10px; y: 10px; width: root.width - 20px; height: 104px; border-radius: 6px; card: root.card; }
-    Label { x: 12px; y: 122px; width: root.width - (mine ? 116px : 84px); height: 20px; text: card.name; strong: true; }
-    Label { x: 12px; y: 142px; width: root.width - (mine ? 116px : 84px); height: 18px; text: card.author != "" ? "par " + card.author : "sans auteur"; font-size: 12px; color: Theme.subdued; }
-    IconButton { x: root.width - 40px; y: 124px; glyph: Icons.pencil; name: "Modifier"; clicked => { root.modified(); } }
-    IconButton { x: root.width - 72px; y: 124px; glyph: Icons.moon; active: card.nightly; name: card.nightly ? "Ne plus porter la nuit" : "Porter la nuit"; clicked => { root.darkened(); } }
-    if mine: IconButton { x: root.width - 104px; y: 124px; glyph: Icons.trash; name: "Supprimer"; clicked => { root.deleted(); } }
-}
-
-export component ThemesPage inherits Sheet {
-    private property <[ThemeCard]> shown: Workshop.shelf == ThemeShelf.official ? Workshop.official : Workshop.shelf == ThemeShelf.community ? Workshop.community : Workshop.mine;
-    private property <int> columns: max(1, floor((root.column + 16px) / 236px));
-    private property <length> tile: (root.column - (columns - 1) * 16px) / columns;
-
-    private property <bool> sifted: Workshop.words != "" || Workshop.family != 0;
-
-    title: "Thèmes";
-    widest: 980px;
-    Rectangle {
-        height: 64px;
+    Miniature { x: 16px; y: 16px; width: sample; height: sample * 9 / 16; card: root.card; corner: Theme.corner(8px); }
+    VerticalLayout {
+        x: sample + 36px;
+        y: 16px;
+        width: told;
+        height: parent.height - 32px;
+        alignment: center;
+        spacing: 6px;
         HorizontalLayout {
-            x: 0;
-            y: 16px;
-            height: 32px;
-            spacing: 8px;
-            Chip { label: "Officiels"; selected: Workshop.shelf == ThemeShelf.official; clicked => { Workshop.shelf = ThemeShelf.official; } }
-            Chip { label: "Communauté"; selected: Workshop.shelf == ThemeShelf.community; clicked => { Workshop.shelf = ThemeShelf.community; } }
-            Chip { label: "Mes thèmes"; selected: Workshop.shelf == ThemeShelf.mine; clicked => { Workshop.shelf = ThemeShelf.mine; } }
-        }
-        HorizontalLayout {
-            x: parent.width - self.width;
-            y: 16px;
-            width: self.preferred-width;
-            height: 32px;
-            spacing: 8px;
-            PillButton { label: "Guide"; clicked => { Actions.open-guide(); } }
-            PillButton { filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
-        }
-    }
-    Rectangle {
-        height: 52px;
-        seeker := Field {
-            x: 0;
-            y: 0;
-            width: min(260px, root.column * 0.34);
-            labelled: false;
-            name: "Chercher un thème";
-            hint: "Chercher un thème";
-            text <=> Workshop.words;
-            edited => { Actions.filter-themes(); }
-        }
-        HorizontalLayout {
-            x: seeker.width + 16px;
-            y: 2px;
-            height: 32px;
-            spacing: 8px;
-            for name[index] in ["Tous", "Décors", "Sombres", "Clairs"]: Chip { label: name; selected: Workshop.family == index; clicked => { Workshop.family = index; Actions.filter-themes(); } }
-        }
-        if root.column >= 760px: PillButton { x: parent.width - self.width; y: 2px; label: "Au hasard"; clicked => { Actions.surprise-theme(); } }
-    }
-    if Workshop.night != "": Line {
-        label: "Jour : " + Workshop.day + "  •  Nuit : " + Workshop.night;
-        detail: "La nuit va de 20 h à 7 h. Le thème que tu choisis remplace celui du moment.";
-        reserved: 180px;
-        PillButton { x: parent.width - self.width; y: 12px; label: "Arrêter"; clicked => { Actions.forget-night(); } }
-    }
-    Rectangle {
-        height: ceil(shown.length / columns) * 188px;
-        for card[index] in shown: ThemeTile {
-            x: mod(index, columns) * (tile + 16px);
-            y: floor(index / columns) * 188px;
-            width: tile;
-            height: 172px;
-            card: card;
-            mine: Workshop.shelf == ThemeShelf.mine;
-            darkened => { Actions.choose-night(Workshop.shelf, card.place); }
-            worn => { Actions.wear-theme(Workshop.shelf, card.place); }
-            modified => { Actions.modify-theme(Workshop.shelf, card.place); }
-            deleted => { Actions.delete-theme(card.place); }
-        }
-    }
-    if sifted && shown.length == 0: Label { height: 56px; text: "Aucun thème ne correspond."; color: Theme.subdued; }
-    if !sifted && Workshop.shelf == ThemeShelf.community && shown.length == 0: Rectangle {
-        height: 96px;
-        Label {
-            y: 8px;
             height: 24px;
-            width: 100%;
-            text: !Preferences.catalogue ? "Le catalogue est coupé dans les paramètres."
-                : Workshop.catalogue == CatalogueState.loading ? "Chargement…"
-                : Workshop.catalogue == CatalogueState.failed ? "Le catalogue n'est pas joignable pour le moment."
-                : "Personne n'a encore publié de thème.";
-            color: Theme.subdued;
+            alignment: start;
+            WornBadge { }
         }
-        if Preferences.catalogue && Workshop.catalogue == CatalogueState.failed: PillButton { x: 0; y: 44px; label: "Réessayer"; clicked => { Actions.refresh-catalogue(); } }
-    }
-    if !sifted && Workshop.shelf == ThemeShelf.mine && shown.length == 0: Label { height: 40px; text: "Tes thèmes enregistrés apparaîtront ici."; color: Theme.subdued; }
-    Note {
-        text: Workshop.shelf == ThemeShelf.community ? "Créés par les utilisateurs et vérifiés avant d'entrer ici. Un thème ne contient que des réglages, jamais de code."
-            : Workshop.shelf == ThemeShelf.official ? "Clique pour l'appliquer, le crayon sert à en faire ta version."
-            : "";
-    }
-    if Workshop.wallpapers-available: Section {
-        title: "Image de fond";
-        Line {
-            label: Theme.decorated ? "Une image de ton PC" : "Aucune image";
-            detail: "Elle reste sur ton PC et marche avec tous les thèmes.";
-            reserved: 240px;
-            HorizontalLayout {
-                x: parent.width - self.width;
-                y: 12px;
-                width: self.preferred-width;
-                height: 32px;
-                spacing: 8px;
-                if Theme.decorated: PillButton { label: "Enlever"; clicked => { Actions.remove-wallpaper(); } }
-                PillButton { label: "Choisir"; clicked => { Actions.choose-wallpaper(); } }
-            }
-        }
-        if Theme.decorated && !Theme.scenic: Line {
-            label: "Transparence des panneaux";
-            reserved: 220px;
-            Slider {
-                x: parent.width - 200px;
-                width: 200px;
-                name: "Transparence des panneaux";
-                live: true;
-                value: (0.95 - Workshop.veil) / 0.6;
-                released(level) => { Workshop.veil = 0.95 - level * 0.6; Actions.save-veil(); }
-            }
-        }
-    }
-}
-
-component Tone inherits Rectangle {
-    in property <string> name;
-    in property <float> value;
-    in property <brush> scale;
-    callback moved(float);
-
-    height: 28px;
-    Label { x: 0; width: 84px; text: name; font-size: 12px; color: Theme.subdued; }
-    rail := Rectangle {
-        x: 88px;
-        width: root.width - 88px;
-        height: 12px;
-        border-radius: 6px;
-        background: scale;
-    }
-    Rectangle {
-        x: 88px + (rail.width - 16px) * clamp(value, 0, 1);
-        width: 16px;
-        height: 16px;
-        border-radius: 8px;
-        background: #ffffff;
-        border-width: 2px;
-        border-color: #00000066;
-    }
-    TouchArea {
-        x: 88px;
-        width: rail.width;
-        mouse-cursor: pointer;
-        moved => { root.moved(clamp((self.mouse-x - 8px) / (rail.width - 16px), 0, 1)); }
-        pointer-event(event) => {
-            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                root.moved(clamp((self.mouse-x - 8px) / (rail.width - 16px), 0, 1));
-            }
-        }
-    }
-}
-
-component Palette inherits Rectangle {
-    in property <color> shade;
-    callback mixed(color);
-    private property <float> hue;
-    private property <float> saturation;
-    private property <float> brightness;
-
-    function mix() { root.mixed(hsv(hue, saturation, brightness)); }
-
-    init => {
-        hue = shade.to-hsv().hue;
-        saturation = shade.to-hsv().saturation;
-        brightness = shade.to-hsv().value;
-    }
-    height: 92px;
-    Tone {
-        y: 0;
-        name: "Teinte";
-        value: hue / 360;
-        scale: @linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
-        moved(level) => { hue = level * 359.9; root.mix(); }
-    }
-    Tone {
-        y: 28px;
-        name: "Intensité";
-        value: saturation;
-        scale: @linear-gradient(90deg, hsv(hue, 0, max(brightness, 0.3)) 0%, hsv(hue, 1, max(brightness, 0.3)) 100%);
-        moved(level) => { saturation = level; root.mix(); }
-    }
-    Tone {
-        y: 56px;
-        name: "Luminosité";
-        value: brightness;
-        scale: @linear-gradient(90deg, #000000 0%, hsv(hue, saturation, 1) 100%);
-        moved(level) => { brightness = level; root.mix(); }
-    }
-}
-
-component SwatchLine inherits VerticalLayout {
-    in property <Swatch> swatch;
-    in property <bool> unfolded;
-    callback toggled;
-    callback mixed(color);
-    callback typed(string);
-
-    Line {
-        label: swatch.label;
-        detail: swatch.detail;
-        reserved: 170px;
-        TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
-        Field {
-            x: parent.width - 154px;
-            y: 10px;
-            width: 92px;
-            labelled: false;
-            name: swatch.label;
-            text: swatch.code;
-            edited(code) => { root.typed(code); }
-        }
-        Rectangle {
-            x: parent.width - 48px;
-            y: 10px;
-            width: 48px;
-            height: 36px;
-            border-radius: min(Theme.button-radius, 8px);
-            background: swatch.shade;
-            border-width: 1px;
-            border-color: Theme.outline;
-            TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
-        }
-    }
-    if unfolded: Palette { shade: swatch.shade; mixed(shade) => { root.mixed(shade); } }
-}
-
-component DialLine inherits Line {
-    in property <Dial> dial;
-    callback turned(int);
-
-    label: dial.label;
-    detail: dial.detail;
-    reserved: 290px;
-    Label { x: root.width - 280px; width: 64px; text: dial.value + " " + dial.unit; color: Theme.subdued; horizontal-alignment: right; }
-    Slider {
-        x: root.width - 200px;
-        width: 200px;
-        name: dial.label;
-        live: true;
-        value: (dial.value - dial.least) / (dial.most - dial.least);
-        released(level) => { root.turned(round(dial.least + level * (dial.most - dial.least))); }
-    }
-}
-
-export component EditorPage inherits Sheet {
-    private property <int> unfolded: -1;
-
-    function describe() { Actions.set-theme-text(name.text, author.text, description.text, font.text); }
-
-    title: "Créer un thème";
-    widest: 680px;
-    Note { font-size: 14px; text: "Tout change en direct autour de toi. Rien n'est gardé tant que tu n'enregistres pas."; }
-    Rectangle {
-        height: 72px;
-        HorizontalLayout {
-            x: 0;
-            y: 20px;
-            height: 32px;
-            spacing: 8px;
-            PillButton { filled: true; label: "Enregistrer"; clicked => { Actions.save-theme(); } }
-            PillButton { label: "Annuler"; clicked => { Actions.leave-editor(); } }
-            PillButton { label: "Publier"; clicked => { Actions.publish-theme(); } }
-        }
-    }
-    if Workshop.warning != "": Rectangle {
-        height: 40px;
-        border-radius: 6px;
-        background: Theme.tinted;
-        Label { x: 12px; width: parent.width - 24px; text: Workshop.warning; }
-    }
-    Plaque {
-        height: 92px;
-        finish: Theme.tile;
-        natural: Theme.corner(8px);
-        Label { x: 16px; y: 14px; width: parent.width - tools.width - 48px; height: 22px; strong: true; text: Workshop.file == "" ? "Mode développeur" : Workshop.fault == "" ? "En direct" : "À corriger"; color: Workshop.fault != "" ? #ff8a7a : Workshop.file != "" ? Theme.accent : Theme.text; }
         Text {
-            x: 16px;
-            y: 36px;
-            width: parent.width - tools.width - 48px;
-            height: 44px;
-            text: Workshop.fault != "" ? Workshop.fault : Workshop.file != "" ? "Enregistre le fichier : Rustyfy suit tout de suite, sur toutes les pages." : "Écris le thème dans ton éditeur de texte et regarde Rustyfy changer en direct.";
+            text: card.title-case == 1 ? card.name.to-uppercase() : card.title-case == 2 ? card.name.to-lowercase() : card.name;
+            font-family: Theme.title;
+            font-size: Theme.em(sample > 320px ? 32px : 24px);
+            font-weight: Theme.title-weight;
+            font-italic: Theme.title-italic;
+            color: Theme.text;
+            overflow: elide;
+        }
+        Label { height: 20px; text: card.author != "" ? "par " + card.author : "le thème de base"; color: Theme.subdued; }
+        if card.description != "" && sample > 300px: Text {
+            height: min(self.preferred-height, 38px);
+            text: card.description;
             font-family: Theme.body;
-            font-size: 13px;
+            font-size: Theme.em(14px);
             font-weight: Theme.weight;
             color: Theme.subdued;
             wrap: word-wrap;
             overflow: elide;
         }
-        tools := HorizontalLayout {
-            x: parent.width - self.width - 16px;
-            width: self.preferred-width;
+        if sample > 360px && (card.scenic || card.living || card.nightly): HorizontalLayout {
             height: 32px;
+            padding-top: 4px;
+            padding-bottom: 4px;
             spacing: 8px;
-            PillButton { label: "Guide"; clicked => { Actions.open-guide(); } }
-            PillButton { filled: true; label: Workshop.file == "" ? "Ouvrir dans mon éditeur" : "Rouvrir le fichier"; clicked => { Actions.open-bench(); } }
+            alignment: start;
+            if card.scenic: Trait { text: "Décor"; }
+            if card.living: Trait { text: "Suit la pochette"; }
+            if card.nightly: Trait { text: "Ton thème de nuit"; }
+        }
+        HorizontalLayout {
+            height: 44px;
+            padding-top: 12px;
+            spacing: 8px;
+            alignment: start;
+            PillButton { filled: true; label: card.shelf == ThemeShelf.mine && card.place >= 0 ? "Modifier" : "Personnaliser"; clicked => { Actions.modify-theme(card.shelf, card.place); } }
+            PillButton { label: "Au hasard"; clicked => { Actions.surprise-theme(); } }
         }
     }
-    Section {
-        title: "1. Identité";
-        name := Field { name: "Nom du thème"; text: Workshop.name; edited => { root.describe(); } }
-        Rectangle { height: 4px; }
-        author := Field { name: "Ton pseudo"; text: Workshop.author; edited => { root.describe(); } }
-        Rectangle { height: 4px; }
-        description := Field { name: "En une phrase"; text: Workshop.description; edited => { root.describe(); } }
+}
+
+component ThemeTile inherits Rectangle {
+    in property <ThemeCard> card;
+    private property <bool> lit: area.has-hover || pencil.hovered || moon.hovered || bin.hovered;
+    private property <length> tall: root.width * 9 / 16;
+    private property <length> tools: 64px + (bin.visible ? 32px : 0px);
+
+    height: tall + 60px;
+    accessible-role: button;
+    accessible-label: card.active ? card.name + ", porté" : card.name;
+    accessible-action-default => { Actions.wear-theme(card.shelf, card.place); }
+
+    area := TouchArea { mouse-cursor: pointer; clicked => { Actions.wear-theme(card.shelf, card.place); } }
+    Miniature { x: 0; y: 0; width: root.width; height: tall; card: root.card; corner: Theme.corner(10px); }
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: tall;
+        border-radius: Theme.corner(10px);
+        border-width: card.active ? 3px : lit ? 2px : 1px;
+        border-color: card.active ? Theme.accent : lit ? Theme.text.with-alpha(0.7) : Theme.line;
     }
-    Section {
-        title: "2. Couleurs";
-        for swatch[index] in Workshop.swatches: SwatchLine {
-            swatch: swatch;
-            unfolded: root.unfolded == index;
-            toggled => { root.unfolded = root.unfolded == index ? -1 : index; }
-            mixed(shade) => { Actions.set-swatch(index, shade); }
-            typed(code) => { Actions.set-swatch-code(index, code); }
-        }
+    if card.active: WornBadge { x: 12px; y: 12px; }
+    if lit && !card.active: Rectangle {
+        y: (tall - self.height) / 2;
+        width: 92px;
+        height: 32px;
+        border-radius: Theme.round(32px);
+        background: Theme.text;
+        Label { text: "Porter"; strong: true; color: Theme.on-text; horizontal-alignment: center; }
     }
-    Section {
-        title: "3. Formes et tailles";
-        for dial[index] in Workshop.dials: DialLine { dial: dial; turned(value) => { Actions.set-dial(index, value); } }
+    Label { x: 2px; y: tall + 8px; width: root.width - tools - 8px; height: 22px; text: card.name; strong: true; font-size: Theme.em(15px); color: card.active ? Theme.accent : Theme.text; }
+    Label { x: 2px; y: tall + 30px; width: root.width - tools - 8px; height: 18px; text: card.author != "" ? "par " + card.author : "sans auteur"; font-size: Theme.em(12px); color: Theme.subdued; }
+    pencil := IconButton { x: root.width - 32px; y: tall + 12px; glyph: Icons.pencil; name: card.shelf == ThemeShelf.mine ? "Modifier" : "En faire ma version"; clicked => { Actions.modify-theme(card.shelf, card.place); } }
+    moon := IconButton { x: root.width - 64px; y: tall + 12px; glyph: Icons.moon; active: card.nightly; name: card.nightly ? "Ne plus porter la nuit" : "Porter la nuit, de 20 h à 7 h"; clicked => { Actions.choose-night(card.shelf, card.place); } }
+    bin := IconButton { x: root.width - 96px; y: tall + 12px; visible: card.shelf == ThemeShelf.mine; enabled: self.visible; glyph: Icons.trash; name: "Supprimer"; clicked => { Actions.delete-theme(card.place); } }
+}
+
+component Hue inherits Rectangle {
+    in property <brush> shade;
+    in property <string> name;
+    in property <bool> chosen;
+    callback clicked;
+
+    width: 28px;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-action-default => { root.clicked(); }
+    Rectangle { width: 26px; height: 26px; border-radius: 13px; border-width: 2px; border-color: chosen ? Theme.text : transparent; }
+    Rectangle { width: area.has-hover || chosen ? 18px : 16px; height: self.width; border-radius: self.width / 2; background: shade; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component ThemesPage inherits Rectangle {
+    private property <length> column: min(root.width - 48px, 1240px);
+    private property <int> columns: max(1, floor((column + 20px) / 268px));
+    private property <length> tile: (column - (columns - 1) * 20px) / columns;
+    private property <length> step: tile * 9 / 16 + 76px;
+    private property <int> total: Workshop.shown.length;
+    private property <length> seen: max(0px, scroller.offset - grid.y);
+    private property <int> first: clamp(floor(seen / step), 0, max(0, ceil(total / columns) - 1)) * columns;
+    private property <int> slots: clamp((ceil(root.height / step) + 1) * columns, 0, max(0, total - first));
+    private property <bool> sifted: Workshop.words != "" || Workshop.family != 0 || Workshop.hue != 0;
+    private property <bool> wide: column >= 860px;
+
+    function tell() { Actions.themes-visible(first, slots); }
+    function sift() {
+        scroller.glide(min(scroller.offset, grid.y));
+        Actions.filter-themes();
     }
-    Section {
-        title: "4. Disposition";
-        Options {
-            label: "Bibliothèque";
-            choices: ["À gauche", "À droite"];
-            chosen: Workshop.library-right ? 1 : 0;
-            picked(index) => { Actions.set-theme-layout(index == 1, Workshop.player-top, Workshop.gradients); }
-        }
-        Options {
-            label: "Barre de lecture";
-            choices: ["En bas", "En haut"];
-            chosen: Workshop.player-top ? 1 : 0;
-            picked(index) => { Actions.set-theme-layout(Workshop.library-right, index == 1, Workshop.gradients); }
-        }
-        Choice {
-            label: "Dégradés";
-            detail: "Le haut des pages prend la couleur de la pochette.";
-            on: Workshop.gradients;
-            toggled => { Actions.set-theme-layout(Workshop.library-right, Workshop.player-top, !Workshop.gradients); }
-        }
-        Rectangle { height: 4px; }
-        font := Field { name: "Police"; hint: "Celle de Spotify"; text: Workshop.font; edited => { root.describe(); } }
-    }
-    Section {
-        title: "5. Décor et verre";
-        Options {
-            label: "Décor";
-            choices: ["Uni", "Lumières", "Pochette"];
-            chosen: Workshop.backdrop;
-            picked(index) => { Actions.set-backdrop(index); }
-        }
-        for dial[index] in Workshop.glass-dials: DialLine { dial: dial; turned(value) => { Actions.set-glass-dial(index, value); } }
-    }
-    Section {
-        title: "6. Partager";
-        Note { text: "« Publier » ouvre GitHub ici avec ton thème déjà rempli : tu te connectes et tu valides. Il est contrôlé automatiquement, puis ajouté à la communauté."; }
-        Rectangle {
-            height: 48px;
-            HorizontalLayout {
-                x: 0;
-                y: 8px;
-                height: 32px;
-                spacing: 8px;
-                PillButton { label: "Copier le thème"; clicked => { Actions.copy-theme(); } }
-                PillButton { label: "Coller un thème"; clicked => { Actions.paste-theme(); } }
+    changed first => { root.tell(); }
+    changed slots => { root.tell(); }
+    init => { root.tell(); }
+
+    scroller := ScrollArea {
+        content-height: lines.preferred-height;
+        lines := VerticalLayout {
+            x: (root.width - column) / 2;
+            y: 0;
+            width: column;
+            alignment: start;
+            padding-top: 28px;
+            padding-bottom: 40px;
+
+            Rectangle {
+                height: 60px;
+                Label { x: 0; y: 0; height: 44px; width: parent.width - acts.width - 16px; text: Theme.cased("Thèmes"); heading: true; font-size: Theme.em(32px); }
+                acts := HorizontalLayout {
+                    x: parent.width - self.width;
+                    y: 6px;
+                    width: self.preferred-width;
+                    height: 32px;
+                    spacing: 8px;
+                    PillButton { label: "Guide"; clicked => { Actions.open-guide(); } }
+                    PillButton { label: "Coller"; clicked => { Actions.paste-theme(); } }
+                    PillButton { filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
+                }
+            }
+            Worn { }
+            if Workshop.night != "": Line {
+                label: "Jour : " + Workshop.day + "  •  Nuit : " + Workshop.night;
+                detail: "La nuit va de 20 h à 7 h. Le thème que tu choisis remplace celui du moment.";
+                reserved: 180px;
+                PillButton { x: parent.width - self.width; y: 12px; label: "Arrêter"; clicked => { Actions.forget-night(); } }
+            }
+            Rectangle {
+                height: 64px;
+                HorizontalLayout {
+                    x: 0;
+                    y: 24px;
+                    height: 32px;
+                    spacing: 8px;
+                    Chip { label: "Officiels  " + Workshop.officials; selected: Workshop.shelf == ThemeShelf.official; clicked => { Workshop.shelf = ThemeShelf.official; root.sift(); } }
+                    Chip { label: "Communauté  " + Workshop.communals; selected: Workshop.shelf == ThemeShelf.community; clicked => { Workshop.shelf = ThemeShelf.community; root.sift(); } }
+                    Chip { label: "Mes thèmes  " + Workshop.owned; selected: Workshop.shelf == ThemeShelf.mine; clicked => { Workshop.shelf = ThemeShelf.mine; root.sift(); } }
+                }
+                if wide: Field {
+                    x: parent.width - self.width;
+                    y: 22px;
+                    width: 260px;
+                    labelled: false;
+                    name: "Chercher un thème";
+                    hint: "Chercher un thème";
+                    text <=> Workshop.words;
+                    edited => { root.sift(); }
+                }
+            }
+            Rectangle {
+                height: wide ? 48px : 92px;
+                HorizontalLayout {
+                    x: 0;
+                    y: 4px;
+                    height: 32px;
+                    spacing: 8px;
+                    for name[index] in ["Tous", "Décors", "Sombres", "Clairs", "Suit la pochette"]: Chip { label: name; selected: Workshop.family == index; clicked => { Workshop.family = index; root.sift(); } }
+                }
+                HorizontalLayout {
+                    x: wide ? parent.width - self.width : 0px;
+                    y: wide ? 4px : 46px;
+                    width: self.preferred-width;
+                    height: 32px;
+                    spacing: 2px;
+                    for shade[index] in [#e5484d, #f08c3a, #f0c93a, #3ecf6e, #3a9df0, #8b6cf0, #ee6ab4, #9a9a9a]: Hue {
+                        shade: shade;
+                        name: ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Violet", "Rose", "Gris"][index];
+                        chosen: Workshop.hue == index + 1;
+                        clicked => { Workshop.hue = Workshop.hue == index + 1 ? 0 : index + 1; root.sift(); }
+                    }
+                }
+                if !wide: Field {
+                    x: 248px;
+                    y: 44px;
+                    width: max(120px, parent.width - 248px);
+                    labelled: false;
+                    name: "Chercher un thème";
+                    hint: "Chercher un thème";
+                    text <=> Workshop.words;
+                    edited => { root.sift(); }
+                }
+            }
+            grid := Rectangle {
+                height: ceil(total / columns) * step;
+                for slot in slots: ThemeTile {
+                    private property <int> place: first + slot;
+                    x: mod(slot, columns) * (tile + 20px);
+                    y: floor(place / columns) * step;
+                    width: tile;
+                    card: Workshop.shown[place];
+                }
+            }
+            if sifted && total == 0: Rectangle {
+                height: 96px;
+                Label { y: 8px; x: 0; height: 24px; text: "Aucun thème ne correspond."; color: Theme.subdued; }
+                PillButton { x: 0; y: 44px; label: "Tout afficher"; clicked => { Workshop.words = ""; Workshop.family = 0; Workshop.hue = 0; root.sift(); } }
+            }
+            if !sifted && Workshop.shelf == ThemeShelf.community && total == 0: Rectangle {
+                height: 96px;
+                Label {
+                    y: 8px;
+                    height: 24px;
+                    width: 100%;
+                    text: !Preferences.catalogue ? "Le catalogue est coupé dans les paramètres."
+                        : Workshop.catalogue == CatalogueState.loading ? "Chargement…"
+                        : Workshop.catalogue == CatalogueState.failed ? "Le catalogue n'est pas joignable pour le moment."
+                        : "Personne n'a encore publié de thème. Le premier, c'est peut-être toi.";
+                    color: Theme.subdued;
+                }
+                if Preferences.catalogue && Workshop.catalogue == CatalogueState.failed: PillButton { x: 0; y: 44px; label: "Réessayer"; clicked => { Actions.refresh-catalogue(); } }
+            }
+            if !sifted && Workshop.shelf == ThemeShelf.mine && total == 0: Rectangle {
+                height: 96px;
+                Label { y: 8px; x: 0; height: 24px; width: 100%; text: "Tes thèmes enregistrés apparaîtront ici."; color: Theme.subdued; }
+                PillButton { x: 0; y: 44px; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
+            }
+            if Workshop.wallpapers-available: Section {
+                title: "Image de fond";
+                Line {
+                    label: Theme.decorated ? "Une image de ton PC" : "Aucune image";
+                    detail: "Elle reste sur ton PC et marche avec tous les thèmes.";
+                    reserved: 240px;
+                    HorizontalLayout {
+                        x: parent.width - self.width;
+                        y: 12px;
+                        width: self.preferred-width;
+                        height: 32px;
+                        spacing: 8px;
+                        if Theme.decorated: PillButton { label: "Enlever"; clicked => { Actions.remove-wallpaper(); } }
+                        PillButton { label: "Choisir"; clicked => { Actions.choose-wallpaper(); } }
+                    }
+                }
+                if Theme.decorated && !Theme.scenic: Line {
+                    label: "Transparence des panneaux";
+                    reserved: 220px;
+                    Slider {
+                        x: parent.width - 200px;
+                        width: 200px;
+                        name: "Transparence des panneaux";
+                        live: true;
+                        value: (0.95 - Workshop.veil) / 0.6;
+                        released(level) => { Workshop.veil = 0.95 - level * 0.6; Actions.save-veil(); }
+                    }
+                }
             }
         }
     }

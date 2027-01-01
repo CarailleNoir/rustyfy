@@ -5,7 +5,8 @@ import { Bone } from "skeleton.slint";
 
 export component Verses inherits Rectangle {
     in property <length> inset: root.width >= 720px ? 64px : 24px;
-    in property <length> letter: root.width >= 720px ? 32px : 24px;
+    in property <length> measure: Theme.verse.size > 0px ? Theme.verse.size : 32px;
+    in property <length> letter: root.width >= 720px ? measure : max(18px, measure * 0.75);
     in property <color> sung: #ffffff;
     in property <color> past: #ffffffb3;
     in property <color> coming: #ffffff80;
@@ -33,15 +34,16 @@ export component Verses inherits Rectangle {
             width: root.width - 2 * inset;
             padding-top: 48px;
             padding-bottom: Lyrics.state == LyricsState.synced ? root.height / 2 : 48px;
-            spacing: 14px;
+            spacing: Theme.verse.spacing;
             for line[index] in Lyrics.lines: verse := Text {
                 private property <bool> active: Lyrics.active == index;
                 private property <float> seen: clamp((root.height + scroll.offset - self.y) / (self.height + 32px), 0, 1);
                 private property <color> hue: Lyrics.state != LyricsState.synced || active || touch.has-hover ? sung : index < Lyrics.active ? past : coming;
                 text: line.text != "" ? line.text : Lyrics.state == LyricsState.synced ? "♪" : " ";
-                font-family: Theme.title;
+                font-family: Theme.verse.font != "" ? Theme.verse.font : Theme.title;
                 font-size: letter;
-                font-weight: 700;
+                font-weight: Theme.verse.weight;
+                horizontal-alignment: Theme.verse.align == 1 ? center : Theme.verse.align == 2 ? right : left;
                 wrap: word-wrap;
                 color: hue.transparentize(1 - seen);
                 changed active => {
@@ -58,8 +60,9 @@ export component Verses inherits Rectangle {
             if Lyrics.lines.length > 0: Text {
                 text: "Paroles fournies par LRCLIB";
                 font-family: Theme.body;
-                font-size: 14px;
+                font-size: Theme.em(14px);
                 color: past;
+                horizontal-alignment: Theme.verse.align == 1 ? center : Theme.verse.align == 2 ? right : left;
             }
         }
     }
@@ -77,7 +80,7 @@ export component Verses inherits Rectangle {
         text: Player.advertisement ? "Les paroles reviennent après la publicité" : Player.present ? "Pas de paroles pour ce titre" : "Lance un titre pour voir ses paroles";
         heading: true;
         color: sung;
-        font-size: 24px;
+        font-size: Theme.em(24px);
         horizontal-alignment: center;
         wrap: word-wrap;
     }
@@ -89,10 +92,10 @@ export component LyricsPage inherits Rectangle {
     private property <bool> own: plain || (Theme.sheer && Theme.light);
     private property <bool> deep: Theme.sheer || 0.299 * tint.red + 0.587 * tint.green + 0.114 * tint.blue < 108;
 
-    background: plain ? transparent : Theme.sheer ? tint.with-alpha(Theme.light ? 0.25 : 0.4) : tint;
+    background: Theme.verse.filled ? Theme.verse.fill : plain ? transparent : Theme.sheer ? tint.with-alpha(Theme.light ? 0.25 : 0.4) : tint;
     Verses {
-        sung: own ? Theme.text : #ffffff;
-        past: own ? Theme.subdued : #ffffffb3;
-        coming: own ? Theme.text.with-alpha(0.5) : deep ? #ffffff80 : #000000a6;
+        sung: Theme.verse.colored ? Theme.verse.active : own ? Theme.text : #ffffff;
+        past: Theme.verse.colored ? Theme.verse.past : own ? Theme.subdued : #ffffffb3;
+        coming: Theme.verse.colored ? Theme.verse.coming : own ? Theme.text.with-alpha(0.5) : deep ? #ffffff80 : #000000a6;
     }
 }

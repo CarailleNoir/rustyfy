@@ -1,0 +1,49 @@
+{
+  "name": "Origami",
+  "author": "Rustyfy",
+  "description": "Des feuilles de papier pliées, couleur pêche et menthe",
+  "vars": {
+    "peche": "#ffb59a",
+    "menthe": "#9fd8c4",
+    "nuit": "#33415c"
+  },
+  "colors": {
+    "window": "#f7ede4",
+    "panel": "#fffaf5",
+    "surface": "#f3e6da",
+    "raised": "#ead8c8",
+    "menu": "#fffaf5",
+    "selected": "#e0c9b5",
+    "text": "$nuit",
+    "subdued": "#5f6b82",
+    "track": "#dcc9b8",
+    "accent": "#c8502c",
+    "on-accent": "#ffffff"
+  },
+  "text": { "title-weight": 800 },
+  "shape": { "panels": 2, "covers": 2, "buttons": 4, "gap": 14 },
+  "layout": { "player-margin": 14, "gradients": false },
+  "backdrop": {
+    "fill": ["#fbe3d3", "#dff0e8"],
+    "angle": 135,
+    "shapes": [
+      { "shape": "triangle", "color": "$peche 75%", "x": 8, "y": 20, "size": 26, "angle": 20 },
+      { "shape": "triangle", "color": "lighter($peche, 35) 80%", "x": 20, "y": 8, "size": 18, "angle": 75 },
+      { "shape": "triangle", "color": "$menthe 75%", "x": 92, "y": 82, "size": 28, "angle": 200 },
+      { "shape": "triangle", "color": "darker($menthe, 15) 60%", "x": 78, "y": 96, "size": 18, "angle": 140 },
+      { "shape": "triangle", "color": "#ffe3a3 80%", "x": 60, "y": 4, "size": 14, "angle": 190 }
+    ]
+  },
+  "zones": {
+    "all": { "fill": "panel 88%", "shadow": 22, "shadow-fill": "$nuit 22%" },
+    "top": { "fill": "panel 0%", "shadow": 0 }
+  },
+  "parts": {
+    "play": { "fill": "accent", "text": "#ffffff" },
+    "chips": { "active": "$nuit" },
+    "covers": { "shadow": 12, "shadow-fill": "$nuit 30%" }
+  },
+  "bars": { "height": 6, "radius": 0, "fill": "accent", "hover": "$nuit", "knob": "never" },
+  "lyrics": { "fill": ["#fbe3d3", "#dff0e8"], "active": "accent", "past": "text 50%", "coming": "text 60%" },
+  "motion": { "lift": 6 }
+}

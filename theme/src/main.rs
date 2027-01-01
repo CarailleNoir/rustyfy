@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -37,9 +37,11 @@ fn main() -> ExitCode {
 }
 
 fn collect(folder: &Path) -> Result<Catalogue, Box<dyn Error>> {
+    let mut sources = BTreeMap::new();
     let catalogue = Catalogue {
-        official: read(&folder.join("official"))?,
-        community: read(&folder.join("community"))?,
+        official: read(&folder.join("official"), &mut sources)?,
+        community: read(&folder.join("community"), &mut sources)?,
+        sources,
     };
     let mut known = HashSet::new();
     for theme in catalogue.official.iter().chain(&catalogue.community) {
@@ -50,7 +52,10 @@ fn collect(folder: &Path) -> Result<Catalogue, Box<dyn Error>> {
     Ok(catalogue)
 }
 
-fn read(folder: &Path) -> Result<Vec<Theme>, Box<dyn Error>> {
+fn read(
+    folder: &Path,
+    sources: &mut BTreeMap<String, String>,
+) -> Result<Vec<Theme>, Box<dyn Error>> {
     let mut files: Vec<PathBuf> = fs::read_dir(folder)?
         .map(|entry| entry.map(|entry| entry.path()))
         .collect::<Result<_, _>>()?;
@@ -62,7 +67,12 @@ fn read(folder: &Path) -> Result<Vec<Theme>, Box<dyn Error>> {
             continue;
         }
         match examine(&file) {
-            Ok(theme) => themes.push(theme),
+            Ok((theme, source)) => {
+                if is_told(&source) {
+                    sources.insert(theme.slug(), source);
+                }
+                themes.push(theme);
+            }
             Err(fault) => faults.push(fault.to_string()),
         }
     }
@@ -73,7 +83,13 @@ fn read(folder: &Path) -> Result<Vec<Theme>, Box<dyn Error>> {
     }
 }
 
-fn examine(file: &Path) -> Result<Theme, Box<dyn Error>> {
+fn is_told(source: &str) -> bool {
+    ["//", "/*", "\"vars\""]
+        .iter()
+        .any(|mark| source.contains(mark))
+}
+
+fn examine(file: &Path) -> Result<(Theme, String), Box<dyn Error>> {
     let named = |error: String| format!("{} : {error}", file.display());
     if !fs::symlink_metadata(file)?.is_file() {
         return Err(named("ce n’est pas un fichier".to_owned()).into());
@@ -88,7 +104,7 @@ fn examine(file: &Path) -> Result<Theme, Box<dyn Error>> {
     {
         return Err(named(format!("le fichier doit s’appeler {expected}")).into());
     }
-    Ok(theme)
+    Ok((theme, content))
 }
 
 fn write_index(folder: &Path, catalogue: &Catalogue) -> Result<(), Box<dyn Error>> {

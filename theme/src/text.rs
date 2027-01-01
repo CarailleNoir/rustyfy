@@ -26,7 +26,7 @@ impl<const LONGEST: usize> Text<LONGEST> {
     }
 }
 
-fn is_allowed(letter: char) -> bool {
+pub fn is_allowed(letter: char) -> bool {
     letter.is_alphanumeric() || PUNCTUATION.contains(letter)
 }
 

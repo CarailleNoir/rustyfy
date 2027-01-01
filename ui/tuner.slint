@@ -1,0 +1,319 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Tuner, TunerKind, Stop, Actions, Workshop } from "models.slint";
+import { Label, Chip, PillButton, Field, Icon, IconButton, Slider, Switch, ScrollArea } from "widgets.slint";
+
+component Tone inherits Rectangle {
+    in property <string> name;
+    in property <float> value;
+    in property <brush> scale;
+    out property <bool> held: area.pressed;
+    callback moved(float);
+
+    function follow(place: length) { root.moved(clamp((place - 8px) / (rail.width - 16px), 0, 1)); }
+
+    height: 26px;
+    accessible-role: slider;
+    accessible-label: name;
+    accessible-value: round(value * 100);
+    Label { x: 0; width: 76px; text: name; font-size: Theme.em(12px); color: Theme.subdued; }
+    rail := Rectangle {
+        x: 80px;
+        width: root.width - 80px;
+        height: 12px;
+        border-radius: 6px;
+        background: scale;
+        border-width: 1px;
+        border-color: #80808040;
+    }
+    Rectangle {
+        x: 80px + (rail.width - 16px) * clamp(value, 0, 1);
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: #ffffff;
+        border-width: 2px;
+        border-color: #00000066;
+    }
+    area := TouchArea {
+        x: 80px;
+        width: rail.width;
+        mouse-cursor: pointer;
+        moved => { root.follow(self.mouse-x); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.follow(self.mouse-x);
+            }
+        }
+    }
+}
+
+component Mixer inherits VerticalLayout {
+    in property <color> shade;
+    in property <int> strength;
+    in property <bool> sheer;
+    callback mixed(color, int);
+    private property <float> hue;
+    private property <float> saturation;
+    private property <float> brightness;
+    private property <int> presence;
+    private property <color> own: hsv(hue, saturation, brightness);
+    private property <color> plain: shade.with-alpha(1);
+
+    function mix() { root.mixed(own, sheer ? presence : 100); }
+    function take() {
+        presence = strength;
+        if (own != plain) {
+            hue = plain.to-hsv().hue;
+            saturation = plain.to-hsv().saturation;
+            brightness = plain.to-hsv().value;
+        }
+    }
+
+    init => { root.take(); }
+    changed shade => {
+        if (!a.held && !b.held && !c.held && !d.held) {
+            root.take();
+        }
+    }
+    a := Tone {
+        name: "Teinte";
+        value: hue / 360;
+        scale: @linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+        moved(level) => { hue = level * 359.9; root.mix(); }
+    }
+    b := Tone {
+        name: "Intensité";
+        value: saturation;
+        scale: @linear-gradient(90deg, hsv(hue, 0, max(brightness, 0.3)) 0%, hsv(hue, 1, max(brightness, 0.3)) 100%);
+        moved(level) => { saturation = level; root.mix(); }
+    }
+    c := Tone {
+        name: "Luminosité";
+        value: brightness;
+        scale: @linear-gradient(90deg, #000000 0%, hsv(hue, saturation, 1) 100%);
+        moved(level) => { brightness = level; root.mix(); }
+    }
+    d := Tone {
+        visible: sheer;
+        height: sheer ? 26px : 0px;
+        name: "Présence";
+        value: presence / 100;
+        scale: @linear-gradient(90deg, own.with-alpha(0) 0%, own 100%);
+        moved(level) => { presence = round(level * 100); root.mix(); }
+    }
+}
+
+component Swatch inherits Rectangle {
+    in property <Stop> stop;
+    in property <bool> chosen;
+    callback clicked;
+
+    width: 44px;
+    height: 32px;
+    border-radius: Theme.corner(6px);
+    border-width: 2px;
+    border-color: chosen ? Theme.text : transparent;
+    accessible-role: button;
+    accessible-label: stop.code;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: root.width - 6px;
+        height: root.height - 6px;
+        border-radius: Theme.corner(4px);
+        clip: true;
+        background: #ffffff;
+        for spot in 8: Rectangle { x: mod(spot, 4) * 10px + (spot < 4 ? 0px : 5px); y: spot < 4 ? 0px : 13px; width: 5px; height: 13px; background: #b8b8b8; }
+        Rectangle { background: stop.shade; border-width: 1px; border-color: #80808066; border-radius: Theme.corner(4px); }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Writer inherits Field {
+    in property <string> told;
+
+    labelled: false;
+    init => { self.text = told; }
+    changed told => {
+        if (!self.focused && self.text != told) {
+            self.text = told;
+        }
+    }
+    changed focused => {
+        if (!self.focused && self.text != told) {
+            self.text = told;
+        }
+    }
+}
+
+component Painter inherits VerticalLayout {
+    in property <Tuner> tuner;
+    private property <int> opened: -1;
+    private property <int> chosen: min(opened, tuner.stops.length - 1);
+
+    spacing: 8px;
+    HorizontalLayout {
+        height: 32px;
+        spacing: 6px;
+        alignment: start;
+        for stop[index] in tuner.stops: Swatch { stop: stop; chosen: index == root.chosen; clicked => { root.opened = root.opened == index ? -1 : index; } }
+        if tuner.stops.length == 0: PillButton { label: "Choisir"; clicked => { Actions.tune(tuner.path, 0, tuner.sheer ? "accent 40%" : "accent"); root.opened = 0; } }
+        if tuner.stops.length == 0: Label { text: tuner.usual; color: Theme.subdued; font-size: Theme.em(13px); }
+        if tuner.graded && tuner.stops.length > 0: IconButton { glyph: Icons.plus; name: "Ajouter une couleur au dégradé"; clicked => { Actions.grow(tuner.path); root.opened = tuner.stops.length; } }
+        if tuner.stops.length == 1: Label { text: tuner.stops[0].code; color: Theme.subdued; font-size: Theme.em(13px); }
+    }
+    if root.chosen >= 0: VerticalLayout {
+        spacing: 8px;
+        padding-bottom: 8px;
+        Mixer {
+            shade: tuner.stops[root.chosen].shade;
+            strength: tuner.stops[root.chosen].strength;
+            sheer: tuner.sheer;
+            mixed(shade, strength) => { Actions.shade(tuner.path, root.chosen, shade, strength); }
+        }
+        FlexboxLayout {
+            spacing: 6px;
+            for name in ["accent", "text", "subdued", "window", "panel", "surface", "raised", "cover"]: Chip {
+                height: 26px;
+                label: name;
+                selected: tuner.stops[root.chosen].code == name;
+                clicked => { Actions.tune(tuner.path, root.chosen, name); }
+            }
+        }
+        Rectangle {
+            height: 36px;
+            Writer {
+                x: 0;
+                width: root.width - (tuner.stops.length > 1 ? 44px : 0px);
+                name: "Écriture de la couleur";
+                told: tuner.stops[root.chosen].code;
+                edited(code) => { Actions.tune(tuner.path, root.chosen, code); }
+            }
+            if tuner.stops.length > 1: IconButton { x: root.width - 32px; glyph: Icons.trash; name: "Enlever cette couleur"; clicked => { Actions.drop(tuner.path, root.chosen); } }
+        }
+    }
+}
+
+component Numbers inherits Rectangle {
+    in property <Tuner> tuner;
+
+    height: 36px;
+    Slider {
+        x: 0;
+        width: root.width - 88px;
+        name: tuner.label;
+        live: true;
+        wheels: false;
+        value: (tuner.number - tuner.least) / max(1, tuner.most - tuner.least);
+        released(level) => { Actions.tune(tuner.path, 0, round(tuner.least + level * (tuner.most - tuner.least))); }
+    }
+    Writer {
+        x: root.width - 76px;
+        width: 76px;
+        name: tuner.label;
+        told: self.focused ? tuner.number : tuner.value;
+        edited(text) => {
+            if (text.is-float() && text.to-float() >= tuner.least && text.to-float() <= tuner.most) {
+                Actions.tune(tuner.path, 0, round(text.to-float()));
+            }
+        }
+    }
+}
+
+component Picks inherits VerticalLayout {
+    in property <Tuner> tuner;
+    private property <bool> several: tuner.kind == TunerKind.words;
+
+    for option in tuner.options: Rectangle {
+        height: 30px;
+        border-radius: Theme.corner(6px);
+        background: area.has-hover ? Theme.tinted : transparent;
+        accessible-role: checkbox;
+        accessible-checkable: true;
+        accessible-label: option.label;
+        accessible-checked: option.chosen;
+        accessible-action-default => { Actions.tune(tuner.path, 0, option.name); }
+        Rectangle {
+            x: 8px;
+            width: 16px;
+            height: 16px;
+            border-radius: several ? 4px : 8px;
+            border-width: option.chosen && several ? 0px : 2px;
+            border-color: option.chosen ? Theme.accent : Theme.outline;
+            background: option.chosen && several ? Theme.accent : transparent;
+            if option.chosen && !several: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+            if option.chosen && several: Icon { glyph: Icons.check; size: 10px; tint: Theme.on-accent; }
+        }
+        Label { x: 34px; width: parent.width - 42px; text: option.label; font-size: Theme.em(13px); color: option.chosen ? Theme.text : Theme.subdued; }
+        area := TouchArea { mouse-cursor: pointer; clicked => { Actions.tune(tuner.path, 0, option.name); } }
+    }
+}
+
+component Fonts inherits VerticalLayout {
+    in property <Tuner> tuner;
+    private property <bool> opened;
+
+    spacing: 6px;
+    Rectangle {
+        height: 36px;
+        Writer {
+            x: 0;
+            width: root.width - 100px;
+            name: tuner.label;
+            hint: "Celle de Spotify";
+            told: tuner.value;
+            edited(text) => { Actions.tune(tuner.path, 0, text); }
+        }
+        PillButton { x: root.width - self.width; label: root.opened ? "Fermer" : "Choisir"; clicked => { root.opened = !root.opened; } }
+    }
+    if root.opened: Rectangle {
+        height: 232px;
+        border-radius: Theme.corner(6px);
+        background: Theme.tinted;
+        area := ScrollArea {
+            private property <int> first: floor(self.offset / 32px);
+            content-height: Workshop.fonts.length * 32px;
+            for slot in min(9, Workshop.fonts.length - area.first): Rectangle {
+                private property <string> font: Workshop.fonts[area.first + slot];
+                y: (area.first + slot) * 32px;
+                height: 32px;
+                background: over.has-hover ? Theme.tinted : transparent;
+                Label { x: 12px; width: parent.width - 32px; text: font; font-family: font; font-size: Theme.em(15px); color: tuner.value == font ? Theme.accent : Theme.text; }
+                over := TouchArea { mouse-cursor: pointer; clicked => { Actions.tune(tuner.path, 0, font); } }
+            }
+        }
+    }
+}
+
+export component TunerLine inherits VerticalLayout {
+    in property <Tuner> tuner;
+    in property <bool> bare;
+    private property <bool> item: tuner.kind == TunerKind.heading;
+    private property <bool> flat: tuner.kind == TunerKind.toggle || tuner.kind == TunerKind.list || item;
+
+    padding-top: bare ? 0px : item ? 18px : 10px;
+    padding-bottom: bare ? 0px : 10px;
+    spacing: 4px;
+    Rectangle {
+        height: flat ? 32px : 24px;
+        Label { x: 0; width: parent.width - 120px; text: tuner.label; strong: tuner.own || item; font-size: Theme.em(14px); }
+        if tuner.own && !flat: IconButton { x: parent.width - 28px; width: 28px; height: 24px; size: 13px; glyph: Icons.reload; name: "Revenir à l'origine"; clicked => { Actions.untune(tuner.path); } }
+        if tuner.kind == TunerKind.toggle: Switch { x: parent.width - self.width; name: tuner.label; on: tuner.on; toggled => { Actions.tune(tuner.path, 0, tuner.on ? "false" : "true"); } }
+        if tuner.kind == TunerKind.list && tuner.on: PillButton { x: parent.width - self.width; height: 28px; label: "Ajouter"; clicked => { Actions.grow(tuner.path); } }
+        if item: IconButton { x: parent.width - 32px; glyph: Icons.trash; name: "Enlever"; clicked => { Actions.drop(tuner.value, tuner.number); } }
+    }
+    if !item && !bare && tuner.about != "": Text {
+        text: tuner.about;
+        font-family: Theme.body;
+        font-size: Theme.em(12px);
+        font-weight: Theme.weight;
+        color: Theme.subdued;
+        wrap: word-wrap;
+    }
+    if tuner.kind == TunerKind.number: Numbers { tuner: root.tuner; }
+    if tuner.kind == TunerKind.paint: Painter { tuner: root.tuner; }
+    if tuner.kind == TunerKind.choice || tuner.kind == TunerKind.words: Picks { tuner: root.tuner; }
+    if tuner.kind == TunerKind.font: Fonts { tuner: root.tuner; }
+    if tuner.kind == TunerKind.line: Writer { name: tuner.label; told: tuner.value; edited(text) => { Actions.tune(tuner.path, 0, text); } }
+    if !bare: Rectangle { height: 1px; background: Theme.line; }
+}

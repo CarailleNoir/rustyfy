@@ -1,10 +1,11 @@
-import { Theme } from "theme.slint";
+import { Theme, Tones } from "theme.slint";
 import { Icons } from "icons.slint";
 import { SongRow, SongSource, Player, Actions, Menu, MenuKind } from "models.slint";
 import { Icon, IconButton, Label, Cover, Badge, Plaque } from "widgets.slint";
 
 component SongLine inherits Plaque {
     in property <SongRow> song;
+    in property <Tones> tones: Theme.tones;
     in property <int> number;
     in property <int> place: -1;
     in property <int> rank: -1;
@@ -22,7 +23,9 @@ component SongLine inherits Plaque {
     private property <bool> strayed;
     private property <bool> current: Player.uri != "" && song.uri == Player.uri;
     lit: area.has-hover || start.has-hover || singer.has-hover || record.has-hover || save.hovered || more.hovered;
-    private property <length> text-x: bare ? 0px : 49px;
+    private property <bool> unnumbered: bare || Theme.hide-numbers;
+    private property <bool> explicit: song.explicit && !Theme.hide-explicit;
+    private property <length> text-x: bare ? 0px : unnumbered ? 8px : 49px;
     private property <length> picture: roomy ? 48px : 40px;
     private property <length> title-x: text-x + (artwork ? picture + 13px : 0px);
     private property <length> album-x: root.width * 0.56;
@@ -88,17 +91,17 @@ component SongLine inherits Plaque {
         }
     }
 
-    if !bare: Rectangle {
+    if !unnumbered: Rectangle {
         x: 8px;
         width: 33px;
         if !root.lit && song.blocked: Icon { glyph: Icons.block; }
-        if !root.lit && !song.blocked && !(current && Player.playing): Label { text: number; font-size: 16px; color: current ? Theme.accent : Theme.subdued; horizontal-alignment: center; width: 100%; }
-        if !root.lit && current && Player.playing: Icon { glyph: Icons.equalizer; tint: Theme.accent; }
-        if root.lit: Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; size: 14px; tint: Theme.text; }
+        if !root.lit && !song.blocked && !(current && Player.playing): Label { text: number; font-size: Theme.em(16px); color: current ? tones.accent : tones.subdued; horizontal-alignment: center; width: 100%; }
+        if !root.lit && current && Player.playing: Icon { glyph: Icons.equalizer; tint: tones.accent; }
+        if root.lit: Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; size: 14px; tint: tones.text; }
     }
     start := TouchArea {
-        x: bare ? 1px : 8px;
-        width: bare ? picture : 33px;
+        x: unnumbered ? text-x + 1px : 8px;
+        width: unnumbered ? (artwork ? picture : 0px) : 33px;
         mouse-cursor: root.dragging ? grabbing : pointer;
         moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
         pointer-event(event) => { root.feel(event.kind); }
@@ -116,26 +119,26 @@ component SongLine inherits Plaque {
     }
 
     if artwork: Cover { x: text-x + 1px; width: picture; height: picture; source: song.cover; }
-    if artwork && bare && root.lit: Rectangle {
+    if artwork && unnumbered && root.lit: Rectangle {
         x: text-x + 1px;
         width: picture;
         height: picture;
-        border-radius: Theme.cover-radius;
+        border-radius: Theme.jacket(picture, Theme.cover-radius);
         background: #00000080;
         Icon { glyph: current && Player.playing ? Icons.pause : Icons.play; tint: #ffffff; }
     }
-    Label { x: title-x; y: roomy ? 11px : 7px; height: 22px; width: title-width; text: song.title; font-size: 16px; color: current ? Theme.accent : Theme.text; }
-    if song.explicit: Badge { x: title-x; y: roomy ? 36px : 31px; }
+    Label { x: title-x; y: roomy ? 11px : 7px; height: 22px; width: title-width; text: song.title; font-size: Theme.em(16px); color: current ? Theme.song.on-active : Theme.ink(Theme.song, tones, root.lit); }
+    if explicit: Badge { x: title-x; y: roomy ? 36px : 31px; }
     performer := Label {
-        x: title-x + (song.explicit ? 20px : 0px);
+        x: title-x + (explicit ? 20px : 0px);
         y: roomy ? 34px : 29px;
         height: 20px;
-        width: title-width - (song.explicit ? 20px : 0px);
+        width: title-width - (explicit ? 20px : 0px);
         text: (roomy ? "Titre • " : "") + song.artists;
-        color: root.lit ? Theme.text : Theme.subdued;
+        color: root.lit ? tones.text : tones.subdued;
     }
     singer := TouchArea {
-        x: title-x + (song.explicit ? 20px : 0px);
+        x: title-x + (explicit ? 20px : 0px);
         y: roomy ? 34px : 29px;
         width: min(performer.preferred-width, performer.width);
         height: 20px;
@@ -148,7 +151,7 @@ component SongLine inherits Plaque {
             }
         }
     }
-    if wide: Label { x: album-x; width: root.width - album-x - 140px; text: song.album; color: root.lit ? Theme.text : Theme.subdued; }
+    if wide: Label { x: album-x; width: root.width - album-x - 140px; text: song.album; color: root.lit ? tones.text : tones.subdued; }
     record := TouchArea {
         x: album-x;
         width: root.width - album-x - 140px;
@@ -170,20 +173,20 @@ component SongLine inherits Plaque {
         width: 32px;
         height: 32px;
         visible: root.width >= 340px ? song.saved || root.lit : false;
-        Icon { glyph: song.saved ? Icons.added : Icons.add; tint: song.saved ? Theme.accent : toggle.has-hover ? Theme.text : Theme.subdued; }
+        Icon { glyph: song.saved ? Icons.added : Icons.add; tint: song.saved ? tones.accent : toggle.has-hover ? tones.text : tones.subdued; }
         accessible-role: button;
         accessible-label: song.saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
         accessible-action-default => { Actions.set-saved(song.uri, !song.saved); }
         toggle := TouchArea { mouse-cursor: pointer; clicked => { Actions.set-saved(song.uri, !song.saved); } }
     }
-    Label { x: root.width - 90px; width: 44px; horizontal-alignment: right; text: song.duration; color: Theme.subdued; }
+    Label { x: root.width - 90px; width: 44px; horizontal-alignment: right; text: song.duration; color: tones.subdued; }
     more := Rectangle {
         out property <bool> hovered: dots.has-hover;
         x: root.width - 40px;
         width: 32px;
         height: 32px;
         visible: root.lit;
-        Icon { glyph: Icons.more; tint: Theme.text; }
+        Icon { glyph: Icons.more; tint: tones.text; }
         accessible-role: button;
         accessible-label: "Plus d'options";
         accessible-action-default => { root.open-menu(root.absolute-position.x + root.width - 200px, root.absolute-position.y + 40px); }
@@ -193,6 +196,7 @@ component SongLine inherits Plaque {
 
 export component SongTable inherits Rectangle {
     in property <[SongRow]> songs;
+    in property <Tones> tones: Theme.tones;
     in property <SongSource> source;
     in property <length> scrolled;
     in property <length> window;
@@ -229,10 +233,11 @@ export component SongTable inherits Rectangle {
         y: (first + slot) * pitch;
         width: root.width;
         song: songs[first + slot];
+        tones: root.tones;
         number: first + slot + 1;
         place: source == SongSource.page ? first + slot : -1;
         rank: source == SongSource.queue ? first + slot : -1;
-        wide: root.width >= 640px && !root.roomy;
+        wide: root.width >= 640px && !root.roomy && !Theme.hide-album;
         artwork: root.artwork;
         bare: root.bare;
         roomy: root.roomy;
@@ -256,7 +261,7 @@ export component SongTable inherits Rectangle {
     if held >= 0 && inside: Rectangle {
         y: clamp(gap * pitch - 1px, 0px, root.height - 2px);
         height: 2px;
-        background: Theme.accent;
+        background: tones.accent;
     }
     if held >= 0: Plaque {
         x: clamp(hand-x - root.absolute-position.x + 12px, 0px, max(0px, root.width - self.width));

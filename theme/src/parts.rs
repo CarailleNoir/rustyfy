@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::form::is_usual;
 use crate::{Ink, Inks, Measure, Theme, Tone};
 
 const CLEAR: u8 = 0;
@@ -27,6 +28,70 @@ pub struct Style {
     pub shadow_fill: Option<Ink>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub radius: Option<Measure<0, 44>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_hover: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_active: Option<Ink>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Sheet {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border: Option<Measure<0, 4>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border_fill: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<Measure<0, 40>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow_fill: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<Measure<0, 24>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Edging {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border: Option<Measure<0, 6>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border_fill: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<Measure<0, 40>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow_fill: Option<Ink>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Scrollbar {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hover: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<Measure<2, 12>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<Measure<0, 6>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Lever {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub active: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub knob: Option<Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<Measure<0, 12>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +115,18 @@ pub struct Parts {
     pub rows: Style,
     #[serde(skip_serializing_if = "Style::is_empty")]
     pub fields: Style,
+    #[serde(skip_serializing_if = "Style::is_empty")]
+    pub player_play: Style,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub covers: Edging,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub tips: Sheet,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub notices: Sheet,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub scrollbars: Scrollbar,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub switches: Lever,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +135,7 @@ pub enum Part {
     Chips,
     Buttons,
     Play,
+    PlayerPlay,
     Cards,
     Tiles,
     Songs,
@@ -79,6 +157,9 @@ pub struct Finish {
     pub shadow: u16,
     pub shadow_fill: Ink,
     pub radius: Option<u16>,
+    pub text: Option<Ink>,
+    pub text_hover: Option<Ink>,
+    pub text_active: Option<Ink>,
 }
 
 impl Style {
@@ -98,6 +179,7 @@ impl Parts {
             Part::Chips => &self.chips,
             Part::Buttons => &self.buttons,
             Part::Play => &self.play,
+            Part::PlayerPlay => &self.player_play,
             Part::Cards => &self.cards,
             Part::Tiles => &self.tiles,
             Part::Songs | Part::Entries => &self.rows,
@@ -107,11 +189,12 @@ impl Parts {
 }
 
 impl Part {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Bubbles,
         Self::Chips,
         Self::Buttons,
         Self::Play,
+        Self::PlayerPlay,
         Self::Cards,
         Self::Tiles,
         Self::Songs,
@@ -120,7 +203,10 @@ impl Part {
     ];
 
     fn shares_with_all(self) -> bool {
-        !matches!(self, Self::Play | Self::Songs | Self::Entries)
+        !matches!(
+            self,
+            Self::Play | Self::PlayerPlay | Self::Songs | Self::Entries
+        )
     }
 
     fn finish(self) -> Finish {
@@ -149,6 +235,12 @@ impl Part {
                 one(Tone::Accent, 100),
                 one(Tone::Accent, 100),
                 one(Tone::Accent, 100),
+            ),
+            Self::PlayerPlay => (
+                one(Tone::Text, 100),
+                one(Tone::Text, 100),
+                one(Tone::Text, 100),
+                one(Tone::Text, 100),
             ),
             Self::Cards | Self::Songs => (
                 one(Tone::Text, CLEAR),
@@ -189,6 +281,9 @@ impl Part {
             shadow: 0,
             shadow_fill: Ink::plain(0, 30),
             radius: None,
+            text: None,
+            text_hover: None,
+            text_active: None,
         }
     }
 }
@@ -248,6 +343,9 @@ impl Theme {
             shadow: pick!(shadow).map_or(usual.shadow, |value| value.get()),
             shadow_fill: pick!(shadow_fill).copied().unwrap_or(usual.shadow_fill),
             radius: pick!(radius).map(|value| value.get()),
+            text: pick!(text).copied(),
+            text_hover: pick!(text_hover).or(pick!(text)).copied(),
+            text_active: pick!(text_active).copied(),
         }
     }
 }

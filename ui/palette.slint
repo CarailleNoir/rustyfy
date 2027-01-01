@@ -12,7 +12,7 @@ component PaletteLine inherits Rectangle {
 
     height: 48px;
     border-radius: Theme.corner(8px);
-    background: chosen ? Theme.text.with-alpha(0.12) : transparent;
+    background: chosen ? Theme.menu-tones.text.with-alpha(0.12) : transparent;
     accessible-role: button;
     accessible-label: entry.title;
     accessible-action-default => { root.run(); }
@@ -22,11 +22,11 @@ component PaletteLine inherits Rectangle {
         x: 17px;
         size: 18px;
         glyph: entry.kind == PaletteKind.search ? Icons.search : entry.kind == PaletteKind.theme ? Icons.pencil : Icons.chevron-right;
-        tint: chosen ? Theme.accent : Theme.subdued;
+        tint: chosen ? Theme.menu-tones.accent : Theme.menu-tones.subdued;
     }
-    Label { x: 56px; y: entry.detail != "" ? 5px : 13px; width: root.width - (entry.hint != "" ? 160px : 72px); height: 22px; text: entry.title; font-size: 15px; }
-    if entry.detail != "": Label { x: 56px; y: 25px; width: root.width - 72px; height: 18px; text: entry.detail; font-size: 12px; color: Theme.subdued; }
-    if entry.hint != "": Label { x: root.width - 100px; width: 88px; horizontal-alignment: right; text: entry.hint; font-size: 12px; color: Theme.subdued; }
+    Label { color: Theme.menu-tones.text; x: 56px; y: entry.detail != "" ? 5px : 13px; width: root.width - (entry.hint != "" ? 160px : 72px); height: 22px; text: entry.title; font-size: Theme.em(15px); }
+    if entry.detail != "": Label { x: 56px; y: 25px; width: root.width - 72px; height: 18px; text: entry.detail; font-size: Theme.em(12px); color: Theme.menu-tones.subdued; }
+    if entry.hint != "": Label { x: root.width - 100px; width: 88px; horizontal-alignment: right; text: entry.hint; font-size: Theme.em(12px); color: Theme.menu-tones.subdued; }
     area := TouchArea {
         mouse-cursor: pointer;
         moved => { root.pointed(); }
@@ -74,8 +74,8 @@ export component PaletteOverlay inherits Rectangle {
         width: min(620px, root.width - 48px);
         height: 64px + shown * line + (count > 0 ? 12px : 0px);
 
-        Icon { x: 20px; y: 22px; size: 20px; glyph: Icons.search; }
-        if input.text == "": Label { x: 56px; y: 16px; height: 32px; width: parent.width - 80px; text: Palette.hint; font-size: 17px; color: Theme.subdued; }
+        Icon { x: 20px; y: 22px; size: 20px; glyph: Icons.search; tint: Theme.menu-tones.subdued; }
+        if input.text == "": Label { x: 56px; y: 16px; height: 32px; width: parent.width - 80px; text: Palette.hint; font-size: Theme.em(17px); color: Theme.menu-tones.subdued; }
         input := TextInput {
             x: 56px;
             y: 16px;
@@ -85,8 +85,8 @@ export component PaletteOverlay inherits Rectangle {
             vertical-alignment: center;
             accessible-label: "Recherche rapide";
             font-family: Theme.body;
-            font-size: 17px;
-            color: Theme.text;
+            font-size: Theme.em(17px);
+            color: Theme.menu-tones.text;
             selection-background-color: Theme.accent;
             selection-foreground-color: Theme.on-accent;
             edited => { Actions.search-palette(self.text); }

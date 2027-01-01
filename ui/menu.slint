@@ -23,15 +23,15 @@ component MenuLine inherits Rectangle {
 
     height: 40px;
     border-radius: max(min(Theme.button-radius, 4px), Theme.slab.radius - 4px);
-    background: area.has-hover || highlighted ? Theme.text.with-alpha(0.1) : transparent;
+    background: area.has-hover || highlighted ? Theme.menu-tones.text.with-alpha(0.1) : transparent;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { root.choose(); }
-    if glyph != "": Icon { x: 12px; glyph: glyph; }
-    Label { x: glyph != "" ? 40px : 12px; width: root.width - 64px; text: label; }
-    if hint != "": Label { x: root.width - 76px; width: 64px; horizontal-alignment: right; text: hint; font-size: 12px; color: Theme.subdued; }
-    if chosen: Icon { x: root.width - 28px; glyph: Icons.check; tint: Theme.accent; }
-    if nested: Icon { x: root.width - 24px; glyph: Icons.chevron-right; size: 12px; }
+    if glyph != "": Icon { x: 12px; glyph: glyph; tint: Theme.menu-tones.subdued; }
+    Label { color: Theme.menu-tones.text; x: glyph != "" ? 40px : 12px; width: root.width - 64px; text: label; }
+    if hint != "": Label { x: root.width - 76px; width: 64px; horizontal-alignment: right; text: hint; font-size: Theme.em(12px); color: Theme.menu-tones.subdued; }
+    if chosen: Icon { x: root.width - 28px; glyph: Icons.check; tint: Theme.menu-tones.accent; }
+    if nested: Icon { x: root.width - 24px; glyph: Icons.chevron-right; size: 12px; tint: Theme.menu-tones.subdued; }
     Reach {
         bend: root.border-radius;
         chosen => { root.choose(); }
@@ -96,7 +96,7 @@ component AccountLines inherits VerticalLayout {
     padding: 4px;
     Rectangle {
         height: 40px;
-        Label { x: 12px; width: parent.width - 24px; text: Session.user; strong: true; }
+        Label { color: Theme.menu-tones.text; x: 12px; width: parent.width - 24px; text: Session.user; strong: true; }
     }
     Divider { }
     MenuLine { label: "Compte"; clicked => { Actions.open-account(); } }
@@ -121,13 +121,13 @@ component MainLines inherits VerticalLayout {
     MenuLine { label: "Quitter"; clicked => { Actions.close(); } }
     if Session.memory != "": Rectangle {
         height: 36px;
-        Label { x: 12px; text: Session.memory; color: Theme.subdued; font-size: 12px; }
+        Label { x: 12px; text: Session.memory; color: Theme.menu-tones.subdued; font-size: Theme.em(12px); }
     }
 }
 
 component SleepLines inherits VerticalLayout {
     padding: 4px;
-    Rectangle { height: 40px; Label { x: 12px; width: parent.width - 24px; text: "Arrêter la musique"; strong: true; } }
+    Rectangle { height: 40px; Label { color: Theme.menu-tones.text; x: 12px; width: parent.width - 24px; text: "Arrêter la musique"; strong: true; } }
     for minutes in [15, 30, 45, 60]: MenuLine { label: "Dans " + minutes + " minutes"; clicked => { Actions.sleep-after(minutes); } }
     MenuLine { label: "À la fin du titre"; clicked => { Actions.sleep-after(-1); } }
     if Session.sleep != "": Divider { }
@@ -137,7 +137,7 @@ component SleepLines inherits VerticalLayout {
 
 component OrderLines inherits VerticalLayout {
     padding: 4px;
-    Rectangle { height: 40px; Label { x: 12px; width: parent.width - 24px; text: "Trier la bibliothèque"; strong: true; } }
+    Rectangle { height: 40px; Label { color: Theme.menu-tones.text; x: 12px; width: parent.width - 24px; text: "Trier la bibliothèque"; strong: true; } }
     MenuLine { label: "Récents"; chosen: Library.order == LibraryOrder.recent; clicked => { Library.order = LibraryOrder.recent; Actions.filter-library(Library.shelf); } }
     MenuLine { label: "Par nom"; chosen: Library.order == LibraryOrder.name; clicked => { Library.order = LibraryOrder.name; Actions.filter-library(Library.shelf); } }
     MenuLine { label: "Par créateur"; chosen: Library.order == LibraryOrder.author; clicked => { Library.order = LibraryOrder.author; Actions.filter-library(Library.shelf); } }
@@ -194,6 +194,7 @@ export component MenuOverlay inherits Rectangle {
         height: choices-height;
         MenuLine { x: 4px; y: 4px; width: 212px; glyph: Icons.plus; label: "Nouvelle playlist"; clicked => { Actions.create-playlist(Menu.subject); } }
         ScrollArea {
+            tones: Theme.menu-tones;
             y: 44px;
             height: parent.height - 48px;
             content-height: Library.playlists.length * 40px;

@@ -1,89 +1,161 @@
 import { Theme } from "theme.slint";
-import { Guide, Setting, Actions } from "models.slint";
-import { Label, PillButton } from "widgets.slint";
-import { Section, Sheet } from "sheet.slint";
+import { Icons } from "icons.slint";
+import { Guide, Passage, PassageKind, Actions } from "models.slint";
+import { Label, PillButton, Field, Chip, IconButton, ScrollArea } from "widgets.slint";
+import { Ink } from "code.slint";
 
 component Prose inherits Text {
     font-family: Theme.body;
-    font-size: 14px;
+    font-size: Theme.em(14px);
+    font-weight: Theme.weight;
     color: Theme.subdued;
     wrap: word-wrap;
 }
 
-component Code inherits Rectangle {
+component Example inherits VerticalLayout {
     in property <string> text;
 
-    height: words.preferred-height + 24px;
-    border-radius: Theme.corner(8px);
-    background: Theme.light ? #ffffff80 : #00000059;
-    clip: true;
-    words := Text {
-        x: 16px;
-        y: 12px;
-        width: root.width - 32px;
-        text: root.text;
-        font-family: "Consolas";
-        font-size: 13px;
-        color: Theme.text;
-        wrap: word-wrap;
-    }
-}
-
-component SettingLine inherits Rectangle {
-    in property <Setting> setting;
-    private property <length> split: min(210px, root.width * 0.34);
-
-    height: max(44px, about.preferred-height + (setting.values != "" ? 34px : 22px));
-    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
-    Text { x: 0; y: 11px; width: split - 12px; text: setting.key; font-family: "Consolas"; font-size: 14px; color: Theme.accent; overflow: elide; }
-    about := Text { x: split; y: 10px; width: root.width - split; text: setting.about; font-family: Theme.body; font-size: 14px; color: Theme.text; wrap: word-wrap; }
-    if setting.values != "": Label { x: split; y: about.preferred-height + 11px; height: 18px; width: root.width - split; text: setting.values + "   •   de base : " + setting.usual; font-size: 12px; color: Theme.subdued; }
-}
-
-export component GuidePage inherits Sheet {
-    title: "Le guide des thèmes";
-    widest: 760px;
-    Prose { text: "Un thème est un fichier texte. Il change les couleurs, les formes, la disposition, le décor, le verre et chaque bouton. Il ne contient jamais de code."; }
+    spacing: 8px;
+    padding-top: 4px;
+    padding-bottom: 12px;
     Rectangle {
-        height: 72px;
-        HorizontalLayout {
-            x: 0;
-            y: 20px;
-            height: 32px;
+        height: words.preferred-height + 24px;
+        border-radius: Theme.corner(8px);
+        background: Ink.ground;
+        clip: true;
+        words := Text {
+            x: 16px;
+            y: 12px;
+            width: parent.width - 32px;
+            text: root.text;
+            font-family: Ink.font;
+            font-size: 12.5px;
+            color: Ink.text;
+            wrap: word-wrap;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        PillButton { label: "Essayer"; clicked => { Actions.try-example(root.text); } }
+        PillButton { label: "Copier"; clicked => { Actions.copy-example(root.text); } }
+    }
+}
+
+component Pair inherits Rectangle {
+    in property <Passage> passage;
+    private property <length> split: min(300px, root.width * 0.4);
+
+    height: max(36px, max(left.preferred-height, right.preferred-height) + 16px);
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    left := Text { x: 0; y: 8px; width: split - 16px; text: passage.left; font-family: Ink.font; font-size: 13px; color: Theme.text; wrap: word-wrap; }
+    right := Prose { x: split; y: 8px; width: root.width - split; text: passage.right; }
+}
+
+component Described inherits Rectangle {
+    in property <Passage> passage;
+    private property <length> split: min(210px, root.width * 0.3);
+
+    height: max(44px, about.preferred-height + range.preferred-height + 26px);
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    Text { x: 0; y: 10px; width: split - 12px; text: passage.left; font-family: Ink.font; font-size: 13px; color: Theme.accent; overflow: elide; }
+    about := Text { x: split; y: 10px; width: root.width - split - 96px; text: passage.right; font-family: Theme.body; font-size: Theme.em(14px); font-weight: Theme.weight; color: Theme.text; wrap: word-wrap; }
+    range := Prose { x: split; y: about.preferred-height + 14px; width: about.width; text: passage.detail; font-size: Theme.em(12px); }
+    if passage.path != "": PillButton { x: root.width - self.width; y: 8px; height: 28px; label: "Insérer"; clicked => { Actions.insert-setting(passage.path); } }
+}
+
+component Entry inherits Rectangle {
+    in property <string> label;
+    in property <string> key;
+    in property <bool> chosen;
+    callback clicked;
+
+    height: 34px;
+    border-radius: Theme.corner(6px);
+    background: chosen ? Theme.tinted-hover : area.has-hover ? Theme.tinted : transparent;
+    accessible-role: tab;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    if chosen: Rectangle { x: 0; width: 3px; height: 18px; border-radius: 1.5px; background: Theme.accent; }
+    Label { x: 14px; width: parent.width - 20px; text: label; strong: chosen; font-size: Theme.em(13px); color: chosen ? Theme.text : Theme.subdued; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component GuidePage inherits Rectangle {
+    private property <bool> wide: root.width >= 640px;
+    private property <length> list: wide ? (root.width >= 800px ? 232px : 200px) : 0px;
+    private property <length> column: min(820px, root.width - list - 72px);
+    private property <bool> searching: Guide.words != "";
+
+    Rectangle {
+        y: 0;
+        height: 84px;
+        Label { x: 24px; y: 24px; height: 40px; width: max(0px, parent.width - acts.width - 64px); text: Theme.cased("Guide des thèmes"); heading: true; font-size: Theme.em(root.width >= 800px ? 28px : 22px); }
+        acts := HorizontalLayout {
+            x: parent.width - self.width - 24px;
+            y: 26px;
+            width: self.preferred-width;
+            height: 36px;
             spacing: 8px;
-            PillButton { filled: true; label: "Créer un thème"; clicked => { Actions.new-theme(); } }
-            PillButton { label: "Copier le guide complet"; clicked => { Actions.copy-guide(); } }
+            Field { width: root.width >= 800px ? 220px : 170px; labelled: false; name: "Chercher dans le guide"; hint: "flou, pochette, blur…"; text <=> Guide.words; edited(text) => { Actions.search-guide(text); } }
+            VerticalLayout { alignment: center; PillButton { label: root.width >= 800px ? "Tout copier" : "Copier"; clicked => { Actions.copy-guide(); } } }
+            VerticalLayout { alignment: center; PillButton { filled: true; label: root.width >= 800px ? "Ouvrir l'éditeur" : "Éditeur"; clicked => { Actions.new-theme(); } } }
         }
     }
-    Section {
-        title: "En 1 minute";
-        Prose { text: "1. Créer un thème, puis « Ouvrir dans mon éditeur ».\n2. Change une valeur et enregistre : Rustyfy suit tout de suite.\n3. Une erreur ? La ligne et la correction s'affichent dans Rustyfy."; }
-    }
-    Section {
-        title: "Les trois couches";
-        Prose { text: "backdrop : le décor, tout au fond.\nzones : les grands blocs de verre posés dessus.\nparts : les petits éléments, comme les boutons.\n\nDans zones et parts, « all » règle tout d'un coup. Ajoute ensuite seulement les exceptions."; }
-    }
-    Section {
-        title: "Écrire une couleur";
-        Code { text: "\"#ff5a36\"                     une couleur\n\"accent\"                      la couleur principale du thème\n\"text 12%\"                    transparente à 12 %\n\"cover\"                       la couleur de la pochette en cours\n[\"#ff5a36\", \"#5a36ff 40%\"]    un dégradé"; }
-    }
-    for example in Guide.examples: Section {
-        title: example.title;
-        Code { text: example.code; }
-        Rectangle {
-            height: 44px;
-            PillButton { x: 0; y: 8px; label: "Essayer"; clicked => { Actions.try-example(example.code); } }
+    if wide: ScrollArea {
+        x: 16px;
+        y: 92px;
+        width: list;
+        height: root.height - 92px;
+        content-height: Guide.chapters.length * 36px + 24px;
+        for tab[index] in Guide.chapters: Entry {
+            x: 0;
+            y: index * 36px;
+            width: list - 16px;
+            label: tab.name;
+            key: tab.detail;
+            chosen: !searching && index == Guide.chapter;
+            clicked => { Actions.read-guide(index); }
         }
     }
-    for chapter in Guide.chapters: Section {
-        title: chapter.title + (chapter.key != "" ? "  –  " + chapter.key : "");
-        Prose { text: chapter.about; }
-        for member in chapter.members: SettingLine { setting: member; }
-        if chapter.members.length > 0: Label { height: 40px; text: "Réglages possibles dans chacun"; strong: true; }
-        for setting in chapter.settings: SettingLine { setting: setting; }
-    }
-    Section {
-        title: "Publier";
-        Prose { text: "Le bouton « Publier » ouvre GitHub ici avec ton fichier déjà rempli. Tu te connectes et tu valides. Un contrôle automatique le lit, puis il apparaît chez tout le monde dans Communauté."; }
+    pages := ScrollArea {
+        private property <int> chapter: Guide.chapter;
+        private property <string> words: Guide.words;
+        changed chapter => { self.reset(); }
+        changed words => { self.reset(); }
+        x: list + (wide ? 16px : 0px);
+        y: 84px;
+        width: root.width - self.x;
+        height: root.height - 84px;
+        content-height: lines.preferred-height;
+        lines := VerticalLayout {
+            x: 24px;
+            y: 0;
+            width: column;
+            alignment: start;
+            padding-top: 8px;
+            padding-bottom: 48px;
+            spacing: 6px;
+            if searching: Label { height: 32px; text: Guide.found == 0 ? "Rien trouvé pour « " + Guide.words + " »" : "Dans tout le guide"; strong: true; font-size: Theme.em(18px); }
+            if !searching && Guide.chapter < Guide.chapters.length: Label { height: 36px; text: Guide.chapters[Guide.chapter].name; strong: true; font-size: Theme.em(22px); }
+            if !searching && Guide.chapter < Guide.chapters.length && Guide.chapters[Guide.chapter].detail != "": Text { text: "\"" + Guide.chapters[Guide.chapter].detail + "\": { … }"; font-family: Ink.font; font-size: 13px; color: Theme.accent; }
+            for passage in Guide.passages: VerticalLayout {
+                if passage.kind == PassageKind.title: Label { height: 44px; text: passage.left; strong: true; font-size: Theme.em(18px); }
+                if passage.kind == PassageKind.heading: Label { height: 42px; text: passage.left; strong: true; font-size: Theme.em(16px); vertical-alignment: bottom; }
+                if passage.kind == PassageKind.text: Prose { text: passage.left; }
+                if passage.kind == PassageKind.point: HorizontalLayout {
+                    spacing: 10px;
+                    Prose { width: 18px; text: passage.left; horizontal-alignment: right; color: Theme.accent; }
+                    Prose { width: column - 28px; text: passage.right; }
+                }
+                if passage.kind == PassageKind.row: Pair { passage: passage; }
+                if passage.kind == PassageKind.code: Example { text: passage.left; }
+                if passage.kind == PassageKind.setting: Described { passage: passage; }
+            }
+            if !searching && Guide.chapter < Guide.chapters.length - 1: Rectangle {
+                height: 64px;
+                PillButton { x: 0; y: 24px; label: "Suite : " + Guide.chapters[Guide.chapter + 1].name; clicked => { Actions.read-guide(Guide.chapter + 1); } }
+            }
+        }
     }
 }

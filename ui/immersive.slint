@@ -31,15 +31,15 @@ export component ImmersiveView inherits Rectangle {
         y: top;
         width: picture;
         height: picture;
-        border-radius: Theme.corner(12px);
+        border-radius: Theme.jacket(picture, Theme.corner(12px));
         drop-shadow-blur: 48px;
         drop-shadow-offset-y: 12px;
         drop-shadow-color: #00000080;
         background: #00000040;
         Cover { source: Player.cover; radius: Theme.corner(12px); }
     }
-    Label { x: left; y: top + picture + 28px; width: picture - 56px; height: 40px; text: Player.title; heading: true; font-size: 30px; color: #ffffff; }
-    Label { x: left; y: top + picture + 68px; width: picture - 56px; height: 26px; text: Player.artists; font-size: 18px; color: #ffffffb3; }
+    Label { x: left; y: top + picture + 28px; width: picture - 56px; height: 40px; text: Theme.cased(Player.title); heading: true; font-size: Theme.em(30px); color: #ffffff; }
+    Label { x: left; y: top + picture + 68px; width: picture - 56px; height: 26px; text: Player.artists; font-size: Theme.em(18px); color: #ffffffb3; }
     if Player.controllable: IconButton {
         x: left + picture - 40px;
         y: top + picture + 34px;
@@ -58,9 +58,10 @@ export component ImmersiveView inherits Rectangle {
         width: picture;
         rail: #ffffff40;
         fill: #ffffff;
+        knob: #ffffff;
     }
-    Label { x: left; y: top + picture + 126px; width: 60px; height: 18px; text: Player.clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position); font-size: 12px; color: #ffffffb3; }
-    Label { x: left + picture - 60px; y: top + picture + 126px; width: 60px; height: 18px; horizontal-alignment: right; text: Player.duration > 0 ? Player.clock(Player.duration) : "-:--"; font-size: 12px; color: #ffffffb3; }
+    Label { x: left; y: top + picture + 126px; width: 60px; height: 18px; text: Player.clock(progress.dragging ? round(progress.shown * Player.duration) : Player.position); font-size: Theme.em(12px); color: #ffffffb3; }
+    Label { x: left + picture - 60px; y: top + picture + 126px; width: 60px; height: 18px; horizontal-alignment: right; text: Player.duration > 0 ? Player.clock(Player.duration) : "-:--"; font-size: Theme.em(12px); color: #ffffffb3; }
     HorizontalLayout {
         x: left;
         y: top + picture + 142px;
@@ -69,7 +70,7 @@ export component ImmersiveView inherits Rectangle {
         alignment: center;
         spacing: 24px;
         opacity: root.awake ? 1 : 0.35;
-        animate opacity { duration: 400ms; }
+        animate opacity { duration: Theme.pace * 400ms; }
         VerticalLayout { alignment: center; IconButton { glyph: Icons.shuffle; size: 20px; name: "Lecture aléatoire"; rest: #ffffff99; marked: #ffffff; active: Player.shuffle; dotted: true; clicked => { Actions.toggle-shuffle(); } } }
         VerticalLayout { alignment: center; IconButton { glyph: Icons.skip-back; size: 22px; name: "Précédent"; rest: #ffffff; enabled: Player.controllable; clicked => { Actions.previous(); } } }
         PlayButton { size: 48px; playing: Player.playing; enabled: Player.present; clicked => { Actions.toggle(); } }
@@ -83,7 +84,7 @@ export component ImmersiveView inherits Rectangle {
         width: root.width - self.x - root.width * 0.04;
         height: root.height - 96px;
         inset: 0px;
-        letter: clamp(min(root.height * 0.044, root.width * 0.026), 30px, 64px);
+        letter: clamp(min(root.height * 0.044, root.width * 0.026), 30px, 64px) * clamp(self.measure / 32px, 0.7, 1.5);
     }
     if root.awake: IconButton { x: root.width - 64px; y: 24px; glyph: Icons.collapse; size: 22px; name: "Quitter le plein écran"; rest: #ffffffb3; clicked => { Actions.toggle-immersive(); } }
 }
