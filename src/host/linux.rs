@@ -31,6 +31,11 @@ const PREFERENCES: &str = "AppData/Roaming/Spotify/prefs";
 const CACHE: &str = "AppData/Local/Spotify";
 const ROAMING: &str = "AppData/Roaming/Spotify";
 const REPLACED_PARTS: &str = "mscoree,mshtml,winemenubuilder.exe,windows.media.mediacontrol=d";
+const LAUNCHER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/launcher.dll"));
+const LAUNCHER_FILE: &str = "drive_c/launcher.dll";
+const LAUNCHER_PATH: &str = r"C:\launcher.dll";
+const LAUNCHER_KEY: &str =
+    r"HKLM\Software\Microsoft\WindowsRuntime\ActivatableClassId\Windows.System.Launcher";
 const SCREENS: [&str; 2] = ["DISPLAY", "WAYLAND_DISPLAY"];
 const SCREEN_KEY: &str = r"HKCU\Software\Wine\Drivers";
 const LIGHT_ARGUMENTS: [&str; 6] = [
@@ -193,8 +198,18 @@ impl Wine {
     }
 
     fn draw_with(&self, driver: &str) -> Result<(), HostError> {
+        self.register(SCREEN_KEY, "Graphics", driver)
+    }
+
+    fn open_links(&self) -> Result<(), HostError> {
+        fs::write(self.bottle.join(LAUNCHER_FILE), LAUNCHER)
+            .map_err(|error| HostError::System("Wine", error))?;
+        self.register(LAUNCHER_KEY, "DllPath", LAUNCHER_PATH)
+    }
+
+    fn register(&self, key: &str, name: &str, value: &str) -> Result<(), HostError> {
         let mut command = self.command("reg");
-        command.args(["add", SCREEN_KEY, "/v", "Graphics", "/d", driver, "/f"]);
+        command.args(["add", key, "/v", name, "/d", value, "/f"]);
         if run(&mut command)? {
             Ok(())
         } else {
@@ -248,6 +263,7 @@ pub fn client(executable: &Path) -> Command {
 pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
     let wine = Wine::beside(destination);
     wine.fill_bottle()?;
+    wine.open_links()?;
     wine.draw_with("null")?;
     let mut target = std::ffi::OsString::from("Z:");
     target.push(destination);

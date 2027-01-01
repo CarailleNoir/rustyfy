@@ -47,6 +47,8 @@ Il faut [Rust](https://rustup.rs), puis :
 cargo build --release
 ```
 
+Sous Linux, installe d'abord `libfontconfig1-dev` et `libxkbcommon-dev`.
+
 ## Licence
 
 [GPL-3.0](LICENSE). Les forks sont les bienvenus : garde le nom de l'auteur, CarailleNoir, et publie ton code sous la même licence.

@@ -29,7 +29,6 @@ jobs:
 
   desktop:
     needs: version
-    continue-on-error: ${{ matrix.os != 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:

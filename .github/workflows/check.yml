@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: rustup toolchain install
       - run: cargo fmt --all --check
+      - run: rustfmt --check --edition 2024 bridge/launcher.rs
 
   build:
     strategy:
