@@ -13,6 +13,8 @@ const FILLER: char = '\u{200b}';
 const DRIFT: u64 = 2;
 const FIRST_LINE: &str = "{titre}";
 const SECOND_LINE: &str = "{artiste}";
+const PAUSED: &str = "En pause";
+const NEVER: u64 = 4_102_444_800;
 const LINK_LABEL: &str = "Écouter sur Spotify";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,10 +120,19 @@ impl Style {
             }),
         );
         activity.insert("details".into(), json!(padded(&self.first(listening))));
-        activity.insert("state".into(), json!(padded(&self.second(listening))));
-        if self.progress
-            && let Some((start, end)) = listening.span()
-        {
+        let second = self.second(listening);
+        let state = if listening.playing {
+            second
+        } else {
+            shortened(&format!("{PAUSED} • {second}"), LONGEST_LINE)
+        };
+        activity.insert("state".into(), json!(padded(&state)));
+        let span = if listening.playing {
+            listening.span().filter(|_| self.progress)
+        } else {
+            Some(listening.frozen_span())
+        };
+        if let Some((start, end)) = span {
             activity.insert("timestamps".into(), json!({ "start": start, "end": end }));
         }
         if self.cover
@@ -150,6 +161,10 @@ impl Listening {
             .ok()?
             .checked_sub(position)?;
         (!self.duration.is_zero()).then(|| (start.as_secs(), (start + self.duration).as_secs()))
+    }
+
+    fn frozen_span(&self) -> (u64, u64) {
+        (NEVER, NEVER + self.duration.as_secs().max(1))
     }
 }
 
@@ -258,8 +273,9 @@ mod tests {
             ..Style::default()
         };
         let shown = style.activity(&paused).unwrap_or_default();
-        assert!(shown.get("timestamps").is_none());
-        assert_eq!(shown["state"], "Ninho");
+        assert_eq!(shown["timestamps"]["start"], NEVER);
+        assert_eq!(shown["timestamps"]["end"], NEVER + 180);
+        assert_eq!(shown["state"], "En pause • Ninho");
     }
 
     #[test]

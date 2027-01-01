@@ -46,7 +46,7 @@ impl Glass {
         scale: f32,
         backdrop: &Canvas,
     ) -> Self {
-        debug_assert!(!backdrop.pixels.is_empty());
+        debug_assert_ne!(backdrop.pixels.len(), 0);
         let area = Area {
             x: (area.x * scale).round(),
             y: (area.y * scale).round(),
