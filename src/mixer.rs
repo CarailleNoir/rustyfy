@@ -19,6 +19,7 @@ pub enum Report {
     Refused,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 pub struct Mixer<'a> {
     pub orders: Sender<Order>,
     pub scope: &'a Scope,
