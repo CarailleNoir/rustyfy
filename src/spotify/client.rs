@@ -315,19 +315,26 @@ impl Client {
 
     pub fn stage(&self) -> Result<Stage> {
         self.query::<DevicesPage>(&["devices", "list"])
-            .map(|page| page.stage())
+            .map(DevicesPage::stage)
     }
 
-    pub fn play_here(&self) -> Result<()> {
-        let page: DevicesPage = self.query(&["devices", "list"])?;
-        page.own().map_or(Ok(()), |device| {
-            self.send(&["devices", "transfer", &device.name])
-        })
+    pub fn transfer(&self, outlet: &str) -> Result<()> {
+        self.send(&["devices", "transfer", outlet])
     }
 
     pub fn set_saved(&self, uri: &str, saved: bool) -> Result<()> {
         let action = if saved { "add" } else { "remove" };
         self.send(&["library", action, uri])
+    }
+
+    pub fn set_all_saved(&self, songs: &[String], saved: bool) -> Result<()> {
+        let action = if saved { "add" } else { "remove" };
+        for batch in songs.chunks(LOOKUP_BATCH) {
+            let mut arguments = vec!["library", action];
+            arguments.extend(batch.iter().map(String::as_str));
+            self.send(&arguments)?;
+        }
+        Ok(())
     }
 
     pub fn add_to_playlist(&self, playlist: &str, songs: &[&str]) -> Result<()> {

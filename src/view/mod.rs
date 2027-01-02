@@ -11,7 +11,9 @@ mod manual;
 mod menus;
 mod navigation;
 mod nights;
+mod outlets;
 mod palette;
+mod picks;
 mod poses;
 mod preferences;
 mod presence;
@@ -299,6 +301,7 @@ impl View {
                     self.ask(Query::Describe(unknown));
                 }
             }
+            Event::Outlets { outlets, awaited } => self.show_outlets(outlets, awaited),
             Event::Ended => self.sleep_between_songs(),
             Event::Upcoming(cover) => {
                 self.gallery.piece(Some(&cover), CoverSize::Large);
@@ -388,6 +391,7 @@ impl View {
             }
             News::About(artist) => self.show_artist(*artist),
             News::Saved { uri, saved } => self.mark_saved(&uri, saved),
+            News::SavedSongs { songs, saved } => self.mark_all_saved(songs, saved),
             News::Notice(message) | News::Failure(message) => self.notify(&message),
         }
     }
@@ -573,6 +577,7 @@ impl View {
             descending: page.get_descending(),
         };
         self.page_songs.arrange(arrangement, &mut self.gallery);
+        self.count_picks();
     }
 
     fn enqueue(&mut self, uri: &str) {
@@ -878,6 +883,7 @@ impl View {
             self.arrange_songs();
             self.page_songs.replace(songs, &mut self.gallery);
         }
+        self.count_picks();
         let view = PageView::get(&self.window);
         view.set_total(i32::try_from(self.page_songs.list.len()).unwrap_or(i32::MAX));
         view.set_shelves(ModelRc::new(shelves));
@@ -1020,7 +1026,6 @@ impl View {
         player.set_saved(playback.saved);
         player.set_shuffle(playback.shuffle);
         player.set_volume(playback.volume.unwrap_or_default());
-        player.set_elsewhere(playback.elsewhere.as_deref().unwrap_or_default().into());
         player.set_repeat(match playback.repeat {
             Repeat::Off => RepeatMode::Off,
             Repeat::Context => RepeatMode::Context,
@@ -1087,7 +1092,7 @@ impl View {
         self.artist = Some(entity);
     }
 
-    fn mark_saved(&mut self, uri: &str, saved: bool) {
+    fn spread_saved(&mut self, uri: &str, saved: bool) {
         for songs in [
             &mut self.page_songs,
             &mut self.result_songs,
@@ -1096,6 +1101,32 @@ impl View {
         ] {
             songs.set_saved(uri, saved);
         }
+        self.count_picks();
+        self.order(Command::SavedChanged {
+            uri: uri.to_owned(),
+            saved,
+        });
+    }
+
+    fn mark_all_saved(&mut self, songs: Vec<String>, saved: bool) {
+        for uri in &songs {
+            self.spread_saved(uri, saved);
+        }
+        let place = if saved {
+            "ajoutés à"
+        } else {
+            "supprimés de"
+        };
+        let message = format!("{} titres {place} Titres likés", songs.len());
+        let undo = Query::SaveSongs {
+            songs,
+            saved: !saved,
+        };
+        self.offer_undo(&message, Undo::Ask(undo));
+    }
+
+    fn mark_saved(&mut self, uri: &str, saved: bool) {
+        self.spread_saved(uri, saved);
         if let Some(open) = &mut self.page
             && open.page.entity.uri == uri
         {
@@ -1105,10 +1136,6 @@ impl View {
         if self.playback.artist_uri.as_deref() == Some(uri) {
             Player::get(&self.window).set_artist_followed(saved);
         }
-        self.order(Command::SavedChanged {
-            uri: uri.to_owned(),
-            saved,
-        });
         let song = ItemKind::of(uri) == ItemKind::Track;
         if !saved && self.owns(uri) {
             if self.history.current() == &Place::Entity(uri.to_owned()) {

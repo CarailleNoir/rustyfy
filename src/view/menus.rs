@@ -102,7 +102,7 @@ impl View {
             && entity.contributors.iter().any(|owner| owner.uri == me)
     }
 
-    pub(super) fn create_playlist(&mut self, content: Option<String>) {
+    pub(super) fn create_playlist(&mut self, content: Vec<String>) {
         let names = self.library.iter().map(|item| item.name.as_str());
         self.ask(Query::CreatePlaylist {
             name: next_name(names),
@@ -232,6 +232,7 @@ impl View {
                     return;
                 }
                 self.page_songs.shift(from, to, &mut self.gallery);
+                self.count_picks();
                 self.ask(Query::Move {
                     playlist,
                     song: uri,

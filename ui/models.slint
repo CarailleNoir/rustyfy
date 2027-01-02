@@ -10,7 +10,8 @@ export enum SongSource { page, search, queue, history }
 export enum SortKey { original, title, artist, album, duration }
 export enum LibraryOrder { recent, name, author }
 export enum PaletteKind { action, place, song, theme, search }
-export enum MenuKind { closed, song, entry, account, main, sleep, order }
+export enum MenuKind { closed, song, entry, account, main, sleep, order, outlets, picks, gather }
+export enum OutletKind { computer, phone, tablet, screen, speaker }
 export enum EntryKind { playlist, liked, album, artist, show }
 export enum DialogKind { closed, edit, delete, duplicates }
 export enum UpdateMode { automatic, ask, never }
@@ -43,6 +44,7 @@ export struct SongRow {
     explicit: bool,
     saved: bool,
     blocked: bool,
+    picked: bool,
     cover: image,
 }
 
@@ -108,6 +110,14 @@ export struct Favourite {
 export struct Figure {
     value: string,
     label: string,
+}
+
+export struct Outlet {
+    id: string,
+    name: string,
+    kind: OutletKind,
+    active: bool,
+    own: bool,
 }
 
 export struct Blocked {
@@ -285,7 +295,9 @@ export global Player {
     in property <bool> shuffle;
     in property <RepeatMode> repeat;
     in property <float> volume: 1;
+    in property <[Outlet]> outlets;
     in property <string> elsewhere;
+    in property <string> awaited;
     in property <string> artist-uri;
     in property <string> artist-name;
     in property <string> artist-listeners;
@@ -332,6 +344,8 @@ export global Page {
     in property <bool> failed;
     in property <int> turn;
     in property <int> total;
+    in property <int> picked;
+    in property <bool> picks-saved;
     in-out property <string> words;
     in-out property <SortKey> sort: SortKey.original;
     in-out property <bool> descending;
@@ -394,6 +408,7 @@ export global Menu {
     in-out property <MenuKind> kind: MenuKind.closed;
     in-out property <length> x;
     in-out property <length> y;
+    in-out property <bool> rising;
     in-out property <SongRow> song;
     in-out property <int> position: -1;
     in-out property <int> rank: -1;
@@ -406,6 +421,14 @@ export global Menu {
     public function show(wanted: MenuKind, left: length, top: length) {
         x = left;
         y = top;
+        rising = false;
+        kind = wanted;
+    }
+
+    public function rise(wanted: MenuKind, left: length, bottom: length) {
+        x = left;
+        y = bottom;
+        rising = true;
         kind = wanted;
     }
 }
@@ -532,6 +555,13 @@ export global Code {
 
 export global Actions {
     callback arrange-songs();
+    callback pick-song(SongSource, int, bool, bool);
+    callback pick-all();
+    callback drop-picks();
+    callback gather-picks(string);
+    callback queue-picks();
+    callback save-picks(bool);
+    callback remove-picks();
     callback filter-themes();
     callback surprise-theme();
     callback choose-night(ThemeShelf, int);
@@ -649,7 +679,8 @@ export global Actions {
     callback previous();
     callback seek(int);
     callback set-volume(float);
-    callback play-here();
+    callback play-on(string);
+    callback refresh-outlets();
     callback toggle-shuffle();
     callback cycle-repeat();
     callback drag-window();

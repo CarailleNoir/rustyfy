@@ -379,32 +379,76 @@ pub(super) struct DevicesPage {
 }
 
 impl DevicesPage {
-    pub fn own(&self) -> Option<&Device> {
-        self.devices.iter().find(|device| device.is_self)
-    }
-
-    pub fn stage(&self) -> Stage {
-        let active = self
+    pub fn stage(self) -> Stage {
+        let active = self.active_device_id;
+        let mut outlets: Vec<Outlet> = self
             .devices
+            .into_iter()
+            .map(|device| Outlet {
+                active: !active.is_empty() && device.id == active,
+                own: device.is_self,
+                volume: device.volume / VOLUME_SCALE,
+                kind: OutletKind::of(&device.kind),
+                name: device.name,
+                id: device.id,
+            })
+            .collect();
+        if !active.is_empty() && !outlets.iter().any(|outlet| outlet.active) {
+            outlets.push(Outlet {
+                id: active,
+                name: UNNAMED.to_owned(),
+                active: true,
+                ..Outlet::default()
+            });
+        }
+        outlets.sort_by_key(|outlet| !outlet.own);
+        let heard = outlets
             .iter()
-            .find(|device| device.id == self.active_device_id);
-        let elsewhere = !self.active_device_id.is_empty() && !active.is_some_and(|it| it.is_self);
+            .find(|outlet| outlet.active && outlet.volume > 0.0)
+            .or_else(|| outlets.iter().find(|outlet| outlet.own));
         Stage {
-            volume: self.own().map(|device| device.volume / VOLUME_SCALE),
-            elsewhere: elsewhere.then(|| {
-                active
-                    .map(|device| device.name.clone())
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or_else(|| UNNAMED.to_owned())
-            }),
+            volume: heard.map(|outlet| outlet.volume),
+            outlets,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OutletKind {
+    Computer,
+    Phone,
+    Tablet,
+    Screen,
+    #[default]
+    Speaker,
+}
+
+impl OutletKind {
+    fn of(name: &str) -> Self {
+        match name {
+            "computer" => Self::Computer,
+            "smartphone" | "phone" => Self::Phone,
+            "tablet" => Self::Tablet,
+            "tv" | "game_console" | "stb" => Self::Screen,
+            _ => Self::Speaker,
         }
     }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+pub struct Outlet {
+    pub id: String,
+    pub name: String,
+    pub kind: OutletKind,
+    pub volume: f32,
+    pub active: bool,
+    pub own: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Stage {
     pub volume: Option<f32>,
-    pub elsewhere: Option<String>,
+    pub outlets: Vec<Outlet>,
 }
 
 #[derive(Deserialize)]
@@ -413,6 +457,8 @@ pub(super) struct Device {
     pub id: String,
     #[serde(default)]
     pub name: String,
+    #[serde(default, rename = "device_type")]
+    pub kind: String,
     #[serde(default)]
     pub is_self: bool,
     #[serde(default)]
@@ -427,11 +473,12 @@ mod tests {
     fn another_active_device_plays_elsewhere() {
         let elsewhere = |active: &str| {
             let page = format!(
-                r#"{{"active_device_id":"{active}","devices":[{{"device_id":"pc","name":"Bureau","is_self":true,"volume":40}},{{"device_id":"phone","name":"Téléphone"}}]}}"#
+                r#"{{"active_device_id":"{active}","devices":[{{"device_id":"phone","name":"Téléphone","device_type":"smartphone","volume":90}},{{"device_id":"pc","name":"Bureau","is_self":true,"volume":40}}]}}"#
             );
-            serde_json::from_str::<DevicesPage>(&page)
-                .ok()
-                .and_then(|page| page.stage().elsewhere)
+            let stage = serde_json::from_str::<DevicesPage>(&page).ok()?.stage();
+            assert!(stage.outlets.first().is_some_and(|outlet| outlet.own));
+            let playing = stage.outlets.into_iter().find(|outlet| outlet.active)?;
+            (!playing.own).then_some(playing.name)
         };
         assert_eq!(elsewhere("phone").as_deref(), Some("Téléphone"));
         assert_eq!(elsewhere("hidden").as_deref(), Some(UNNAMED));

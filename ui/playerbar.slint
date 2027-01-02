@@ -31,6 +31,14 @@ export component PlayerBar inherits Rectangle {
         triggered => { Player.position = min(Player.position + 1000, Player.duration); }
     }
 
+    function unfold(kind: MenuKind, left: length, top: length) {
+        if (Theme.player-top) {
+            Menu.show(kind, left, top + 40px);
+        } else {
+            Menu.rise(kind, left, top - 8px);
+        }
+    }
+
     if Player.present: Cover {
         x: info-x;
         width: picture;
@@ -93,7 +101,7 @@ export component PlayerBar inherits Rectangle {
         active: Session.sleep != "";
         dotted: true;
         enabled: Session.ready;
-        clicked => { Actions.frost(); Menu.show(MenuKind.sleep, sleeper.absolute-position.x - 96px, sleeper.absolute-position.y + (Theme.player-top ? 40px : Session.sleep == "" ? -256px : Session.sleep == "Fin du titre" ? -305px : -345px)); }
+        clicked => { Actions.frost(); root.unfold(MenuKind.sleep, sleeper.absolute-position.x - 96px, sleeper.absolute-position.y); }
     }
     IconButton {
         tones: root.tones;
@@ -122,9 +130,23 @@ export component PlayerBar inherits Rectangle {
             }
         }
     }
-    IconButton {
+    outlets := IconButton {
         tones: root.tones;
         x: tools-x + 96px;
+        glyph: Icons.devices;
+        name: Player.elsewhere != "" ? "Joue sur " + Player.elsewhere : "Appareils";
+        active: Player.elsewhere != "";
+        dotted: true;
+        enabled: Session.ready;
+        clicked => {
+            Actions.refresh-outlets();
+            Actions.frost();
+            root.unfold(MenuKind.outlets, outlets.absolute-position.x - 124px, outlets.absolute-position.y);
+        }
+    }
+    IconButton {
+        tones: root.tones;
+        x: tools-x + 128px;
         glyph: Player.volume <= 0 ? Icons.volume-off : Player.volume < 0.34 ? Icons.volume-low : Player.volume < 0.67 ? Icons.volume-medium : Icons.volume-high;
         name: "Couper le son";
         enabled: Session.ready;
@@ -139,8 +161,8 @@ export component PlayerBar inherits Rectangle {
     }
     loudness := Slider {
         tones: root.tones;
-        x: tools-x + 132px;
-        width: 93px;
+        x: tools-x + 162px;
+        width: 79px;
         name: "Volume";
         live: true;
         wheels: true;
@@ -152,19 +174,7 @@ export component PlayerBar inherits Rectangle {
     }
     shown-volume := Timer { interval: 1200ms; running: false; triggered => { self.running = false; } }
     private property <bool> tuning: (shown-volume.running && settled) || loudness.dragging;
-    if Player.elsewhere != "" && !tuning: Link {
-        x: tools-x + (spacious ? 0px : 32px);
-        y: root.height / 2 - 36px;
-        width: (spacious ? 281px : 249px) - (Theme.player-margin > 0px ? 16px : 0px);
-        height: 18px;
-        horizontal-alignment: right;
-        text: "Sur " + Player.elsewhere + " · Écouter ici";
-        tones: root.tones;
-        color: tones.accent;
-        font-size: Theme.em(12px);
-        clicked => { Actions.play-here(); }
-    }
-    if tuning: Label { x: tools-x + 132px; y: root.height / 2 - 28px; width: 93px; height: 16px; horizontal-alignment: center; font-size: Theme.em(12px); color: tones.subdued; text: round(loudness.shown * 100) + " %"; }
+    if tuning: Label { x: tools-x + 162px; y: root.height / 2 - 28px; width: 79px; height: 16px; horizontal-alignment: center; font-size: Theme.em(12px); color: tones.subdued; text: round(loudness.shown * 100) + " %"; }
     private property <bool> settled;
     Timer { interval: 4s; running: !settled; triggered => { root.settled = true; } }
     IconButton { tones: root.tones; x: tools-x + 249px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-immersive(); } }

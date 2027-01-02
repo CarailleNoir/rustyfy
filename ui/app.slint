@@ -6,6 +6,7 @@ import { HomePage, CollectionPage, SearchPage } from "pages.slint";
 import { SideArea } from "side.slint";
 import { PlayerBar } from "playerbar.slint";
 import { MenuOverlay } from "menu.slint";
+import { PickBar } from "picks.slint";
 import { DialogOverlay } from "dialogs.slint";
 import { SitePage } from "site.slint";
 import { ThemesPage } from "themes.slint";
@@ -150,6 +151,8 @@ export component AppWindow inherits Window {
     }
 
     private property <int> sought;
+    private property <bool> listing: !Session.immersive && !Session.mini && (Page.kind == PageKind.collection || Page.kind == PageKind.artist);
+    private property <bool> picking: listing && Page.picked > 1;
     function seek-song() { sought += 1; }
 
     private property <int> turn: Page.turn;
@@ -170,7 +173,9 @@ export component AppWindow inherits Window {
                 return accept;
             }
             if (event.text == Key.Escape) {
-                if (Session.immersive) {
+                if (Page.picked > 0 && listing) {
+                    Actions.drop-picks();
+                } else if (Session.immersive) {
                     Actions.toggle-immersive();
                 } else if (Session.mini) {
                     Actions.toggle-mini();
@@ -196,6 +201,10 @@ export component AppWindow inherits Window {
             }
             if (event.modifiers.control && !event.modifiers.alt && Session.ready) {
                 return command(event);
+            }
+            if (event.text == Key.Delete && Page.picked > 0 && Page.header.owned && listing && keys.has-focus) {
+                Actions.remove-picks();
+                return accept;
             }
             if (event.text == " " && Player.present) {
                 if (!event.repeat) {
@@ -244,6 +253,8 @@ export component AppWindow inherits Window {
                 Actions.toggle-lyrics();
             } else if (event.text == "n" && !Session.immersive) {
                 Actions.create-playlist("");
+            } else if (event.text == "a" && listing) {
+                Actions.pick-all();
             } else if (event.text == "s") {
                 Actions.toggle-shuffle();
             } else if (event.text == "r") {
@@ -307,8 +318,9 @@ export component AppWindow inherits Window {
             }
             if !Session.ready && Session.stage != Stage.starting && Preferences.introduced: Welcome { }
             if !Preferences.introduced: Backing { SetupPage { } }
+            if picking: PickBar { y: parent.height - 64px; }
             if Session.message != "": Rectangle {
-                y: parent.height - 64px;
+                y: parent.height - (picking ? 120px : 64px);
                 width: min(parent.width - 32px, note.preferred-width + (Session.undo != "" ? 128px : 32px));
                 height: 48px;
                 border-radius: Theme.notice.radius;

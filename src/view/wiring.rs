@@ -25,6 +25,7 @@ pub fn connect(view: &SharedView) {
     connect_songs(view, &actions);
     connect_library(view, &actions);
     connect_playlists(view, &actions);
+    connect_picks(view, &actions);
     connect_themes(view, &actions);
     connect_scene(view, &actions);
     connect_comforts(view, &actions);
@@ -88,7 +89,10 @@ fn connect_player(view: &SharedView, actions: &Actions) {
     actions.on_refresh_queue(on(view, |view| view.order(Command::ShowQueue)));
     actions.on_toggle(on(view, |view| view.order(Command::Toggle)));
     actions.on_next(on(view, |view| view.order(Command::Next)));
-    actions.on_play_here(on(view, |view| view.order(Command::PlayHere)));
+    actions.on_refresh_outlets(on(view, |view| view.order(Command::ShowOutlets)));
+    actions.on_play_on(on_text(view, |view, outlet| {
+        view.order(Command::PlayOn(outlet.to_owned()));
+    }));
     actions.on_previous(on(view, |view| view.order(Command::Previous)));
     actions.on_toggle_shuffle(on(view, |view| view.order(Command::ToggleShuffle)));
     actions.on_cycle_repeat(on(view, |view| view.order(Command::CycleRepeat)));
@@ -151,7 +155,7 @@ fn connect_songs(view: &SharedView, actions: &Actions) {
 fn connect_library(view: &SharedView, actions: &Actions) {
     actions.on_create_playlist(on_text(view, |view, song| {
         let song = (!song.is_empty()).then(|| song.to_owned());
-        view.create_playlist(song);
+        view.create_playlist(song.into_iter().collect());
     }));
     let weak = Rc::downgrade(view);
     actions.on_filter_library(move |_| {
@@ -170,7 +174,7 @@ fn connect_library(view: &SharedView, actions: &Actions) {
     actions.on_add_to_playlist(move |playlist, song| {
         let _ = queries.send(Query::AddToPlaylist {
             playlist: playlist.into(),
-            uri: song.into(),
+            content: vec![song.into()],
         });
     });
 }
@@ -202,6 +206,26 @@ fn connect_playlists(view: &SharedView, actions: &Actions) {
     actions.on_remove_song(move |position, uri| {
         if let (Some(view), Ok(position)) = (weak.upgrade(), usize::try_from(position)) {
             view.borrow_mut().remove_song(position, &uri);
+        }
+    });
+}
+
+fn connect_picks(view: &SharedView, actions: &Actions) {
+    actions.on_pick_all(on(view, View::pick_all));
+    actions.on_drop_picks(on(view, View::drop_picks));
+    actions.on_gather_picks(on_text(view, View::gather_picks));
+    actions.on_queue_picks(on(view, View::queue_picks));
+    actions.on_remove_picks(on(view, View::remove_picks));
+    let weak = Rc::downgrade(view);
+    actions.on_save_picks(move |saved| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().save_picks(saved);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_pick_song(move |source, row, extend, add| {
+        if let (Some(view), Ok(row)) = (weak.upgrade(), usize::try_from(row)) {
+            view.borrow_mut().pick_song(source, row, extend, add);
         }
     });
 }

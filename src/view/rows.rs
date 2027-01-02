@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::hash::{BuildHasher, RandomState};
 use std::mem::replace;
 use std::ops::Range;
@@ -91,6 +91,8 @@ pub struct Songs {
     bans: Arc<Bans>,
     first: usize,
     hung: Range<usize>,
+    picks: BTreeSet<usize>,
+    anchor: Option<usize>,
     rows: Rc<VecModel<SongRow>>,
 }
 
@@ -101,6 +103,7 @@ impl Songs {
 
     pub fn replace(&mut self, list: Vec<Song>, gallery: &mut Gallery) {
         self.list = list;
+        self.forget_picks();
         self.lay_out();
         self.first = 0;
         self.unveil(gallery);
@@ -108,14 +111,73 @@ impl Songs {
 
     fn lay_out(&mut self) {
         self.shown = self.arrangement.apply(&self.list);
-        let rows: Vec<SongRow> = self.visible().map(|song| self.row(song)).collect();
+        let rows: Vec<SongRow> = self.shown.iter().map(|&index| self.row(index)).collect();
         self.rows.set_vec(rows);
     }
 
-    fn row(&self, song: &Song) -> SongRow {
+    fn row(&self, index: usize) -> SongRow {
+        let song = &self.list[index];
         SongRow {
             blocked: self.bans.covers(song),
+            picked: self.picks.contains(&index),
             ..song_row(song)
+        }
+    }
+
+    pub fn pick(&mut self, row: usize, extend: bool, add: bool) {
+        let Some(chosen) = self.origin(row) else {
+            return;
+        };
+        let start = self
+            .anchor
+            .filter(|_| extend)
+            .and_then(|anchor| self.shown.iter().position(|&index| index == anchor));
+        if !add {
+            self.picks.clear();
+        }
+        if let Some(start) = start {
+            let range = start.min(row)..=start.max(row);
+            self.picks.extend(&self.shown[range]);
+        } else {
+            self.anchor = Some(chosen);
+            if !add || !self.picks.remove(&chosen) {
+                self.picks.insert(chosen);
+            }
+        }
+        self.paint_picks();
+    }
+
+    pub fn pick_all(&mut self) {
+        self.picks = self.shown.iter().copied().collect();
+        self.paint_picks();
+    }
+
+    pub fn drop_picks(&mut self) {
+        self.forget_picks();
+        self.paint_picks();
+    }
+
+    pub fn picks(&self) -> Vec<(usize, &Song)> {
+        self.shown
+            .iter()
+            .filter(|index| self.picks.contains(index))
+            .map(|&index| (index, &self.list[index]))
+            .collect()
+    }
+
+    fn forget_picks(&mut self) {
+        self.picks.clear();
+        self.anchor = None;
+    }
+
+    fn paint_picks(&self) {
+        for (row, index) in self.shown.iter().enumerate() {
+            let picked = self.picks.contains(index);
+            if let Some(shown) = self.rows.row_data(row)
+                && shown.picked != picked
+            {
+                self.rows.set_row_data(row, SongRow { picked, ..shown });
+            }
         }
     }
 
@@ -155,6 +217,7 @@ impl Songs {
     pub fn arrange(&mut self, arrangement: Arrangement, gallery: &mut Gallery) {
         if arrangement != self.arrangement {
             self.arrangement = arrangement;
+            self.forget_picks();
             self.lay_out();
             self.first = 0;
             self.unveil(gallery);
@@ -168,7 +231,17 @@ impl Songs {
 
     pub fn update(&mut self, list: Vec<Song>, gallery: &mut Gallery) {
         let first = self.first.min(list.len().saturating_sub(1));
+        let same = |index: usize| {
+            let uri = |songs: &[Song]| songs.get(index).map(|song| song.uri.clone());
+            uri(&self.list) == uri(&list)
+        };
+        let picks = self.picks.iter().copied().filter(|&index| same(index));
+        let picks: BTreeSet<usize> = picks.collect();
+        let anchor = self.anchor.filter(|&index| same(index));
         self.replace(list, gallery);
+        self.picks = picks;
+        self.anchor = anchor;
+        self.paint_picks();
         self.reveal(first, gallery);
     }
 
@@ -176,6 +249,7 @@ impl Songs {
         if from.max(to) < self.list.len() && !self.is_arranged() {
             let song = self.list.remove(from);
             self.list.insert(to, song);
+            self.forget_picks();
             self.lay_out();
             self.unveil(gallery);
         }
@@ -201,13 +275,13 @@ impl Songs {
     }
 
     fn refresh(&self, concerned: impl Fn(&Song) -> bool) {
-        for (index, song) in self.visible().enumerate() {
-            if concerned(song)
+        for (index, &place) in self.shown.iter().enumerate() {
+            if concerned(&self.list[place])
                 && let Some(shown) = self.rows.row_data(index)
             {
                 let row = SongRow {
                     cover: shown.cover.clone(),
-                    ..self.row(song)
+                    ..self.row(place)
                 };
                 if row != shown {
                     self.rows.set_row_data(index, row);
@@ -394,6 +468,7 @@ fn song_row(song: &Song) -> SongRow {
         explicit: details.is_some_and(|details| details.explicit),
         saved: song.saved,
         blocked: false,
+        picked: false,
         cover: Image::default(),
     }
 }
@@ -468,6 +543,37 @@ mod tests {
         assert_eq!(by("", SortKey::Title, true), [0, 2, 1]);
         assert_eq!(by("nova", SortKey::Original, false), [0, 2]);
         assert_eq!(by("ete", SortKey::Artist, false), [0]);
+    }
+
+    #[test]
+    fn songs_are_picked_one_by_one_or_by_range() {
+        let list: Vec<Song> = (0..6)
+            .map(|index| Song {
+                uri: format!("spotify:track:{index}"),
+                ..Song::default()
+            })
+            .collect();
+        let mut songs = Songs {
+            shown: vec![5, 4, 3, 2, 1, 0],
+            list,
+            ..Songs::default()
+        };
+        let places = |songs: &Songs| -> Vec<usize> {
+            songs.picks().into_iter().map(|(place, _)| place).collect()
+        };
+        songs.pick(1, false, false);
+        assert_eq!(places(&songs), [4]);
+        songs.pick(3, true, false);
+        assert_eq!(places(&songs), [4, 3, 2]);
+        songs.pick(2, false, true);
+        songs.pick(5, false, true);
+        assert_eq!(places(&songs), [4, 2, 0]);
+        songs.pick(0, false, false);
+        assert_eq!(places(&songs), [5]);
+        songs.pick_all();
+        assert_eq!(places(&songs).len(), 6);
+        songs.drop_picks();
+        assert!(places(&songs).is_empty());
     }
 
     #[test]

@@ -36,7 +36,11 @@ pub enum Query {
     },
     AddToPlaylist {
         playlist: String,
-        uri: String,
+        content: Vec<String>,
+    },
+    SaveSongs {
+        songs: Vec<String>,
+        saved: bool,
     },
     RemoveFromPlaylist {
         playlist: String,
@@ -63,7 +67,7 @@ pub enum Query {
     },
     CreatePlaylist {
         name: String,
-        content: Option<String>,
+        content: Vec<String>,
     },
 }
 
@@ -102,6 +106,10 @@ pub enum News {
     About(Box<Artist>),
     Saved {
         uri: String,
+        saved: bool,
+    },
+    SavedSongs {
+        songs: Vec<String>,
         saved: bool,
     },
     Inspected {
@@ -341,6 +349,17 @@ impl<P: Fn(News)> Catalog<'_, P> {
                 (self.publish)(News::Saved { uri, saved });
                 Ok(())
             }
+            Query::SaveSongs { songs, saved } => {
+                self.client.set_all_saved(&songs, saved)?;
+                self.pages.retain(|(page, _)| !is_liked_songs(page));
+                for song in self.pages.iter_mut().flat_map(|(_, page)| &mut page.songs) {
+                    if songs.contains(&song.uri) {
+                        song.saved = saved;
+                    }
+                }
+                (self.publish)(News::SavedSongs { songs, saved });
+                Ok(())
+            }
             Query::Whereabouts { song, playlists } => {
                 self.tasks
                     .retain(|task| !matches!(task, Task::Locate { .. }));
@@ -363,10 +382,13 @@ impl<P: Fn(News)> Catalog<'_, P> {
 
     fn change_playlist(&mut self, query: Query) -> CatalogResult {
         match query {
-            Query::AddToPlaylist { playlist, uri } => {
-                self.add_to_playlist(&playlist, &uri)?;
+            Query::AddToPlaylist { playlist, content } => {
+                self.add_to_playlist(&playlist, &content)?;
                 self.tasks.push_front(Task::Refresh(playlist));
-                self.announce("Ajouté à la playlist");
+                match content.len() {
+                    1 => self.announce("Ajouté à la playlist"),
+                    count => self.announce(&format!("{count} titres ajoutés à la playlist")),
+                }
                 Ok(())
             }
             Query::RemoveFromPlaylist { playlist, songs } => {
@@ -422,10 +444,12 @@ impl<P: Fn(News)> Catalog<'_, P> {
             Query::CreatePlaylist { name, content } => {
                 let playlist = self.client.create_playlist(&name)?;
                 self.tasks.push_front(Task::Library);
-                match (playlist, content) {
-                    (Some(playlist), Some(content)) => self.add_to_playlist(&playlist, &content)?,
-                    (Some(playlist), None) => (self.publish)(News::Created(playlist)),
-                    (None, _) => {}
+                match playlist {
+                    Some(playlist) if content.is_empty() => {
+                        (self.publish)(News::Created(playlist));
+                    }
+                    Some(playlist) => self.add_to_playlist(&playlist, &content)?,
+                    None => {}
                 }
                 self.announce("Playlist créée");
                 Ok(())
@@ -438,10 +462,14 @@ impl<P: Fn(News)> Catalog<'_, P> {
         (self.publish)(News::Notice(notice.to_owned()));
     }
 
-    fn add_to_playlist(&self, playlist: &str, uri: &str) -> CatalogResult {
-        if ItemKind::of(uri) == ItemKind::Track {
-            return self.client.add_to_playlist(playlist, &[uri]);
-        }
+    fn add_to_playlist(&self, playlist: &str, content: &[String]) -> CatalogResult {
+        let uri = match content {
+            [uri] if ItemKind::of(uri) != ItemKind::Track => uri,
+            songs => {
+                let songs: Vec<&str> = songs.iter().map(String::as_str).collect();
+                return self.client.add_to_playlist(playlist, &songs);
+            }
+        };
         let songs = self.client.playlist(uri)?.songs;
         let songs: Vec<&str> = songs.iter().map(|song| song.uri.as_str()).collect();
         self.client.add_to_playlist(playlist, &songs)

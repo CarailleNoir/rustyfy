@@ -1,0 +1,48 @@
+import { Theme, Tones } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Actions, Menu, MenuKind, Page } from "models.slint";
+import { IconButton, Label } from "widgets.slint";
+
+export component PickBar inherits Rectangle {
+    private property <Tones> tones: {
+        text: Theme.notice.text,
+        subdued: Theme.notice.text.with-alpha(0.75),
+        accent: Theme.notice.text,
+    };
+    private property <length> tools: Page.header.owned ? 168px : 136px;
+
+    width: count.preferred-width + tools + 40px;
+    height: 48px;
+    border-radius: Theme.notice.radius;
+    background: Theme.notice.fill;
+    border-width: Theme.notice.border;
+    border-color: Theme.notice.border-fill;
+    drop-shadow-blur: Theme.notice.shadow;
+    drop-shadow-color: Theme.notice.shadow > 0px ? Theme.notice.shadow-fill : transparent;
+    TouchArea { }
+    count := Label { x: 16px; text: Page.picked + " titres"; strong: true; color: Theme.notice.text; }
+    HorizontalLayout {
+        x: root.width - tools - 8px;
+        y: 8px;
+        width: tools;
+        height: 32px;
+        adder := IconButton {
+            tones: root.tones;
+            glyph: Icons.plus;
+            name: "Ajouter à la playlist";
+            clicked => {
+                Actions.frost();
+                Menu.rise(MenuKind.gather, adder.absolute-position.x - 94px, root.absolute-position.y - 8px);
+            }
+        }
+        IconButton { tones: root.tones; glyph: Icons.playlist-add; name: "Ajouter à la file d'attente"; clicked => { Actions.queue-picks(); } }
+        IconButton {
+            tones: root.tones;
+            glyph: Page.picks-saved ? Icons.added : Icons.add;
+            name: Page.picks-saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
+            clicked => { Actions.save-picks(!Page.picks-saved); }
+        }
+        if Page.header.owned: IconButton { tones: root.tones; glyph: Icons.trash; name: "Supprimer de cette playlist"; clicked => { Actions.remove-picks(); } }
+        IconButton { tones: root.tones; glyph: Icons.close; name: "Tout désélectionner"; clicked => { Actions.drop-picks(); } }
+    }
+}

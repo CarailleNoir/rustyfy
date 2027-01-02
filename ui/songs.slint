@@ -1,6 +1,6 @@
 import { Theme, Tones } from "theme.slint";
 import { Icons } from "icons.slint";
-import { SongRow, SongSource, Player, Actions, Menu, MenuKind } from "models.slint";
+import { SongRow, SongSource, Page, Player, Actions, Menu, MenuKind } from "models.slint";
 import { Icon, IconButton, Label, Cover, Badge, Plaque } from "widgets.slint";
 
 component SongLine inherits Plaque {
@@ -16,11 +16,13 @@ component SongLine inherits Plaque {
     in property <bool> movable;
     in property <bool> locked;
     callback play;
+    callback picked(bool, bool);
     callback dragged(length, length);
     callback dropped;
     callback abandoned;
     private property <bool> dragging;
     private property <bool> strayed;
+    private property <bool> gathering;
     private property <bool> current: Player.uri != "" && song.uri == Player.uri;
     lit: area.has-hover || start.has-hover || singer.has-hover || record.has-hover || save.hovered || more.hovered;
     private property <bool> unnumbered: bare || Theme.hide-numbers;
@@ -41,6 +43,10 @@ component SongLine inherits Plaque {
 
     function open-menu(x: length, y: length) {
         Actions.frost();
+        if (song.picked && Page.picked > 1) {
+            Menu.show(MenuKind.picks, x, y);
+            return;
+        }
         Menu.song = song;
         Menu.position = place;
         Menu.rank = rank;
@@ -61,17 +67,22 @@ component SongLine inherits Plaque {
         }
     }
 
-    function feel(kind: PointerEventKind) {
-        if (kind == PointerEventKind.down) {
+    function feel(event: PointerEvent, plain: bool) {
+        if (event.kind == PointerEventKind.down) {
             root.strayed = false;
-        } else if (root.dragging && kind == PointerEventKind.up) {
+            root.gathering = event.modifiers.control || event.modifiers.shift;
+        } else if (root.dragging && event.kind == PointerEventKind.up) {
             root.dragging = false;
             root.dropped();
-        } else if (root.dragging && kind == PointerEventKind.cancel) {
+        } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left && !root.strayed && (plain || root.gathering)) {
+            root.picked(event.modifiers.shift, event.modifiers.control);
+        } else if (root.dragging && event.kind == PointerEventKind.cancel) {
             root.dragging = false;
             root.abandoned();
         }
     }
+
+    if song.picked: Rectangle { border-radius: root.border-radius; background: tones.text.with-alpha(0.16); }
 
     bounce := Timer {
         interval: 450ms;
@@ -84,7 +95,7 @@ component SongLine inherits Plaque {
         double-clicked => { root.play(); }
         moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
         pointer-event(event) => {
-            root.feel(event.kind);
+            root.feel(event, true);
             if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
                 root.open-menu(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
             }
@@ -104,9 +115,9 @@ component SongLine inherits Plaque {
         width: unnumbered ? (artwork ? picture : 0px) : 33px;
         mouse-cursor: root.dragging ? grabbing : pointer;
         moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
-        pointer-event(event) => { root.feel(event.kind); }
+        pointer-event(event) => { root.feel(event, false); }
         clicked => {
-            if (bounce.running || root.strayed) {
+            if (bounce.running || root.strayed || root.gathering) {
                 return;
             }
             if (current) {
@@ -144,9 +155,9 @@ component SongLine inherits Plaque {
         height: 20px;
         mouse-cursor: root.dragging ? grabbing : pointer;
         moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
-        pointer-event(event) => { root.feel(event.kind); }
+        pointer-event(event) => { root.feel(event, false); }
         clicked => {
-            if (!root.strayed) {
+            if (!root.strayed && !root.gathering) {
                 Actions.open-artist-of(song.uri);
             }
         }
@@ -159,9 +170,9 @@ component SongLine inherits Plaque {
         visible: wide;
         mouse-cursor: root.dragging ? grabbing : pointer;
         moved => { root.pull(self.mouse-y - self.pressed-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
-        pointer-event(event) => { root.feel(event.kind); }
+        pointer-event(event) => { root.feel(event, false); }
         clicked => {
-            if (!root.strayed) {
+            if (!root.strayed && !root.gathering) {
                 Actions.open-album-of(song.uri);
             }
         }
@@ -245,6 +256,7 @@ export component SongTable inherits Rectangle {
         locked: root.locked;
         opacity: held == first + slot || self.song.blocked ? 0.55 : 1;
         play => { Actions.play-song(source, first + slot); }
+        picked(extend, add) => { Actions.pick-song(source, first + slot, extend, add); }
         dragged(x, y) => {
             if (held < 0) {
                 held = first + slot;

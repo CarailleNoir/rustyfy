@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::spotify::{Repeat, Song};
+use crate::spotify::{Outlet, Repeat, Song};
 
 pub use bans::{Ban, Bans};
 pub use worker::{milliseconds, run};
@@ -53,7 +53,8 @@ pub enum Command {
     Previous,
     Seek(u64),
     SetVolume(f32),
-    PlayHere,
+    PlayOn(String),
+    ShowOutlets,
     ToggleShuffle,
     CycleRepeat,
     SavedChanged {
@@ -86,7 +87,14 @@ pub enum Event {
     LoginRequired,
     LoginOpened,
     Playback(Box<Playback>),
-    Queue { songs: Vec<Song>, movable: bool },
+    Queue {
+        songs: Vec<Song>,
+        movable: bool,
+    },
+    Outlets {
+        outlets: Vec<Outlet>,
+        awaited: Option<String>,
+    },
     Upcoming(String),
     Ended,
     Memory(usize),
@@ -118,7 +126,6 @@ pub struct Playback {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub volume: Option<f32>,
-    pub elsewhere: Option<String>,
 }
 
 impl Playback {

@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Menu, MenuKind, EntryKind, Library, LibraryOrder, Actions, Session, Page } from "models.slint";
+import { Menu, MenuKind, Outlet, OutletKind, Player, EntryKind, Library, LibraryOrder, Actions, Session, Page } from "models.slint";
 import { Icon, Label, ScrollArea, Slab, Reach } from "widgets.slint";
 
 component MenuLine inherits Rectangle {
@@ -143,14 +143,105 @@ component OrderLines inherits VerticalLayout {
     MenuLine { label: "Par créateur"; chosen: Library.order == LibraryOrder.author; clicked => { Library.order = LibraryOrder.author; Actions.filter-library(Library.shelf); } }
 }
 
+component OutletLine inherits Rectangle {
+    in property <Outlet> outlet;
+    private property <bool> awaited: Player.awaited != "" && Player.awaited == outlet.id;
+    private property <bool> lit: awaited || (outlet.active && Player.awaited == "");
+
+    function choose() {
+        if (!outlet.active && Player.awaited == "") {
+            Actions.play-on(outlet.id);
+        }
+    }
+
+    height: 56px;
+    border-radius: max(min(Theme.button-radius, 4px), Theme.slab.radius - 4px);
+    background: area.has-hover && !lit ? Theme.menu-tones.text.with-alpha(0.1) : transparent;
+    accessible-role: button;
+    accessible-label: outlet.name;
+    accessible-action-default => { root.choose(); }
+    Icon {
+        x: 12px;
+        size: 20px;
+        glyph: outlet.kind == OutletKind.computer ? Icons.computer : outlet.kind == OutletKind.phone ? Icons.phone : outlet.kind == OutletKind.tablet ? Icons.tablet : outlet.kind == OutletKind.screen ? Icons.screen : Icons.speaker;
+        tint: lit ? Theme.menu-tones.accent : Theme.menu-tones.subdued;
+    }
+    Label { x: 48px; y: 9px; height: 20px; width: root.width - 84px; text: outlet.own ? "Cet ordinateur" : outlet.name; color: lit ? Theme.menu-tones.accent : Theme.menu-tones.text; }
+    Label { x: 48px; y: 29px; height: 18px; width: root.width - 84px; font-size: Theme.em(12px); color: Theme.menu-tones.subdued; text: awaited ? "Connexion…" : outlet.active ? "La musique joue ici" : outlet.own ? outlet.name : "Disponible"; }
+    if outlet.active && Player.awaited == "": Icon { x: root.width - 28px; glyph: Icons.check; tint: Theme.menu-tones.accent; }
+    Reach { bend: root.border-radius; chosen => { root.choose(); } }
+    area := TouchArea { mouse-cursor: outlet.active ? default : pointer; clicked => { root.choose(); } }
+}
+
+component OutletLines inherits VerticalLayout {
+    padding: 4px;
+    Timer { interval: 2s; running: true; triggered => { Actions.refresh-outlets(); } }
+    Rectangle { height: 40px; Label { color: Theme.menu-tones.text; x: 12px; width: parent.width - 24px; text: "Écouter sur"; strong: true; } }
+    for outlet in Player.outlets: OutletLine { outlet: outlet; }
+    if Player.outlets.length < 2: Rectangle {
+        height: 52px;
+        Label { x: 12px; y: 6px; width: parent.width - 24px; height: 36px; wrap: word-wrap; text: "Ouvre Spotify sur un autre appareil et il apparaîtra ici."; font-size: Theme.em(12px); color: Theme.menu-tones.subdued; }
+    }
+}
+
+component PickLines inherits VerticalLayout {
+    in-out property <bool> choosing;
+
+    padding: 4px;
+    Rectangle { height: 40px; Label { color: Theme.menu-tones.text; x: 12px; width: parent.width - 24px; text: Page.picked + " titres sélectionnés"; strong: true; } }
+    MenuLine { glyph: Icons.plus; label: "Ajouter à la playlist"; nested: true; lasting: true; highlighted: choosing; clicked => { choosing = !choosing; } }
+    if Page.header.owned: MenuLine { glyph: Icons.trash; label: "Supprimer de cette playlist"; clicked => { Actions.remove-picks(); } }
+    MenuLine {
+        glyph: Page.picks-saved ? Icons.added : Icons.add;
+        label: Page.picks-saved ? "Supprimer de Titres likés" : "Sauvegarder dans Titres likés";
+        clicked => { Actions.save-picks(!Page.picks-saved); }
+    }
+    MenuLine { glyph: Icons.playlist-add; label: "Ajouter à la file d'attente"; clicked => { Actions.queue-picks(); } }
+    Divider { }
+    MenuLine { glyph: Icons.close; label: "Tout désélectionner"; clicked => { Actions.drop-picks(); } }
+}
+
+component Choices inherits Slab {
+    callback chosen(string);
+
+    width: 220px;
+    MenuLine { x: 4px; y: 4px; width: 212px; glyph: Icons.plus; label: "Nouvelle playlist"; lasting: true; clicked => { root.chosen(""); } }
+    ScrollArea {
+        tones: Theme.menu-tones;
+        y: 44px;
+        height: parent.height - 48px;
+        content-height: Library.playlists.length * 40px;
+        for entry[index] in Library.playlists: MenuLine {
+            x: 4px;
+            y: index * 40px;
+            width: 212px;
+            label: entry.title;
+            lasting: true;
+            clicked => { root.chosen(entry.uri); }
+        }
+    }
+}
+
 export component MenuOverlay inherits Rectangle {
-    private property <bool> small: Menu.kind != MenuKind.song && Menu.kind != MenuKind.entry;
-    private property <length> panel-width: small ? 224px : 290px;
-    private property <length> panel-height: lines.preferred-height;
+    private property <bool> gathering: Menu.kind == MenuKind.gather;
+    private property <bool> small: Menu.kind != MenuKind.song && Menu.kind != MenuKind.picks && Menu.kind != MenuKind.entry;
+    private property <length> panel-width: Menu.kind == MenuKind.outlets ? 280px : small ? 224px : 290px;
+    private property <length> panel-height: gathering ? choices-height : lines.preferred-height;
     private property <length> left: clamp(Menu.x, 8px, root.width - panel-width - 8px);
-    private property <length> top: clamp(Menu.y, 8px, max(8px, root.height - panel-height - 8px));
+    private property <length> top: clamp(Menu.rising ? Menu.y - panel-height : Menu.y, 8px, max(8px, root.height - panel-height - 8px));
     private property <bool> choosing;
     private property <length> choices-height: min(328px, Library.playlists.length * 40px + 48px);
+
+    function gather(playlist: string) {
+        if (Menu.kind == MenuKind.picks || gathering) {
+            Actions.gather-picks(playlist);
+        } else if (playlist == "") {
+            Actions.create-playlist(Menu.subject);
+        } else {
+            Actions.add-to-playlist(playlist, Menu.subject);
+        }
+        Menu.close();
+    }
 
     init => { keys.focus(); }
     keys := FocusScope {
@@ -172,6 +263,7 @@ export component MenuOverlay inherits Rectangle {
     }
 
     Slab {
+        visible: !gathering;
         x: left;
         y: top;
         width: panel-width;
@@ -179,32 +271,26 @@ export component MenuOverlay inherits Rectangle {
         lines := VerticalLayout {
             y: 0;
             if Menu.kind == MenuKind.song: SongLines { choosing <=> root.choosing; }
+            if Menu.kind == MenuKind.picks: PickLines { choosing <=> root.choosing; }
             if Menu.kind == MenuKind.entry: EntryLines { choosing <=> root.choosing; }
             if Menu.kind == MenuKind.account: AccountLines { }
             if Menu.kind == MenuKind.main: MainLines { }
             if Menu.kind == MenuKind.sleep: SleepLines { }
             if Menu.kind == MenuKind.order: OrderLines { }
+            if Menu.kind == MenuKind.outlets: OutletLines { }
         }
     }
 
-    if choosing: Slab {
+    if choosing && !gathering: Choices {
         x: left + panel-width + 220px > root.width ? left - 220px : left + panel-width;
         y: clamp(top, 8px, root.height - choices-height - 8px);
-        width: 220px;
         height: choices-height;
-        MenuLine { x: 4px; y: 4px; width: 212px; glyph: Icons.plus; label: "Nouvelle playlist"; clicked => { Actions.create-playlist(Menu.subject); } }
-        ScrollArea {
-            tones: Theme.menu-tones;
-            y: 44px;
-            height: parent.height - 48px;
-            content-height: Library.playlists.length * 40px;
-            for entry[index] in Library.playlists: MenuLine {
-                x: 4px;
-                y: index * 40px;
-                width: 212px;
-                label: entry.title;
-                clicked => { Actions.add-to-playlist(entry.uri, Menu.subject); }
-            }
-        }
+        chosen(playlist) => { root.gather(playlist); }
+    }
+    if gathering: Choices {
+        x: left;
+        y: top;
+        height: choices-height;
+        chosen(playlist) => { root.gather(playlist); }
     }
 }

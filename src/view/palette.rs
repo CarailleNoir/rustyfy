@@ -104,7 +104,7 @@ const ORDERS: [Order; 23] = [
     Order {
         title: "Créer une playlist",
         hint: "Ctrl + N",
-        act: |view| view.create_playlist(None),
+        act: |view| view.create_playlist(Vec::new()),
     },
     Order {
         title: "Arrêter la musique dans 30 minutes",

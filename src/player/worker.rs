@@ -1,3 +1,5 @@
+mod outlets;
+
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem::{discriminant, replace};
 use std::slice;
@@ -8,12 +10,13 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use self::outlets::{Move, Start, Waking};
 use super::clock::Clock;
 use super::sequence::{Sequence, Step, is_heard};
 use super::{Bans, Command, Context, Event, Moment, Playback, Program};
 use crate::governor;
 use crate::host::{self, Appearance, Ear, Engine, Store};
-use crate::spotify::{Client, ClientError, Current, Repeat, Song, join};
+use crate::spotify::{Client, ClientError, Current, Outlet, Repeat, Song, join};
 
 const DEFAULT_MEMORY: usize = 250;
 const DEFAULT_CACHE: u32 = 1000;
@@ -138,6 +141,9 @@ struct Worker<'a, N> {
     queued: Option<Song>,
     upcoming: Upcoming,
     stage_checked: Instant,
+    outlets: Vec<Outlet>,
+    moving: Option<Move>,
+    starting: Option<Start>,
     ear: Option<Ear>,
     listening: Option<Instant>,
     silent: HashSet<String>,
@@ -188,6 +194,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             queued: None,
             upcoming: Upcoming::Unknown,
             stage_checked: Instant::now(),
+            outlets: Vec::new(),
+            moving: None,
+            starting: None,
             ear: Ear::open(),
             listening: None,
             silent: HashSet::new(),
@@ -314,6 +323,8 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.upcoming = Upcoming::Unknown;
         self.modes_sent = false;
         self.awaited = None;
+        self.starting = None;
+        self.moving = None;
         self.heard.clear();
         if let Err(error) = self.engine.relaunch(appearance) {
             (self.notify)(Event::Failure(error.to_string()));
@@ -326,7 +337,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Connection::LoggedOut | Connection::LoggingIn => return LOGIN_POLL,
             Connection::Ready => {}
         }
-        if self.awaited.is_some() {
+        if self.awaited.is_some() || self.is_settling() {
             return AWAITING_POLL;
         }
         if !self.playback.playing {
@@ -393,6 +404,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     fn poll(&mut self) {
         if self.engine.is_running() {
             if self.connection == Connection::Ready {
+                self.follow_move();
                 self.refresh_or_retry();
             } else {
                 self.connect();
@@ -445,10 +457,12 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
                 self.publish();
                 self.client.set_volume(level)
             }
-            Command::PlayHere => {
-                self.playback.elsewhere = None;
-                self.publish();
-                self.client.play_here()
+            Command::PlayOn(outlet) => self.play_on(outlet),
+            Command::ShowOutlets => {
+                let before = self.playback.clone();
+                self.look_around();
+                self.publish_if_changed(&before);
+                Ok(())
             }
             Command::ToggleShuffle => {
                 let shuffle = !self.playback.shuffle;
@@ -486,14 +500,18 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         if index >= songs.len() {
             return Ok(());
         }
+        self.line_up(songs, index, self.playback.shuffle);
+        self.context = context;
+        self.play_sequence()
+    }
+
+    fn line_up(&mut self, songs: Arc<[Song]>, index: usize, shuffled: bool) {
         let looping = self.playback.repeat == Repeat::Context;
-        self.sequence = Sequence::new(songs, index, self.playback.shuffle, looping);
+        self.sequence = Sequence::new(songs, index, shuffled, looping);
         if let Some(sequence) = &mut self.sequence {
             sequence.skip_silent(self.silent.iter().cloned());
             sequence.ban(Arc::clone(&self.bans));
         }
-        self.context = context;
-        self.play_sequence()
     }
 
     fn play_queued(&mut self, songs: Arc<[Song]>, index: usize) -> ClientResult {
@@ -602,7 +620,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             self.dodges = 0;
             return Ok(());
         }
-        if self.playback.elsewhere.is_some() {
+        if self.is_away() {
             return Ok(());
         }
         if self.dodges >= MOST_DODGES {
@@ -648,7 +666,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.playback.playing = playing;
         self.clock.set_playing(playing, Instant::now());
         self.publish();
+        self.starting = None;
         if playing {
+            self.expect_start();
             self.client.resume()?;
             self.unproven
                 .take()
@@ -741,6 +761,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         else {
             return Ok(());
         };
+        self.starting = None;
         self.announce(&song);
         self.send_modes();
         self.client.play(&song.uri)?;
@@ -807,6 +828,11 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
 
     fn refresh(&mut self) -> ClientResult {
         let current = self.client.current()?;
+        match self.watch_start(current.as_ref().is_some_and(|now| now.is_playing)) {
+            Waking::Waiting => return Ok(()),
+            Waking::Stuck(position) => return self.wake(position),
+            Waking::Over => {}
+        }
         let expecting = match self.awaited {
             Some(since) if since.elapsed() < CHANGE_TIMEOUT => {
                 if current.as_ref().is_none_or(|now| now.uri == self.heard) {
@@ -926,15 +952,6 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         }) && !self.guests.front().is_some_and(heard)
     }
 
-    fn look_around(&mut self) -> bool {
-        self.stage_checked = Instant::now();
-        if let Ok(stage) = self.client.stage() {
-            self.playback.volume = stage.volume.or(self.playback.volume);
-            self.playback.elsewhere = stage.elsewhere;
-        }
-        self.playback.elsewhere.is_some()
-    }
-
     fn is_guest(&self, current: &Current, expecting: bool) -> bool {
         let Some(guest) = self.guests.front() else {
             return false;
@@ -1008,7 +1025,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         }
         if ear.hears(&self.engine.processes()) {
             self.listening = None;
-            if self.playback.elsewhere.is_some() {
+            if self.is_away() {
                 self.look_around();
                 self.publish();
             }
@@ -1168,9 +1185,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
 
     fn rest(&mut self) {
         if self.playback.volume.is_none() || self.stage_checked.elapsed() > STAGE_POLL {
-            let before = (self.playback.volume, self.playback.elsewhere.clone());
+            let before = self.playback.volume;
             self.look_around();
-            if before != (self.playback.volume, self.playback.elsewhere.clone()) {
+            if before != self.playback.volume {
                 self.publish();
             }
         }
