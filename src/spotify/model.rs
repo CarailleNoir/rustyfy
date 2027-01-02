@@ -1,15 +1,16 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 const IMAGE_HOST: &str = "https://i.scdn.co/image/";
 const WEB_PLAYER: &str = "https://open.spotify.com/";
 const MOSAIC_HOST: &str = "https://mosaic.scdn.co/300/";
 const VOLUME_SCALE: f32 = 100.0;
+const LONG_KINDS: [&str; 2] = ["Album", "Compilation"];
 const UNNAMED: &str = "un autre appareil";
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ItemKind {
     Playlist,
     Album,
@@ -72,7 +73,7 @@ fn image<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D
     Ok(raw.as_deref().and_then(image_url))
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct User {
     pub username: String,
     #[serde(default)]
@@ -89,7 +90,7 @@ impl User {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LibraryItem {
     pub uri: String,
     pub name: String,
@@ -104,7 +105,7 @@ pub(super) struct LibraryPage {
     pub has_more: bool,
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Song {
     pub uri: String,
     pub name: String,
@@ -114,13 +115,13 @@ pub struct Song {
     pub album: String,
     #[serde(default, rename = "image", deserialize_with = "image")]
     pub cover: Option<String>,
-    #[serde(skip)]
+    #[serde(default, rename = "rustyfy_details")]
     pub details: Option<SongDetails>,
-    #[serde(skip)]
+    #[serde(default, rename = "rustyfy_saved")]
     pub saved: bool,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct SongDetails {
     pub duration_ms: u64,
     pub explicit: bool,
@@ -182,7 +183,7 @@ pub struct PlaylistChange {
     pub picture: Option<PathBuf>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Match {
     pub uri: String,
     pub name: String,
@@ -192,6 +193,35 @@ pub struct Match {
     pub author: String,
     #[serde(default, deserialize_with = "image")]
     pub image: Option<String>,
+    #[serde(default, rename = "rustyfy_kind")]
+    pub kind: String,
+    #[serde(default, rename = "rustyfy_date")]
+    pub date: String,
+}
+
+impl Match {
+    pub fn describe(&mut self, entity: &Entity) {
+        self.kind.clone_from(&entity.kind);
+        entity
+            .field("release_date")
+            .unwrap_or_default()
+            .clone_into(&mut self.date);
+    }
+
+    pub fn is_short(&self) -> bool {
+        !self.kind.is_empty() && !LONG_KINDS.contains(&self.kind.as_str())
+    }
+
+    pub fn year(&self) -> Option<&str> {
+        self.date.split('-').next().filter(|year| !year.is_empty())
+    }
+
+    pub fn released(&self) -> Vec<u32> {
+        self.date
+            .split('-')
+            .filter_map(|part| part.parse().ok())
+            .collect()
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -285,17 +315,19 @@ pub(super) struct LookupPage {
     pub entities: Vec<Entity>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Reference {
     pub name: String,
     #[serde(default)]
     pub uri: String,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Entity {
     pub uri: String,
     pub name: String,
+    #[serde(default, rename = "type")]
+    pub kind: String,
     #[serde(default)]
     pub description: String,
     pub parent: Option<Reference>,
@@ -307,7 +339,7 @@ pub struct Entity {
     metadata: Vec<Metadata>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 struct Metadata {
     field: String,
     value: String,
@@ -318,6 +350,7 @@ impl Entity {
         Self {
             uri: uri.to_owned(),
             name: name.to_owned(),
+            kind: String::new(),
             description: String::new(),
             parent: None,
             contributors: Vec::new(),
@@ -388,6 +421,7 @@ impl DevicesPage {
                 active: !active.is_empty() && device.id == active,
                 own: device.is_self,
                 volume: device.volume / VOLUME_SCALE,
+                adjustable: !device.capabilities.disable_volume,
                 kind: OutletKind::of(&device.kind),
                 name: device.name,
                 id: device.id,
@@ -441,6 +475,7 @@ pub struct Outlet {
     pub name: String,
     pub kind: OutletKind,
     pub volume: f32,
+    pub adjustable: bool,
     pub active: bool,
     pub own: bool,
 }
@@ -463,6 +498,14 @@ pub(super) struct Device {
     pub is_self: bool,
     #[serde(default)]
     pub volume: f32,
+    #[serde(default)]
+    pub capabilities: Capabilities,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct Capabilities {
+    #[serde(default)]
+    pub disable_volume: bool,
 }
 
 #[cfg(test)]
@@ -473,11 +516,12 @@ mod tests {
     fn another_active_device_plays_elsewhere() {
         let elsewhere = |active: &str| {
             let page = format!(
-                r#"{{"active_device_id":"{active}","devices":[{{"device_id":"phone","name":"Téléphone","device_type":"smartphone","volume":90}},{{"device_id":"pc","name":"Bureau","is_self":true,"volume":40}}]}}"#
+                r#"{{"active_device_id":"{active}","devices":[{{"device_id":"phone","name":"Téléphone","device_type":"smartphone","volume":90,"capabilities":{{"disable_volume":true}}}},{{"device_id":"pc","name":"Bureau","is_self":true,"volume":40}}]}}"#
             );
             let stage = serde_json::from_str::<DevicesPage>(&page).ok()?.stage();
             assert!(stage.outlets.first().is_some_and(|outlet| outlet.own));
             let playing = stage.outlets.into_iter().find(|outlet| outlet.active)?;
+            assert_eq!(playing.adjustable, playing.own);
             (!playing.own).then_some(playing.name)
         };
         assert_eq!(elsewhere("phone").as_deref(), Some("Téléphone"));
@@ -497,6 +541,31 @@ mod tests {
             Some("https://mosaic.scdn.co/300/aabb")
         );
         assert_eq!(image_url("file:///secret"), None);
+    }
+
+    #[test]
+    fn singles_are_told_from_albums() {
+        let mut found = Match {
+            uri: "spotify:album:a".to_owned(),
+            name: "A".to_owned(),
+            artists: Vec::new(),
+            author: String::new(),
+            image: None,
+            kind: String::new(),
+            date: String::new(),
+        };
+        assert!(!found.is_short());
+        for (kind, short) in [("Album", false), ("Single", true), ("EP", true)] {
+            let text = format!(
+                r#"{{"uri":"spotify:album:a","type":"{kind}","name":"A","parent":null,"metadata":[{{"field":"release_date","value":"2021-8-6"}}]}}"#
+            );
+            if let Ok(entity) = serde_json::from_str::<Entity>(&text) {
+                found.describe(&entity);
+            }
+            assert_eq!(found.is_short(), short);
+        }
+        assert_eq!(found.year(), Some("2021"));
+        assert_eq!(found.released(), [2021, 8, 6]);
     }
 
     #[test]

@@ -261,7 +261,7 @@ export component CollectionPage inherits Rectangle {
         PlayButton {
             x: tools-x;
             y: header-height + 16px;
-            enabled: Session.ready;
+            enabled: Session.usable;
             playing: current;
             clicked => { root.toggle(); }
         }
@@ -313,7 +313,7 @@ export component CollectionPage inherits Rectangle {
         }
 
         seeker := Field {
-            visible: !artist && Page.total > 0;
+            visible: !artist && Page.total > 1;
             x: root.width - inset - self.width;
             y: header-height + 24px;
             width: clamp(root.width - 460px, 120px, 240px);

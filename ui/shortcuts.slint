@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { Equalizer } from "models.slint";
 import { Label } from "widgets.slint";
 import { Section, Line, Sheet } from "sheet.slint";
 
@@ -34,6 +35,7 @@ export component ShortcutsPage inherits Sheet {
         Shortcut { label: "Nouvelle playlist"; keys: "Ctrl + N"; }
         Shortcut { label: "Sélectionner tous les titres de la page"; keys: "Ctrl + A"; }
         Shortcut { label: "Supprimer les titres choisis de ta playlist"; keys: "Suppr"; }
+        if Equalizer.available: Shortcut { label: "Égaliseur"; keys: "Ctrl + E"; }
         Shortcut { label: "Annuler la dernière suppression"; keys: "Ctrl + Z"; }
         Shortcut { label: "Paramètres"; keys: "Ctrl + ,"; }
     }

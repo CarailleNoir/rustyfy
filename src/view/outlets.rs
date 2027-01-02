@@ -7,11 +7,9 @@ use crate::ui::{self, Outlet, Player};
 impl View {
     pub(super) fn show_outlets(&self, outlets: Vec<spotify::Outlet>, awaited: Option<String>) {
         let player = Player::get(&self.window);
-        let elsewhere = outlets
-            .iter()
-            .find(|outlet| outlet.active && !outlet.own)
-            .map(|outlet| outlet.name.as_str())
-            .unwrap_or_default();
+        let away = outlets.iter().find(|outlet| outlet.active && !outlet.own);
+        player.set_volume_locked(away.is_some_and(|outlet| !outlet.adjustable));
+        let elsewhere = away.map(|outlet| outlet.name.as_str()).unwrap_or_default();
         player.set_elsewhere(elsewhere.into());
         player.set_awaited(awaited.unwrap_or_default().into());
         let rows: Vec<Outlet> = outlets.into_iter().map(row).collect();

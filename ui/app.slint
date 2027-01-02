@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Session, Stage, Page, Account, Preferences, Lyrics, PageKind, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Code, Guide, Palette, Listening, Bin, Actions, SidePanel } from "models.slint";
+import { Session, Stage, Page, Account, Preferences, Lyrics, PageKind, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Code, Guide, Palette, Listening, Equalizer, Bin, Actions, SidePanel } from "models.slint";
 import { TopBar } from "topbar.slint";
 import { LibraryPanel } from "library.slint";
 import { HomePage, CollectionPage, SearchPage } from "pages.slint";
@@ -17,6 +17,7 @@ import { PaletteOverlay } from "palette.slint";
 import { ListeningPage } from "listening.slint";
 import { BlockedPage } from "blocked.slint";
 import { ShortcutsPage } from "shortcuts.slint";
+import { EqualizerPage } from "equalizer.slint";
 import { ImmersiveView } from "immersive.slint";
 import { MiniPlayer } from "mini.slint";
 import { SettingsPage } from "settings.slint";
@@ -92,7 +93,7 @@ export struct Blueprint {
     player: Place,
 }
 
-export { Theme, Lyrics, Account, Preferences, Session, Page, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Code, Guide, Palette, Listening, Bin, Actions }
+export { Theme, Lyrics, Account, Preferences, Session, Page, Library, Home, Player, Queue, Results, Menu, Dialog, Site, Updates, Discord, Workshop, Code, Guide, Palette, Listening, Equalizer, Bin, Actions }
 
 component Grip inherits TouchArea {
     in property <int> edge;
@@ -109,7 +110,7 @@ export component AppWindow inherits Window {
     preferred-width: 1400px;
     preferred-height: 860px;
     min-width: Session.mini ? 320px : 800px;
-    min-height: Session.mini ? 96px : 600px;
+    min-height: Session.mini ? 112px : 600px;
     always-on-top: Session.mini;
     no-frame: true;
     background: Theme.window;
@@ -253,6 +254,8 @@ export component AppWindow inherits Window {
                 Actions.toggle-lyrics();
             } else if (event.text == "n" && !Session.immersive) {
                 Actions.create-playlist("");
+            } else if (event.text == "e" && !Session.immersive && Equalizer.available) {
+                Actions.open-equalizer();
             } else if (event.text == "a" && listing) {
                 Actions.pick-all();
             } else if (event.text == "s") {
@@ -302,6 +305,7 @@ export component AppWindow inherits Window {
             if Page.kind == PageKind.listening: ListeningPage { }
             if Page.kind == PageKind.blocked: BlockedPage { }
             if Page.kind == PageKind.shortcuts: ShortcutsPage { }
+            if Page.kind == PageKind.equalizer: EqualizerPage { }
             if Page.kind == PageKind.site: SitePage { }
             Veil { }
             if Page.failed: Backing {

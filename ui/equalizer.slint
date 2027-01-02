@@ -1,0 +1,284 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Equalizer, HeadphoneState, Player, Preferences, Actions } from "models.slint";
+import { Icon, Label, Chip, PillButton, Field, Plaque, Reach } from "widgets.slint";
+import { Section, Choice, Line, Sheet, Note } from "sheet.slint";
+
+component Graph inherits Plaque {
+    private property <length> margin: 20px;
+    private property <length> span: root.width - 2 * margin;
+    private property <length> middle: root.height / 2;
+    private property <length> decibel: (root.height / 2 - 24px) / Equalizer.reach;
+    private property <float> first: Equalizer.bands[0].place;
+    private property <float> stride: Equalizer.bands[1].place - Equalizer.bands[0].place;
+    private property <int> held: -1;
+    private property <int> pointed: area.has-hover ? nearest(area.mouse-x) : -1;
+    private property <int> named: held >= 0 ? held : pointed;
+    private property <float> strength: Equalizer.on ? 1 : 0.4;
+
+    pure function nearest(x: length) -> int {
+        clamp(round(((x - margin) / span - first) / stride), 0, Equalizer.bands.length - 1)
+    }
+
+    function pull() {
+        Actions.set-band(held, clamp(round((middle - area.mouse-y) / decibel * 2) / 2, 0 - Equalizer.reach, Equalizer.reach));
+    }
+
+    finish: Theme.tile;
+    natural: Theme.corner(12px);
+    clip: true;
+    init => { Equalizer.width = span; Equalizer.height = root.height; Actions.draw-sound(); }
+    changed span => { Equalizer.width = span; Equalizer.height = root.height; Actions.draw-sound(); }
+
+    Timer { interval: 33ms; running: Equalizer.on && (Player.playing || Equalizer.moving); triggered => { Actions.look-sound(); } }
+
+    for gain in [12, 6, 0, -6, -12]: Rectangle {
+        x: margin;
+        y: middle - gain * decibel;
+        width: span;
+        height: 1px;
+        background: gain == 0 ? Theme.track : Theme.line;
+    }
+    for gain in [12, 6, -6, -12]: Label { x: root.width - 60px; y: middle - gain * decibel - 16px; width: 48px; height: 14px; horizontal-alignment: right; font-size: Theme.em(10px); color: Theme.subdued; text: Equalizer.spell(gain) + " dB"; }
+
+    Path {
+        x: margin;
+        y: 0;
+        width: span;
+        height: root.height;
+        viewbox-width: span / 1px;
+        viewbox-height: root.height / 1px;
+        commands: Equalizer.spectrum;
+        fill: Theme.text.with-alpha(0.13);
+        stroke-width: 0px;
+        visible: Equalizer.on;
+    }
+    Path {
+        x: margin;
+        y: 0;
+        width: span;
+        height: root.height;
+        viewbox-width: span / 1px;
+        viewbox-height: root.height / 1px;
+        commands: Equalizer.relief;
+        fill: Theme.accent.with-alpha(0.16 * strength);
+        stroke-width: 0px;
+    }
+    Path {
+        x: margin;
+        y: 0;
+        width: span;
+        height: root.height;
+        viewbox-width: span / 1px;
+        viewbox-height: root.height / 1px;
+        commands: Equalizer.curve;
+        stroke: Theme.accent.with-alpha(strength);
+        stroke-width: 2.5px;
+    }
+
+    area := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.button != PointerEventButton.left) {
+                return;
+            }
+            if (event.kind == PointerEventKind.down) {
+                held = nearest(self.mouse-x);
+                root.pull();
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                held = -1;
+                Actions.settle-sound();
+            }
+        }
+        moved => { root.pull(); }
+        double-clicked => { Actions.set-band(nearest(self.mouse-x), 0); Actions.settle-sound(); }
+    }
+
+    for band[index] in Equalizer.bands: Rectangle {
+        private property <length> centre: margin + span * band.place;
+        private property <length> top: middle - band.gain * decibel;
+        private property <bool> lit: index == named;
+
+        x: centre - 12px;
+        y: top - 12px;
+        width: 24px;
+        height: 24px;
+        accessible-role: slider;
+        accessible-label: band.label + " Hz";
+        accessible-value: band.gain;
+        accessible-value-minimum: 0 - Equalizer.reach;
+        accessible-value-maximum: Equalizer.reach;
+        accessible-value-step: 0.5;
+        accessible-action-increment => { Actions.set-band(index, min(band.gain + 0.5, Equalizer.reach)); Actions.settle-sound(); }
+        accessible-action-decrement => { Actions.set-band(index, max(band.gain - 0.5, 0 - Equalizer.reach)); Actions.settle-sound(); }
+
+        Rectangle { width: 2px; height: abs(band.gain) * decibel; y: band.gain > 0 ? 12px : 12px - self.height; background: Theme.accent.with-alpha(0.3 * strength); }
+        Rectangle {
+            width: lit ? 18px : 14px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Equalizer.on ? Theme.accent : Theme.subdued;
+            border-width: 3px;
+            border-color: Theme.panel;
+        }
+        reach := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                    Actions.set-band(index, clamp(band.gain + (event.text == Key.UpArrow ? 0.5 : -0.5), 0 - Equalizer.reach, Equalizer.reach));
+                    Actions.settle-sound();
+                    return accept;
+                }
+                reject
+            }
+            if reach.has-focus: Rectangle { border-width: 2px; border-color: Theme.outline; border-radius: 12px; }
+        }
+    }
+    if named >= 0: Rectangle {
+        private property <length> top: middle - Equalizer.bands[named].gain * decibel;
+
+        x: clamp(margin + span * Equalizer.bands[named].place - self.width / 2, 4px, root.width - self.width - 4px);
+        y: top < 48px ? top + 16px : top - 42px;
+        width: told.preferred-width + 20px;
+        height: 26px;
+        border-radius: Theme.tip.radius;
+        border-width: Theme.tip.border;
+        border-color: Theme.tip.border-fill;
+        background: Theme.tip.fill;
+        told := Label { horizontal-alignment: center; strong: true; font-size: Theme.em(12px); color: Theme.tip.text; text: Equalizer.spell(Equalizer.bands[named].gain) + " dB"; }
+    }
+}
+
+component Axis inherits Rectangle {
+    height: 40px;
+    for band in Equalizer.bands: Rectangle {
+        x: 20px + (root.width - 40px) * band.place - 24px;
+        width: 48px;
+        Label { y: 2px; height: 16px; width: 48px; horizontal-alignment: center; font-size: Theme.em(12px); text: band.label; }
+        Label { y: 19px; height: 16px; width: 48px; horizontal-alignment: center; font-size: Theme.em(11px); color: band.gain == 0 ? Theme.subdued : Theme.accent; text: Equalizer.spell(band.gain); }
+    }
+}
+
+component Deeds inherits Rectangle {
+    in-out property <bool> naming;
+    private property <bool> custom: Equalizer.chosen < 0;
+    private property <bool> own: !custom && Equalizer.presets[Equalizer.chosen].own;
+
+    height: 36px;
+    if !naming: VerticalLayout {
+        x: 0;
+        width: root.width - deeds.preferred-width - 16px;
+        Label { text: Equalizer.title; strong: true; height: 20px; }
+        Label { text: custom ? "Ton réglage à toi" : Equalizer.presets[Equalizer.chosen].about; font-size: Theme.em(12px); color: Theme.subdued; height: 16px; }
+    }
+    deeds := HorizontalLayout {
+        x: root.width - self.preferred-width;
+        y: 2px;
+        width: self.preferred-width;
+        height: 32px;
+        spacing: 8px;
+        if !naming && custom: PillButton { label: "Enregistrer"; clicked => { naming = true; } }
+        if !naming && own: PillButton { label: "Supprimer"; clicked => { Actions.drop-sound(Equalizer.chosen); } }
+        if !naming: Rectangle {
+            width: compared.width;
+            compared := PillButton { label: "Maintenir : son d'origine"; filled: hold.pressed; }
+            hold := TouchArea { mouse-cursor: pointer; changed pressed => { Actions.compare-sound(self.pressed); } }
+        }
+    }
+    if naming: HorizontalLayout {
+        spacing: 8px;
+        name := Field {
+            labelled: false;
+            name: "Nom du réglage";
+            hint: "Nom du réglage";
+            init => { self.take-focus(); }
+            accepted(text) => { Actions.keep-sound(text); naming = false; }
+        }
+        VerticalLayout { alignment: center; PillButton { label: "Garder"; filled: true; clicked => { Actions.keep-sound(name.text); naming = false; } } }
+        VerticalLayout { alignment: center; PillButton { label: "Annuler"; clicked => { naming = false; } } }
+    }
+}
+
+component Presets inherits Rectangle {
+    private property <int> across: max(2, floor((root.width + 8px) / 148px));
+    private property <length> cell: (root.width - (across - 1) * 8px) / across;
+
+    height: ceil(Equalizer.presets.length / across) * 40px - 8px;
+    for preset[index] in Equalizer.presets: Chip {
+        x: mod(index, across) * (cell + 8px);
+        y: floor(index / across) * 40px;
+        width: cell;
+        label: preset.name;
+        selected: index == Equalizer.chosen;
+        clicked => { Actions.choose-sound(index); }
+    }
+}
+
+component Headphones inherits VerticalLayout {
+    spacing: 4px;
+    Line {
+        label: Equalizer.correction != "" ? Equalizer.correction : "Aucune correction";
+        detail: Equalizer.correction != "" ? "Ses défauts sont compensés, tes réglages s'ajoutent par-dessus." : "Choisis ton modèle : son défaut mesuré en laboratoire est compensé.";
+        reserved: 110px;
+        if Equalizer.correction != "": PillButton { x: parent.width - self.width; y: (parent.height - 32px) / 2; label: "Retirer"; clicked => { Actions.forget-headphone(); } }
+    }
+    Field {
+        labelled: false;
+        name: "Ton casque ou tes écouteurs";
+        hint: "Marque et modèle, par exemple « Sony WH-1000XM4 »";
+        text <=> Equalizer.words;
+        edited(text) => { Actions.search-headphones(text); }
+    }
+    for headphone[index] in Equalizer.found: Rectangle {
+        height: 44px;
+        border-radius: Theme.corner(6px);
+        background: area.has-hover ? Theme.tinted : transparent;
+        accessible-role: button;
+        accessible-label: headphone.name;
+        accessible-action-default => { Actions.choose-headphone(index); }
+        Label { x: 12px; y: 4px; width: parent.width - 24px; height: 20px; text: headphone.name; }
+        Label { x: 12px; y: 23px; width: parent.width - 24px; height: 16px; text: "Mesuré par " + headphone.source; font-size: Theme.em(12px); color: Theme.subdued; }
+        area := TouchArea { mouse-cursor: pointer; clicked => { Actions.choose-headphone(index); } }
+    }
+    if Equalizer.search == HeadphoneState.loading: Note { text: "Chargement de la liste…"; }
+    if Equalizer.search == HeadphoneState.failed: Note { text: "La liste n'a pas pu être chargée, réessaie dans un moment."; }
+    if Equalizer.search == HeadphoneState.ready && Equalizer.words != "" && Equalizer.found.length == 0: Note { text: "Aucun modèle trouvé avec ces mots."; }
+    Note { text: "Mesures du projet libre AutoEq, lues sur GitHub seulement quand tu cherches."; }
+}
+
+export component EqualizerPage inherits Sheet {
+    title: "Égaliseur";
+    widest: 880px;
+    Choice {
+        label: Equalizer.on ? "Activé" : "Coupé";
+        detail: Equalizer.refused ? "Ce PC n'a pas accepté l'égaliseur : il faut Windows 10 version 2004 ou plus récent." : Player.elsewhere != "" ? "La musique joue sur « " + Player.elsewhere + " » : l'égaliseur agit seulement sur ce PC." : Equalizer.output;
+        on: Equalizer.on;
+        toggled => { Actions.switch-equalizer(); }
+    }
+    Rectangle { height: 8px; }
+    Graph { height: 280px; }
+    Axis { }
+    Rectangle { height: 8px; }
+    Deeds { }
+    Rectangle { height: 16px; }
+    Presets { }
+    Section {
+        title: "Écoute";
+        Choice {
+            label: "Garder le même volume";
+            detail: Equalizer.steady ? "Le réglage change le timbre, pas la force du son (" + Equalizer.level + " en ce moment)." : "Le réglage peut rendre le son plus fort. Un limiteur empêche la saturation.";
+            on: Equalizer.steady;
+            toggled => { Actions.toggle-steady(); }
+        }
+        Choice {
+            label: "Un réglage par sortie audio";
+            detail: "Ton casque et tes enceintes gardent chacun le leur.";
+            on: Equalizer.by-output;
+            toggled => { Actions.toggle-by-output(); }
+        }
+    }
+    Section {
+        title: "Correction du casque";
+        Headphones { }
+    }
+}

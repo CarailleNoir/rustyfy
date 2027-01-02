@@ -1,5 +1,5 @@
 export enum Stage { starting, installing, ready, login, opened, failed }
-export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings, site, themes, editor, guide, discord, listening, blocked, shortcuts }
+export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings, site, themes, editor, guide, discord, listening, blocked, shortcuts, equalizer }
 export enum LyricsState { missing, loading, plain, synced }
 export enum SidePanel { hidden, playing, queue }
 export enum RepeatMode { off, context, track }
@@ -21,6 +21,7 @@ export enum TunerKind { heading, number, paint, choice, words, toggle, line, fon
 export enum PassageKind { title, heading, text, point, row, code, setting }
 export enum Deed { typed, moved, press, enter, erase, indent, outdent, undo, redo, duplicate, comment, up, down, tidy, suggest, accept, dismiss, snippet, fix, visit }
 export enum CatalogueState { idle, loading, loaded, failed }
+export enum HeadphoneState { idle, loading, ready, failed }
 export enum DiscordState { off, unnamed, refused, searching, connected }
 export enum ActivityName { application, title, artist }
 
@@ -118,6 +119,23 @@ export struct Outlet {
     kind: OutletKind,
     active: bool,
     own: bool,
+}
+
+export struct Band {
+    label: string,
+    place: float,
+    gain: float,
+}
+
+export struct SoundPreset {
+    name: string,
+    about: string,
+    own: bool,
+}
+
+export struct Headphone {
+    name: string,
+    source: string,
 }
 
 export struct Blocked {
@@ -277,6 +295,7 @@ export global Session {
     in property <bool> mini;
     in property <image> glow;
     out property <bool> ready: stage == Stage.ready;
+    out property <bool> usable: ready || stage == Stage.starting;
 }
 
 export global Player {
@@ -295,6 +314,7 @@ export global Player {
     in property <bool> shuffle;
     in property <RepeatMode> repeat;
     in property <float> volume: 1;
+    in property <bool> volume-locked;
     in property <[Outlet]> outlets;
     in property <string> elsewhere;
     in property <string> awaited;
@@ -304,7 +324,7 @@ export global Player {
     in property <string> artist-about;
     in property <image> artist-cover;
     in property <bool> artist-followed;
-    out property <bool> present: Session.ready && title != "";
+    out property <bool> present: Session.usable && title != "";
     out property <bool> controllable: present && !advertisement;
 
     public pure function hosts(entry: string, name: string) -> bool {
@@ -450,6 +470,35 @@ export global Listening {
     in property <[SongRow]> recent;
 }
 
+export global Equalizer {
+    in property <bool> available;
+    in property <bool> on;
+    in property <bool> refused;
+    in property <[Band]> bands;
+    in property <float> reach: 12;
+    in property <[SoundPreset]> presets;
+    in property <int> chosen: -1;
+    in property <string> curve;
+    in property <string> relief;
+    in property <string> spectrum;
+    in property <bool> moving;
+    in property <bool> steady: true;
+    in property <string> level;
+    in property <bool> by-output;
+    in property <string> output;
+    in property <string> correction;
+    in property <[Headphone]> found;
+    in property <HeadphoneState> search;
+    in-out property <string> words;
+    in-out property <length> width;
+    in-out property <length> height;
+    out property <string> title: chosen >= 0 ? presets[chosen].name : "Personnalisé";
+
+    public pure function spell(gain: float) -> string {
+        gain == 0 ? "0" : (gain > 0 ? "+" : "−") + floor(abs(gain)) + (abs(gain) - floor(abs(gain)) > 0.25 ? ",5" : "")
+    }
+}
+
 export global Bin {
     in property <[Blocked]> entries;
 }
@@ -588,6 +637,21 @@ export global Actions {
     callback erase-listening();
     callback open-listened(string);
     callback open-shortcuts();
+    callback open-equalizer();
+    callback switch-equalizer();
+    callback set-band(int, float);
+    callback settle-sound();
+    callback choose-sound(int);
+    callback keep-sound(string);
+    callback drop-sound(int);
+    callback toggle-steady();
+    callback toggle-by-output();
+    callback compare-sound(bool);
+    callback draw-sound();
+    callback look-sound();
+    callback search-headphones(string);
+    callback choose-headphone(int);
+    callback forget-headphone();
     callback open-palette();
     callback close-palette();
     callback search-palette(string);

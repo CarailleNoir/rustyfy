@@ -1,18 +1,94 @@
+use std::rc::Rc;
 use std::time::Instant;
 
-use slint::{ComponentHandle, Global, ModelRc, VecModel};
+use slint::{ComponentHandle, Global, Image, Model, ModelRc, VecModel};
 
 use super::View;
+use super::artwork::Gallery;
 use super::rows::{long_duration, thousands};
 use crate::catalog::Query;
-use crate::covers::CoverSize;
+use crate::covers::{CoverKey, CoverSize};
 use crate::host;
 use crate::journal::{Rank, Summary};
 use crate::ui::{Favourite, Figure, Listening};
 
 const PERIODS: [Option<u64>; 3] = [Some(7), Some(30), None];
 const RECENT: usize = 50;
+const SONGS: usize = 0;
+const ARTISTS: usize = 1;
 const MILLISECONDS: u64 = 1000;
+
+#[derive(Default)]
+pub struct Favourites {
+    rows: Rc<VecModel<Favourite>>,
+    covers: Vec<Option<String>>,
+}
+
+impl Favourites {
+    fn model(&self) -> ModelRc<Favourite> {
+        ModelRc::from(Rc::clone(&self.rows))
+    }
+
+    fn uris(&self) -> impl Iterator<Item = String> {
+        self.rows.iter().map(|row| row.uri.into())
+    }
+
+    fn replace(
+        &mut self,
+        entries: impl Iterator<Item = (Favourite, Option<String>)>,
+        ranks: &[Rank],
+    ) {
+        let most = ranks.first().map_or(0, |rank| rank.count) as u64;
+        let (rows, covers): (Vec<_>, Vec<_>) = entries
+            .zip(ranks)
+            .map(|((row, cover), rank)| {
+                let share = share(rank.count as u64, most);
+                (Favourite { share, ..row }, cover)
+            })
+            .unzip();
+        self.covers = covers;
+        self.rows.set_vec(rows);
+    }
+
+    fn change_cover(&mut self, row: usize, cover: String) {
+        if let Some(known) = self.covers.get_mut(row)
+            && known.as_ref() != Some(&cover)
+        {
+            *known = Some(cover);
+            if let Some(mut shown) = self.rows.row_data(row) {
+                shown.cover = Image::default();
+                self.rows.set_row_data(row, shown);
+            }
+        }
+    }
+
+    fn unveil(&self, gallery: &mut Gallery) {
+        for (row, cover) in self.covers.iter().enumerate() {
+            if let Some(shown) = self.rows.row_data(row)
+                && shown.cover.size().width == 0
+            {
+                let cover = gallery.image(cover.as_deref(), CoverSize::Row);
+                if cover.size().width > 0 {
+                    self.rows.set_row_data(row, Favourite { cover, ..shown });
+                }
+            }
+        }
+    }
+
+    pub fn set_cover(&self, key: &CoverKey, image: &Image) {
+        if key.size != CoverSize::Row {
+            return;
+        }
+        for (row, cover) in self.covers.iter().enumerate() {
+            if cover.as_ref() == Some(&key.url)
+                && let Some(mut shown) = self.rows.row_data(row)
+            {
+                shown.cover = image.clone();
+                self.rows.set_row_data(row, shown);
+            }
+        }
+    }
+}
 
 impl View {
     pub(super) fn follow_listening(&mut self) {
@@ -36,24 +112,46 @@ impl View {
         let days = PERIODS.get(period).copied().flatten();
         let summary = self.journal.summary(days, host::clock_offset());
         view.set_figures(ModelRc::new(VecModel::from(figures(&summary))));
-        view.set_songs(self.favourites(&summary.best_songs, |rank| {
-            (
-                rank.listen.uri.clone(),
-                rank.listen.title.clone(),
-                format!("{} • {}", rank.listen.artists.join(", "), times(rank.count)),
+        let songs = summary.best_songs.iter().map(|rank| Favourite {
+            uri: rank.listen.uri.as_str().into(),
+            title: rank.listen.title.as_str().into(),
+            detail: format!("{} • {}", rank.listen.artists.join(", "), times(rank.count)).into(),
+            ..Favourite::default()
+        });
+        let covers = summary
+            .best_songs
+            .iter()
+            .map(|rank| rank.listen.cover.clone());
+        self.favourites[SONGS].replace(songs.zip(covers), &summary.best_songs);
+        let artists = summary.best_artists.iter().map(|rank| Favourite {
+            uri: rank.listen.artist_uri.clone().unwrap_or_default().into(),
+            title: rank.listen.lead().into(),
+            detail: format!(
+                "{} • {}",
+                times(rank.count),
+                long_duration(rank.seconds * MILLISECONDS)
             )
-        }));
-        view.set_artists(self.favourites(&summary.best_artists, |rank| {
-            (
-                rank.listen.artist_uri.clone().unwrap_or_default(),
-                rank.listen.lead().to_owned(),
-                format!(
-                    "{} • {}",
-                    times(rank.count),
-                    long_duration(rank.seconds * MILLISECONDS)
-                ),
-            )
-        }));
+            .into(),
+            ..Favourite::default()
+        });
+        let covers = summary
+            .best_artists
+            .iter()
+            .map(|rank| rank.listen.cover.clone());
+        self.favourites[ARTISTS].replace(artists.zip(covers), &summary.best_artists);
+        for favourites in &self.favourites {
+            favourites.unveil(&mut self.gallery);
+        }
+        view.set_songs(self.favourites[SONGS].model());
+        view.set_artists(self.favourites[ARTISTS].model());
+        self.show_faces();
+        let unknown: Vec<String> = self.favourites[ARTISTS]
+            .uris()
+            .filter(|uri| !uri.is_empty() && !self.known.entities.contains_key(uri))
+            .collect();
+        if !unknown.is_empty() {
+            self.ask(Query::Glance(unknown));
+        }
         let most = summary.hours.iter().copied().max().unwrap_or_default();
         let hours: VecModel<f32> = summary
             .hours
@@ -70,27 +168,20 @@ impl View {
         view.set_recent(self.listened.model());
     }
 
-    fn favourites(
-        &mut self,
-        ranks: &[Rank],
-        describe: impl Fn(&Rank) -> (String, String, String),
-    ) -> ModelRc<Favourite> {
-        let most = ranks.first().map_or(0, |rank| rank.count);
-        let rows: VecModel<Favourite> = ranks
-            .iter()
-            .map(|rank| {
-                let (uri, title, detail) = describe(rank);
-                let cover = rank.listen.cover.as_deref();
-                Favourite {
-                    uri: uri.into(),
-                    title: title.into(),
-                    detail: detail.into(),
-                    share: share(rank.count as u64, most as u64),
-                    cover: self.gallery.image(cover, CoverSize::Row),
-                }
+    pub(super) fn show_faces(&mut self) {
+        let faces: Vec<(usize, String)> = self.favourites[ARTISTS]
+            .uris()
+            .enumerate()
+            .filter_map(|(row, uri)| {
+                let face = self.known.entities.get(&uri)?.image_url.clone()?;
+                Some((row, face))
             })
             .collect();
-        ModelRc::new(rows)
+        let artists = &mut self.favourites[ARTISTS];
+        for (row, face) in faces {
+            artists.change_cover(row, face);
+        }
+        artists.unveil(&mut self.gallery);
     }
 
     pub(super) fn erase_listening(&mut self) {

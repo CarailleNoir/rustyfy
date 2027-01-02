@@ -1,14 +1,37 @@
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Player, Actions } from "models.slint";
+import { Player, RepeatMode, Session, Actions } from "models.slint";
 import { IconButton, Label, PlayButton, Cover, Progress } from "widgets.slint";
 
+component MiniControls inherits HorizontalLayout {
+    in property <bool> ample;
+    in property <length> size: 32px;
+
+    alignment: center;
+    spacing: ample ? 12px : 6px;
+    if ample: VerticalLayout { alignment: center; IconButton { glyph: Icons.shuffle; name: "Lecture aléatoire"; active: Player.shuffle; dotted: true; enabled: Session.ready; clicked => { Actions.toggle-shuffle(); } } }
+    VerticalLayout { alignment: center; IconButton { glyph: Icons.skip-back; name: "Précédent"; enabled: Player.controllable; clicked => { Actions.previous(); } } }
+    VerticalLayout { alignment: center; PlayButton { size: root.size; light: true; playing: Player.playing; enabled: Player.present; clicked => { Actions.toggle(); } } }
+    VerticalLayout { alignment: center; IconButton { glyph: Icons.skip-forward; name: "Suivant"; enabled: Player.controllable; clicked => { Actions.next(); } } }
+    if ample: VerticalLayout { alignment: center; IconButton { glyph: Player.repeat == RepeatMode.track ? Icons.repeat-one : Icons.repeat; name: "Répéter"; active: Player.repeat != RepeatMode.off; dotted: true; enabled: Session.ready; clicked => { Actions.cycle-repeat(); } } }
+}
+
 export component MiniPlayer inherits Rectangle {
-    private property <length> picture: root.height - 24px;
-    private property <length> text-x: picture + 24px;
+    private property <bool> stacked: root.height >= 272px && root.width < root.height * 1.4;
+    private property <length> edge: stacked ? 16px : 12px;
+    private property <length> picture: stacked ? min(root.width - 2 * edge, root.height - 188px) : min(root.height - 2 * edge, root.width * 0.42);
+    private property <length> text-x: stacked ? edge : 2 * edge + picture;
+    private property <length> room: root.width - text-x - edge;
+    private property <length> block: stacked ? 124px : roomy ? 132px : 96px;
+    private property <bool> roomy: !stacked && root.height >= 176px;
+    private property <length> top: stacked ? 40px + picture + (root.height - 40px - picture - block) / 2 : root.height >= block + 56px ? max(44px, (root.height - block) / 2) : (root.height - block) / 2;
+    private property <length> told: top < 44px ? 72px : 0px;
+    private property <length> keep: Player.controllable ? 36px : 0px;
+    private property <length> controls: top + (stacked || roomy ? 52px : 43px);
 
     background: Theme.panel;
-    if Theme.gradients: Rectangle { background: @linear-gradient(90deg, Theme.wash(Player.tint).with-alpha(0.55) 0%, Theme.panel.with-alpha(0) 100%); }
+    clip: true;
+    if Theme.gradients: Rectangle { background: @linear-gradient(stacked ? 180deg : 90deg, Theme.wash(Player.tint).with-alpha(0.55) 0%, Theme.panel.with-alpha(0) 100%); }
     TouchArea {
         double-clicked => { Actions.toggle-mini(); }
         pointer-event(event) => {
@@ -17,24 +40,37 @@ export component MiniPlayer inherits Rectangle {
             }
         }
     }
-    Cover { x: 12px; y: 12px; width: picture; height: picture; source: Player.cover; radius: Theme.corner(8px); }
-    Label { x: text-x; y: 12px; width: root.width - text-x - 76px; height: 22px; text: Player.present ? Player.title : "Rustyfy"; strong: true; font-size: Theme.em(15px); }
-    Label { x: text-x; y: 33px; width: root.width - text-x - 76px; height: 18px; text: Player.present ? Player.artists : "Rien en cours"; font-size: Theme.em(12px); color: Theme.subdued; }
-    IconButton { x: root.width - 68px; y: 8px; glyph: Icons.expand; size: 14px; name: "Revenir à la fenêtre"; clicked => { Actions.toggle-mini(); } }
-    IconButton { x: root.width - 38px; y: 8px; glyph: Icons.close; size: 14px; name: "Fermer"; clicked => { Actions.close(); } }
-    HorizontalLayout {
-        x: text-x - 8px;
-        y: 54px;
-        height: 32px;
-        spacing: 6px;
-        IconButton { glyph: Icons.skip-back; name: "Précédent"; enabled: Player.controllable; clicked => { Actions.previous(); } }
-        PlayButton { size: 32px; light: true; playing: Player.playing; enabled: Player.present; clicked => { Actions.toggle(); } }
-        IconButton { glyph: Icons.skip-forward; name: "Suivant"; enabled: Player.controllable; clicked => { Actions.next(); } }
-        if Player.controllable: IconButton { glyph: Player.saved ? Icons.added : Icons.add; name: "Titres likés"; active: Player.saved; clicked => { Actions.set-saved(Player.uri, !Player.saved); } }
+    Cover {
+        x: stacked ? (root.width - picture) / 2 : edge;
+        y: stacked ? 40px : (root.height - picture) / 2;
+        width: picture;
+        height: picture;
+        source: Player.cover;
+        radius: Theme.corner(8px);
+    }
+    Label { x: text-x; y: top; width: room - told - (told > 0px ? 0px : keep); height: 22px; text: Player.present ? Player.title : "Rustyfy"; strong: true; font-size: Theme.em(stacked || roomy ? 17px : 15px); }
+    Label { x: text-x; y: top + 22px; width: room - max(told, keep); height: 18px; text: Player.present ? Player.artists : "Rien en cours"; font-size: Theme.em(stacked || roomy ? 13px : 12px); color: Theme.subdued; }
+    IconButton { x: root.width - 68px; y: 6px; glyph: Icons.expand; size: 14px; name: "Revenir à la fenêtre"; clicked => { Actions.toggle-mini(); } }
+    IconButton { x: root.width - 38px; y: 6px; glyph: Icons.close; size: 14px; name: "Fermer"; clicked => { Actions.close(); } }
+    MiniControls {
+        x: text-x;
+        y: controls;
+        width: room - (told > 0px ? 2 * keep : 0px);
+        height: 40px;
+        size: stacked || roomy ? 40px : 32px;
+        ample: room >= 250px && (stacked || roomy);
+    }
+    if Player.controllable: IconButton {
+        x: root.width - edge - 32px + 8px;
+        y: told > 0px ? controls + 4px : top + 4px;
+        glyph: Player.saved ? Icons.added : Icons.add;
+        name: "Titres likés";
+        active: Player.saved;
+        clicked => { Actions.set-saved(Player.uri, !Player.saved); }
     }
     Progress {
         x: text-x;
-        y: root.height - 24px;
-        width: root.width - text-x - 16px;
+        y: top + block - 16px;
+        width: room;
     }
 }

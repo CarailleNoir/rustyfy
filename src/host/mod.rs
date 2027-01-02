@@ -1,6 +1,10 @@
+#[cfg(windows)]
+mod booth;
 mod cache;
 #[cfg(windows)]
 mod claims;
+#[cfg(windows)]
+mod com;
 #[cfg(windows)]
 mod desk;
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -45,6 +49,8 @@ use macos as platform;
 #[cfg(windows)]
 use windows as platform;
 
+#[cfg(windows)]
+pub use booth::{EQUALIZER, mix};
 pub use cache::{music as music_folder, used as cache_used};
 #[cfg(windows)]
 pub use desk::{clock_offset, copy, open, pasted, pick_picture, take_focus};
@@ -52,8 +58,8 @@ pub use desk::{clock_offset, copy, open, pasted, pick_picture, take_focus};
 pub use media::MediaPanel;
 #[cfg(not(windows))]
 pub use plain::{
-    Ear, Frame, Instance, MediaPanel, Taskbar, WebPanel, clock_offset, copy, memory_of, open,
-    pasted, pick_picture, take_focus,
+    EQUALIZER, Ear, Frame, Instance, MediaPanel, Taskbar, WebPanel, clock_offset, copy, memory_of,
+    mix, open, pasted, pick_picture, take_focus,
 };
 pub use platform::{Engine, client, forget_login};
 #[cfg(not(windows))]

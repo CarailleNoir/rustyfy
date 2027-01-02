@@ -1,8 +1,10 @@
+use std::fs;
 use std::io::{Cursor, Read};
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::sync::{Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use image::{ImageReader, Limits};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
@@ -13,6 +15,8 @@ const LARGEST_SIDE: u32 = 4096;
 const LARGEST_MEMORY: u64 = 64 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
 const RETRY_DELAY: Duration = Duration::from_secs(1);
+const MOST_KEPT: u64 = 40 * 1024 * 1024;
+const KEPT_AFTER_TIDYING: u64 = 30 * 1024 * 1024;
 const NEUTRAL: Tint = Tint([83, 83, 83]);
 
 pub type Pixels = SharedPixelBuffer<Rgba8Pixel>;
@@ -73,35 +77,129 @@ impl Artwork {
     }
 }
 
-pub fn run(requests: Receiver<CoverKey>, deliver: impl Fn(CoverKey, Option<Artwork>) + Sync) {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(TIMEOUT))
-        .https_only(true)
-        .build()
-        .into();
+struct Painter {
+    agent: ureq::Agent,
+    folder: Option<PathBuf>,
+}
+
+pub fn run(
+    folder: Option<PathBuf>,
+    requests: Receiver<CoverKey>,
+    deliver: impl Fn(CoverKey, Option<Artwork>) + Sync,
+) {
+    let painter = Painter {
+        agent: ureq::Agent::config_builder()
+            .timeout_global(Some(TIMEOUT))
+            .https_only(true)
+            .build()
+            .into(),
+        folder,
+    };
     let requests = Mutex::new(requests);
     thread::scope(|scope| {
         for _ in 0..WORKERS {
             scope.spawn(|| {
                 while let Some(key) = next(&requests) {
-                    let artwork = find(&agent, &key).or_else(|| {
+                    let artwork = painter.find(&key).or_else(|| {
                         thread::sleep(RETRY_DELAY);
-                        find(&agent, &key)
+                        painter.find(&key)
                     });
                     deliver(key, artwork);
                 }
             });
         }
+        scope.spawn(|| {
+            if let Some(folder) = &painter.folder {
+                tidy(folder, MOST_KEPT, KEPT_AFTER_TIDYING);
+            }
+        });
     });
 }
 
-fn find(agent: &ureq::Agent, key: &CoverKey) -> Option<Artwork> {
-    let wanted = resized(&key.url, key.size);
-    fetch(agent, &wanted, key.size).or_else(|| {
-        (wanted != key.url)
-            .then(|| fetch(agent, &key.url, key.size))
-            .flatten()
-    })
+impl Painter {
+    fn find(&self, key: &CoverKey) -> Option<Artwork> {
+        let wanted = resized(&key.url, key.size);
+        self.fetch(&wanted, key.size).or_else(|| {
+            (wanted != key.url)
+                .then(|| self.fetch(&key.url, key.size))
+                .flatten()
+        })
+    }
+
+    fn fetch(&self, url: &str, size: CoverSize) -> Option<Artwork> {
+        let kept = self.folder.as_ref().map(|folder| folder.join(name_of(url)));
+        if let Some(artwork) = kept
+            .as_ref()
+            .and_then(|file| fs::read(file).ok())
+            .and_then(|bytes| decode(&bytes, size))
+        {
+            return Some(artwork);
+        }
+        let bytes = self.download(url)?;
+        let artwork = decode(&bytes, size)?;
+        if let Some(file) = &kept {
+            keep(file, &bytes);
+        }
+        Some(artwork)
+    }
+
+    fn download(&self, url: &str) -> Option<Vec<u8>> {
+        let mut bytes = Vec::new();
+        self.agent
+            .get(url)
+            .call()
+            .ok()?
+            .into_body()
+            .into_reader()
+            .take(MAX_BYTES)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        Some(bytes)
+    }
+}
+
+fn keep(file: &Path, bytes: &[u8]) {
+    let draft = file.with_extension("part");
+    let written = fs::write(&draft, bytes).or_else(|_| {
+        fs::create_dir_all(file.parent().unwrap_or(file))?;
+        fs::write(&draft, bytes)
+    });
+    if written.is_ok() {
+        let _ = fs::rename(&draft, file);
+    }
+}
+
+fn name_of(url: &str) -> String {
+    let hash = url.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
+
+fn tidy(folder: &Path, most: u64, wanted: u64) {
+    let Ok(files) = fs::read_dir(folder) else {
+        return;
+    };
+    let mut files: Vec<(SystemTime, u64, PathBuf)> = files
+        .flatten()
+        .filter_map(|file| {
+            let about = file.metadata().ok().filter(fs::Metadata::is_file)?;
+            Some((about.modified().ok()?, about.len(), file.path()))
+        })
+        .collect();
+    let mut total: u64 = files.iter().map(|(_, size, _)| size).sum();
+    if total <= most {
+        return;
+    }
+    files.sort_unstable();
+    for (_, size, path) in files {
+        if total <= wanted {
+            return;
+        }
+        if fs::remove_file(path).is_ok() {
+            total -= size;
+        }
+    }
 }
 
 fn next(requests: &Mutex<Receiver<CoverKey>>) -> Option<CoverKey> {
@@ -125,19 +223,9 @@ fn resized(url: &str, size: CoverSize) -> String {
         .unwrap_or_else(|| url.to_owned())
 }
 
-fn fetch(agent: &ureq::Agent, url: &str, size: CoverSize) -> Option<Artwork> {
-    let mut bytes = Vec::new();
-    agent
-        .get(url)
-        .call()
-        .ok()?
-        .into_body()
-        .into_reader()
-        .take(MAX_BYTES)
-        .read_to_end(&mut bytes)
-        .ok()?;
+fn decode(bytes: &[u8], size: CoverSize) -> Option<Artwork> {
     let edge = size.pixels();
-    let mut reader = ImageReader::new(Cursor::new(&bytes))
+    let mut reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
     let mut limits = Limits::default();
@@ -200,6 +288,27 @@ mod tests {
             "x/ab67616100005174ff"
         );
         assert_eq!(resized("https://other", CoverSize::Row), "https://other");
+    }
+
+    #[test]
+    fn the_oldest_covers_make_room() -> std::io::Result<()> {
+        let folder = std::env::temp_dir().join(format!("rustyfy-covers-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        for (age, name) in (0..4_u64).zip(["a", "b", "c", "d"]) {
+            let file = folder.join(name_of(name));
+            keep(&file, &[0; 100]);
+            let time = SystemTime::now() - Duration::from_secs(100 - age * 10);
+            fs::File::options()
+                .write(true)
+                .open(&file)?
+                .set_modified(time)?;
+        }
+        tidy(&folder, 400, 200);
+        assert_eq!(fs::read_dir(&folder)?.count(), 4);
+        tidy(&folder, 300, 200);
+        let left = ["a", "b", "c", "d"].map(|name| folder.join(name_of(name)).exists());
+        assert_eq!(left, [false, false, true, true]);
+        fs::remove_dir_all(folder)
     }
 
     #[test]

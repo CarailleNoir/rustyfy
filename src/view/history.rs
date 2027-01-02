@@ -14,6 +14,7 @@ pub enum Place {
     Listening,
     Blocked,
     Shortcuts,
+    Equalizer,
     Site {
         title: &'static str,
         address: String,

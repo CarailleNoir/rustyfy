@@ -19,6 +19,8 @@ const OUTDATED: &str = "engine.old";
 const EDITION: &str = "engine.edition";
 const SETTINGS: &str = "settings.json";
 const JOURNAL: &str = "listening.jsonl";
+const KEEPSAKE: &str = "last-time.json";
+const COVERS: &str = "covers";
 const THEMES: &str = "themes";
 const WEB: &str = "web";
 const BENCH: &str = "atelier";
@@ -62,6 +64,14 @@ impl Store {
 
     pub fn journal(&self) -> PathBuf {
         self.root.join(JOURNAL)
+    }
+
+    pub fn keepsake(&self) -> PathBuf {
+        self.root.join(KEEPSAKE)
+    }
+
+    pub fn covers(&self) -> PathBuf {
+        self.root.join(COVERS)
     }
 
     pub fn themes(&self) -> PathBuf {

@@ -7,7 +7,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use crate::discord::Style;
-use crate::player::{Ban, Moment};
+use crate::equalizer::Equalizer;
+use crate::player::{Ban, Moment, Playback};
 use crate::safe;
 
 const DEFAULT_VEIL: u8 = 80;
@@ -21,7 +22,7 @@ pub enum UpdatePolicy {
     Never,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub introduced: bool,
@@ -46,10 +47,14 @@ pub struct Settings {
     pub veil: u8,
     #[serde(deserialize_with = "tolerant")]
     pub moment: Option<Moment>,
+    #[serde(deserialize_with = "tolerant")]
+    pub last: Option<Playback>,
     pub journal: bool,
     pub podcasts: bool,
     #[serde(deserialize_with = "tolerant")]
     pub blocked: Vec<Ban>,
+    #[serde(deserialize_with = "tolerant")]
+    pub equalizer: Equalizer,
     #[serde(skip)]
     file: Option<PathBuf>,
 }
@@ -74,9 +79,11 @@ impl Default for Settings {
             wallpaper: false,
             veil: DEFAULT_VEIL,
             moment: None,
+            last: None,
             journal: true,
             podcasts: true,
             blocked: Vec::new(),
+            equalizer: Equalizer::default(),
             file: None,
         }
     }

@@ -4,6 +4,7 @@ use super::View;
 use super::history::Place;
 use crate::catalog::Query;
 use crate::covers::CoverSize;
+use crate::host;
 use crate::player::Command;
 use crate::spotify::{ItemKind, Song};
 use crate::ui::{EntryRow, Palette, PaletteKind, PaletteRow, SongSource};
@@ -12,6 +13,8 @@ use crate::words;
 const MOST: usize = 9;
 const MOST_SONGS: usize = 4;
 const MOST_THEMES: usize = 3;
+
+const EQUALIZER: &str = "Égaliseur";
 
 type Act = fn(&mut View);
 
@@ -30,7 +33,7 @@ pub enum Choice {
     Search(String),
 }
 
-const ORDERS: [Order; 23] = [
+const ORDERS: [Order; 24] = [
     Order {
         title: "Lecture ou pause",
         hint: "Espace",
@@ -80,6 +83,11 @@ const ORDERS: [Order; 23] = [
         title: "Tes écoutes",
         hint: "",
         act: |view| view.go(Place::Listening),
+    },
+    Order {
+        title: EQUALIZER,
+        hint: "Ctrl + E",
+        act: |view| view.go(Place::Equalizer),
     },
     Order {
         title: "Changer de thème",
@@ -165,6 +173,7 @@ impl View {
         let mut found: Vec<(Choice, PaletteRow)> = Vec::new();
         let orders = ORDERS
             .iter()
+            .filter(|order| host::EQUALIZER || order.title != EQUALIZER)
             .filter(|order| words::contains(order.title, &folded));
         if folded.is_empty() {
             found.extend(orders.take(MOST).map(offer));

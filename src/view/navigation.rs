@@ -21,6 +21,15 @@ impl View {
         }
     }
     pub(super) fn open(&mut self, uri: &str) {
+        let release = self
+            .page
+            .iter()
+            .flat_map(|open| &open.page.albums)
+            .any(|release| release.uri == uri && release.is_short());
+        if release {
+            self.ask(Query::Release(uri.to_owned()));
+            return;
+        }
         match ItemKind::of(uri) {
             ItemKind::Playlist | ItemKind::Album | ItemKind::Artist | ItemKind::Show => {
                 self.go(Place::Entity(uri.to_owned()));
@@ -57,6 +66,9 @@ impl View {
         self.failed = false;
         if self.history.current() != &Place::Themes {
             self.put_themes_away();
+        }
+        if self.history.current() != &Place::Equalizer {
+            self.leave_equalizer();
         }
         page.set_failed(false);
         self.sing_along();
@@ -100,6 +112,10 @@ impl View {
             }
             Place::Blocked => self.unfold(PageKind::Blocked),
             Place::Shortcuts => self.unfold(PageKind::Shortcuts),
+            Place::Equalizer => {
+                self.open_equalizer();
+                self.unfold(PageKind::Equalizer);
+            }
             Place::Site { title, address } => {
                 self.unfold(PageKind::Site);
                 self.show_site(title, &address);
@@ -185,7 +201,7 @@ impl View {
             }
         });
         if let Some(uri) = related {
-            self.open(&uri);
+            self.go(Place::Entity(uri));
         }
     }
 }

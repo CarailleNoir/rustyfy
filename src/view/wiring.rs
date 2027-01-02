@@ -30,6 +30,7 @@ pub fn connect(view: &SharedView) {
     connect_scene(view, &actions);
     connect_comforts(view, &actions);
     connect_palette(view, &actions);
+    connect_equalizer(view, &actions);
     connect_editor(view, &actions);
     connect_system(view, &actions);
     window::connect(&window);
@@ -53,6 +54,15 @@ fn on_text(view: &SharedView, action: fn(&mut View, &str)) -> impl Fn(SharedStri
     move |text| {
         if let Some(view) = weak.upgrade() {
             action(&mut view.borrow_mut(), &text);
+        }
+    }
+}
+
+fn on_place(view: &SharedView, action: fn(&mut View, usize)) -> impl Fn(i32) + 'static {
+    let weak = Rc::downgrade(view);
+    move |place| {
+        if let (Some(view), Ok(place)) = (weak.upgrade(), usize::try_from(place)) {
+            action(&mut view.borrow_mut(), place);
         }
     }
 }
@@ -87,7 +97,7 @@ fn connect_navigation(view: &SharedView, actions: &Actions) {
 fn connect_player(view: &SharedView, actions: &Actions) {
     actions.on_play_context(on_text(view, View::play_context));
     actions.on_refresh_queue(on(view, |view| view.order(Command::ShowQueue)));
-    actions.on_toggle(on(view, |view| view.order(Command::Toggle)));
+    actions.on_toggle(on(view, View::toggle));
     actions.on_next(on(view, |view| view.order(Command::Next)));
     actions.on_refresh_outlets(on(view, |view| view.order(Command::ShowOutlets)));
     actions.on_play_on(on_text(view, |view, outlet| {
@@ -293,6 +303,34 @@ fn connect_palette(view: &SharedView, actions: &Actions) {
     actions.on_run_palette(move |row| {
         if let Some(view) = weak.upgrade() {
             view.borrow_mut().run_palette(row);
+        }
+    });
+}
+
+fn connect_equalizer(view: &SharedView, actions: &Actions) {
+    actions.on_open_equalizer(on(view, |view| view.go(Place::Equalizer)));
+    actions.on_switch_equalizer(on(view, View::switch_equalizer));
+    actions.on_settle_sound(on(view, View::settle_sound));
+    actions.on_keep_sound(on_text(view, View::keep_sound));
+    actions.on_toggle_steady(on(view, View::toggle_steady));
+    actions.on_toggle_by_output(on(view, View::toggle_by_output));
+    actions.on_draw_sound(on(view, |view| view.draw_sound()));
+    actions.on_look_sound(on(view, View::look_at_sound));
+    actions.on_search_headphones(on_text(view, View::search_headphones));
+    actions.on_forget_headphone(on(view, View::forget_headphone));
+    actions.on_choose_sound(on_place(view, View::choose_sound));
+    actions.on_drop_sound(on_place(view, View::drop_sound));
+    actions.on_choose_headphone(on_place(view, View::choose_headphone));
+    let weak = Rc::downgrade(view);
+    actions.on_compare_sound(move |original| {
+        if let Some(view) = weak.upgrade() {
+            view.borrow_mut().compare_sound(original);
+        }
+    });
+    let weak = Rc::downgrade(view);
+    actions.on_set_band(move |band, gain| {
+        if let (Some(view), Ok(band)) = (weak.upgrade(), usize::try_from(band)) {
+            view.borrow_mut().set_band(band, gain);
         }
     });
 }

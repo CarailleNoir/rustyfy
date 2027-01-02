@@ -3607,10 +3607,11 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rustyfy"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "image",
  "rustyfy-scene",
+ "rustyfy-sound",
  "rustyfy-theme",
  "serde",
  "serde_json",
@@ -3620,6 +3621,7 @@ dependencies = [
  "ureq",
  "webview2-com",
  "windows",
+ "windows-core",
  "windows-sys 0.61.2",
  "winresource",
  "wuff",
@@ -3628,14 +3630,21 @@ dependencies = [
 
 [[package]]
 name = "rustyfy-scene"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "rustyfy-theme",
 ]
 
 [[package]]
+name = "rustyfy-sound"
+version = "0.9.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "rustyfy-theme"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde",
  "serde_json",

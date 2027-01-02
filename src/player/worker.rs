@@ -1,3 +1,4 @@
+mod modes;
 mod outlets;
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -10,19 +11,20 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use self::outlets::{Move, Start, Waking};
+use self::outlets::{Loudness, Move, Start, Waking};
 use super::clock::Clock;
 use super::sequence::{Sequence, Step, is_heard};
 use super::{Bans, Command, Context, Event, Moment, Playback, Program};
 use crate::governor;
 use crate::host::{self, Appearance, Ear, Engine, Store};
+use crate::mixer::{Deck, Mixer, Order};
 use crate::spotify::{Client, ClientError, Current, Outlet, Repeat, Song, join};
 
 const DEFAULT_MEMORY: usize = 250;
 const DEFAULT_CACHE: u32 = 1000;
 const UPDATE_DELAY: Duration = Duration::from_mins(2);
 const START_TIMEOUT: Duration = Duration::from_secs(20);
-const START_POLL: Duration = Duration::from_millis(500);
+const START_POLL: Duration = Duration::from_millis(150);
 const LOGIN_POLL: Duration = Duration::from_secs(2);
 const RELAUNCH_INTERVAL: Duration = Duration::from_secs(15);
 const PLAYING_POLL: Duration = Duration::from_secs(2);
@@ -48,6 +50,7 @@ pub fn run(
     store: &Store,
     client: &Client,
     commands: &Receiver<Command>,
+    deck: Deck,
     notify: impl Fn(Event) + Sync,
 ) {
     let Some((engine, early)) = start(store, commands, &notify) else {
@@ -64,11 +67,31 @@ pub fn run(
     let limit = AtomicUsize::new(DEFAULT_MEMORY);
     let (stop, stopped) = mpsc::channel();
     let (shared_engine, shared_notify, shared_limit) = (&engine, &notify, &limit);
+    let Deck {
+        orders,
+        queue,
+        scope: sound,
+    } = deck;
+    let (mixer_orders, sound) = (orders.clone(), &*sound);
     thread::scope(|scope| {
         scope.spawn(move || {
             governor::run(shared_engine, shared_limit, &stopped, |bytes| {
                 shared_notify(Event::Memory(bytes));
             });
+        });
+        let mixing = scope.spawn(move || {
+            let mixer = Mixer {
+                orders: mixer_orders,
+                scope: sound,
+            };
+            host::mix(
+                || shared_engine.processes(),
+                &queue,
+                mixer,
+                |report| {
+                    shared_notify(Event::Sound(report));
+                },
+            );
         });
         let mut worker = Worker::new(&engine, client, &limit, &notify);
         worker.refreshing = refreshing;
@@ -77,6 +100,8 @@ pub fn run(
         }
         worker.serve(commands);
         drop(stop);
+        let _ = orders.send(Order::Stop);
+        let _ = mixing.join();
         engine.shut_down();
     });
 }
@@ -149,9 +174,13 @@ struct Worker<'a, N> {
     silent: HashSet<String>,
     silent_in_a_row: Vec<String>,
     modes_sent: bool,
+    modes_waiting: bool,
+    loudness: Loudness,
+    returned: Option<Instant>,
     skip_silent: bool,
     refreshing: Arc<AtomicBool>,
     resuming: bool,
+    held: Vec<Command>,
     recalled: Option<Moment>,
     unproven: Option<Duration>,
     bans: Arc<Bans>,
@@ -202,9 +231,13 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             silent: HashSet::new(),
             silent_in_a_row: Vec::new(),
             modes_sent: false,
+            modes_waiting: false,
+            loudness: Loudness::default(),
+            returned: None,
             skip_silent: true,
             refreshing: Arc::default(),
             resuming: false,
+            held: Vec::new(),
             recalled: None,
             unproven: None,
             bans: Arc::default(),
@@ -250,8 +283,22 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::LogOut => self.log_out(),
             Command::Quit | Command::Retry => {}
             command if self.connection == Connection::Ready => self.obey(command),
-            _ => {}
+            command => self.hold(command),
         }
+    }
+
+    fn hold(&mut self, command: Command) {
+        if self.connection != Connection::Starting || !command.can_wait() {
+            return;
+        }
+        if command.starts_something() {
+            self.held.clear();
+        }
+        if matches!(command, Command::SetVolume(_)) {
+            self.held
+                .retain(|held| !matches!(held, Command::SetVolume(_)));
+        }
+        self.held.push(command);
     }
 
     fn ban(&mut self, bans: Arc<Bans>) {
@@ -325,6 +372,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         self.awaited = None;
         self.starting = None;
         self.moving = None;
+        self.returned = None;
         self.heard.clear();
         if let Err(error) = self.engine.relaunch(appearance) {
             (self.notify)(Event::Failure(error.to_string()));
@@ -344,7 +392,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             let idle = self.active.elapsed() > IDLE_AFTER;
             return if idle { IDLE_POLL } else { PAUSED_POLL };
         }
-        if self.listening.is_some() {
+        if self.listening.is_some() || self.returned.is_some() {
             return LISTENING_POLL;
         }
         let duration = Duration::from_millis(self.playback.duration_ms);
@@ -369,16 +417,24 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             if replace(&mut self.resuming, false) {
                 self.obey(Command::SetPlaying(true));
             }
+            for command in std::mem::take(&mut self.held) {
+                self.obey(command);
+            }
         } else if self.connection == Connection::Starting && self.launched.elapsed() > START_TIMEOUT
         {
             self.connection = Connection::LoggedOut;
+            self.held.clear();
             self.engine.give_back_claims();
             (self.notify)(Event::LoginRequired);
         }
     }
 
     fn refresh_or_retry(&mut self) {
-        if let Err(error) = self.refresh().and_then(|()| self.check_sound()) {
+        let outcome = self
+            .refresh()
+            .and_then(|()| self.check_return())
+            .and_then(|()| self.check_sound());
+        if let Err(error) = outcome {
             self.heard.clear();
             (self.notify)(Event::Failure(error.to_string()));
         }
@@ -451,12 +507,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
                 self.publish();
                 self.client.seek(position_ms)
             }
-            Command::SetVolume(level) => {
-                self.playback.volume = Some(level);
-                self.stage_checked = Instant::now();
-                self.publish();
-                self.client.set_volume(level)
-            }
+            Command::SetVolume(level) => self.set_volume(level),
             Command::PlayOn(outlet) => self.play_on(outlet),
             Command::ShowOutlets => {
                 let before = self.playback.clone();
@@ -464,35 +515,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
                 self.publish_if_changed(&before);
                 Ok(())
             }
-            Command::ToggleShuffle => {
-                let shuffle = !self.playback.shuffle;
-                self.playback.shuffle = shuffle;
-                self.publish();
-                self.client.set_shuffle(shuffle)?;
-                self.upcoming = Upcoming::Unknown;
-                if let Some(sequence) = &mut self.sequence {
-                    sequence.shuffle(shuffle);
-                }
-                self.match_queue()
-            }
-            Command::CycleRepeat => {
-                let repeat = self.playback.repeat.cycled();
-                self.playback.repeat = repeat;
-                self.publish();
-                self.client.set_repeat(repeat)?;
-                if let Some(sequence) = &mut self.sequence {
-                    sequence.set_looping(repeat == Repeat::Context);
-                }
-                self.match_queue()
-            }
+            Command::ToggleShuffle => self.toggle_shuffle(),
+            Command::CycleRepeat => self.cycle_repeat(),
             _ => Ok(()),
-        }
-    }
-
-    fn send_modes(&mut self) {
-        if !self.modes_sent {
-            self.modes_sent = self.client.set_shuffle(self.playback.shuffle).is_ok()
-                && self.client.set_repeat(self.playback.repeat).is_ok();
         }
     }
 
@@ -1184,6 +1209,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     }
 
     fn rest(&mut self) {
+        self.send_waiting_modes();
         if self.playback.volume.is_none() || self.stage_checked.elapsed() > STAGE_POLL {
             let before = self.playback.volume;
             self.look_around();

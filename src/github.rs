@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 const REPOSITORY: &str = "CarailleNoir/rustyfy";
+const MEASURES: &str = "https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/";
 const LONGEST_ADDRESS: usize = 7000;
 const PATIENCE: Duration = Duration::from_secs(20);
 const DOWNLOAD_PATIENCE: Duration = Duration::from_mins(30);
@@ -15,6 +16,15 @@ pub fn downloads() -> String {
 
 pub fn catalogue() -> String {
     format!("https://raw.githubusercontent.com/{REPOSITORY}/main/themes/index.json")
+}
+
+pub fn headphones() -> String {
+    format!("{MEASURES}INDEX.md")
+}
+
+pub fn correction(path: &str) -> String {
+    let name = path.rsplit('/').next().unwrap_or_default();
+    format!("{MEASURES}{path}/{name}%20ParametricEQ.txt")
 }
 
 pub fn new_theme(file: &str, content: &str) -> Option<String> {

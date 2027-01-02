@@ -2,8 +2,11 @@ use std::fs::{File, TryLockError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::mpsc::Receiver;
 use std::thread;
 use std::time::{Duration, Instant};
+
+use crate::mixer::{Mixer, Order, Report};
 
 use super::{HostError, MediaKey, Poster, Store, WebNews};
 
@@ -56,6 +59,15 @@ impl Instance {
     }
 }
 
+pub const EQUALIZER: bool = false;
+
+pub fn mix(_: impl Fn() -> Vec<u32>, orders: &Receiver<Order>, _: Mixer<'_>, _: impl Fn(Report)) {
+    while orders
+        .recv()
+        .is_ok_and(|order| !matches!(order, Order::Stop))
+    {}
+}
+
 pub struct Ear;
 
 impl Ear {
@@ -64,6 +76,10 @@ impl Ear {
     }
 
     pub fn hears(&self, _: &[u32]) -> bool {
+        true
+    }
+
+    pub fn is_sounding(&self, _: &[u32]) -> bool {
         true
     }
 }

@@ -1,9 +1,14 @@
+use std::cmp::Reverse;
 use std::collections::{HashMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
+
+use crate::keepsake::Keepsake;
 use crate::spotify::{
     Client, ClientError, Entity, ItemKind, LibraryItem, Match, PlaylistChange, PlaylistSheet,
     SearchKind, SearchPage, Song, User, is_liked_songs, join,
@@ -12,6 +17,9 @@ use crate::spotify::{
 const REMEMBERED_PAGES: usize = 40;
 const PREPARED_PAGES: usize = 10;
 const REMEMBERED_SONGS: usize = 4000;
+const KEPT_PAGES: usize = 12;
+const KEPT_SONGS: usize = 1500;
+const KEEP_INTERVAL: Duration = Duration::from_secs(30);
 const WELCOME_ATTEMPTS: u32 = 15;
 const WELCOME_DELAY: Duration = Duration::from_secs(2);
 const SONG_BATCH: usize = 40;
@@ -25,6 +33,9 @@ type CatalogResult<T = ()> = Result<T, ClientError>;
 #[derive(Debug)]
 pub enum Query {
     Welcome,
+    Forget,
+    Glance(Vec<String>),
+    Release(String),
     Open(String),
     Play(String),
     Search(String),
@@ -90,6 +101,7 @@ pub enum News {
         change: PlaylistChange,
     },
     Entities(Vec<Entity>),
+    Release(String),
     Shelf(Shelf),
     Page(Box<Page>),
     Songs {
@@ -137,7 +149,7 @@ pub enum News {
     Failure(String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum ShelfSlot {
     MadeForYou,
     Artists,
@@ -146,13 +158,13 @@ pub enum ShelfSlot {
     Podcasts,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Shelf {
     pub slot: ShelfSlot,
     pub cards: Vec<Match>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Page {
     pub entity: Entity,
     pub kind: ItemKind,
@@ -218,19 +230,30 @@ enum Task {
     },
 }
 
-pub fn run(client: &Client, queries: &Receiver<Query>, publish: impl Fn(News)) {
+pub fn run(
+    client: &Client,
+    file: Option<PathBuf>,
+    queries: &Receiver<Query>,
+    publish: impl Fn(News),
+) {
     let mut catalog = Catalog {
         client,
         publish: &publish,
         tasks: VecDeque::new(),
-        user: User::default(),
+        kept: Keepsake::default(),
         pages: VecDeque::new(),
+        file,
+        fresh: false,
+        written: None,
     };
-    let mut pending = VecDeque::new();
+    let Some(mut pending) = catalog.remember_last_time(queries) else {
+        return;
+    };
     loop {
         let query = if let Some(query) = pending.pop_front() {
             Some(query)
         } else if catalog.tasks.is_empty() {
+            catalog.keep();
             match queries.recv() {
                 Ok(query) => Some(query),
                 Err(_) => return,
@@ -260,11 +283,103 @@ struct Catalog<'a, P> {
     client: &'a Client,
     publish: &'a P,
     tasks: VecDeque<Task>,
-    user: User,
+    kept: Keepsake,
     pages: VecDeque<(String, Page)>,
+    file: Option<PathBuf>,
+    fresh: bool,
+    written: Option<Instant>,
 }
 
 impl<P: Fn(News)> Catalog<'_, P> {
+    fn remember_last_time(&mut self, queries: &Receiver<Query>) -> Option<VecDeque<Query>> {
+        if let Some(kept) = self.file.as_deref().and_then(Keepsake::load) {
+            self.remind(kept);
+        }
+        let mut held = VecDeque::new();
+        loop {
+            match queries.recv().ok()? {
+                Query::Welcome => {
+                    held.push_front(Query::Welcome);
+                    return Some(held);
+                }
+                Query::Forget => self.forget(),
+                query if query.is_visit() => {
+                    if let Query::Open(uri) = &query
+                        && let Some(page) = self.recall(uri).cloned()
+                    {
+                        (self.publish)(News::Page(Box::new(page)));
+                    }
+                    held.retain(|query| !Query::is_visit(query));
+                    held.push_back(query);
+                }
+                query => held.push_back(query),
+            }
+        }
+    }
+
+    fn remind(&mut self, mut kept: Keepsake) {
+        self.pages = std::mem::take(&mut kept.pages).into();
+        self.kept = kept;
+        let kept = self.kept.clone();
+        let complete = !kept.shelves.is_empty();
+        (self.publish)(News::User {
+            user: kept.user,
+            avatar: kept.avatar,
+        });
+        (self.publish)(News::Library(kept.library));
+        (self.publish)(News::Entities(kept.entities));
+        for shelf in kept.shelves {
+            (self.publish)(News::Shelf(shelf));
+        }
+        if complete {
+            (self.publish)(News::HomeComplete);
+        }
+    }
+
+    fn keep(&mut self) {
+        let rested = self
+            .written
+            .is_none_or(|written| written.elapsed() > KEEP_INTERVAL);
+        let Some(file) = self.file.as_ref().filter(|_| self.fresh && rested) else {
+            return;
+        };
+        let mut songs = 0;
+        let pages: Vec<(String, Page)> = self
+            .pages
+            .iter()
+            .rev()
+            .take(KEPT_PAGES)
+            .take_while(|(_, page)| {
+                songs += page.songs.len();
+                songs <= KEPT_SONGS
+            })
+            .cloned()
+            .collect();
+        self.kept.pages = pages.into_iter().rev().collect();
+        self.kept.save(file);
+        self.kept.pages = Vec::new();
+        self.fresh = false;
+        self.written = Some(Instant::now());
+    }
+
+    fn forget(&mut self) {
+        self.tasks.clear();
+        self.pages.clear();
+        self.kept = Keepsake::default();
+        self.fresh = false;
+        if let Some(file) = &self.file {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+
+    fn release(&mut self, uri: String) {
+        let _ = self.prepare(&uri);
+        let alone = self.recall(&uri).is_some_and(|page| page.songs.len() == 1);
+        if !alone || self.play(&uri).is_err() {
+            (self.publish)(News::Release(uri));
+        }
+    }
+
     fn locate(
         &mut self,
         song: String,
@@ -311,6 +426,19 @@ impl<P: Fn(News)> Catalog<'_, P> {
             Query::Welcome => {
                 self.tasks.clear();
                 self.greet(WELCOME_ATTEMPTS);
+                Ok(())
+            }
+            Query::Forget => {
+                self.forget();
+                Ok(())
+            }
+            Query::Glance(uris) => {
+                let entities = self.lookup(&uris)?;
+                (self.publish)(News::Entities(entities));
+                Ok(())
+            }
+            Query::Release(uri) => {
+                self.release(uri);
                 Ok(())
             }
             Query::Open(uri) => {
@@ -489,6 +617,8 @@ impl<P: Fn(News)> Catalog<'_, P> {
             }
             Some(Task::LibraryEntities(uris)) => {
                 let entities = self.lookup(&uris)?;
+                self.kept.learn(&entities);
+                self.fresh = true;
                 (self.publish)(News::Entities(entities));
                 Ok(())
             }
@@ -554,17 +684,17 @@ impl<P: Fn(News)> Catalog<'_, P> {
             let library = scope.spawn(|| client.library());
             (client.user(), join(library))
         });
-        self.user = user?;
+        let user = user?;
         let avatar = self
             .client
-            .lookup(&[&self.user.uri()])
+            .lookup(&[&user.uri()])
             .ok()
             .and_then(|entities| entities.into_iter().next())
             .and_then(|entity| entity.image_url);
-        (self.publish)(News::User {
-            user: self.user.clone(),
-            avatar,
-        });
+        self.kept.user = user.clone();
+        self.kept.avatar.clone_from(&avatar);
+        self.fresh = true;
+        (self.publish)(News::User { user, avatar });
         let library = library?;
         let pages: Vec<String> = library
             .iter()
@@ -587,6 +717,8 @@ impl<P: Fn(News)> Catalog<'_, P> {
             .map(|item| item.name.clone())
             .take(RADIO_ARTISTS)
             .collect();
+        self.kept.library.clone_from(&library);
+        self.fresh = true;
         (self.publish)(News::Library(library));
         for batch in uris.chunks(SONG_BATCH).rev() {
             self.tasks.push_front(Task::LibraryEntities(batch.to_vec()));
@@ -594,7 +726,7 @@ impl<P: Fn(News)> Catalog<'_, P> {
         artists
     }
 
-    fn load_made_for_you(&self) -> CatalogResult {
+    fn load_made_for_you(&mut self) -> CatalogResult {
         let mut cards = self.editorial("Daily Mix", SHELF_LIMIT)?;
         cards.sort_by(|left, right| left.name.cmp(&right.name));
         for title in ["Découvertes de la semaine", "Radar des sorties"] {
@@ -643,7 +775,7 @@ impl<P: Fn(News)> Catalog<'_, P> {
         self.tasks.push_back(Task::Radios(artists, found));
     }
 
-    fn load_podcasts(&self) -> CatalogResult {
+    fn load_podcasts(&mut self) -> CatalogResult {
         let page = self
             .client
             .search("podcast", SearchKind::Shows, SHELF_LIMIT)?;
@@ -651,9 +783,12 @@ impl<P: Fn(News)> Catalog<'_, P> {
         Ok(())
     }
 
-    fn shelf(&self, slot: ShelfSlot, cards: Vec<Match>) {
+    fn shelf(&mut self, slot: ShelfSlot, cards: Vec<Match>) {
         if !cards.is_empty() {
-            (self.publish)(News::Shelf(Shelf { slot, cards }));
+            let filled = Shelf { slot, cards };
+            self.kept.put(&filled);
+            self.fresh = true;
+            (self.publish)(News::Shelf(filled));
         }
     }
 
@@ -687,6 +822,7 @@ impl<P: Fn(News)> Catalog<'_, P> {
     fn remember(&mut self, uri: &str, page: Page) {
         self.pages.retain(|(known, _)| known != uri);
         self.pages.push_back((uri.to_owned(), page));
+        self.fresh = true;
         let songs = |pages: &VecDeque<(String, Page)>| -> usize {
             pages.iter().map(|(_, page)| page.songs.len()).sum()
         };
@@ -816,24 +952,30 @@ impl<P: Fn(News)> Catalog<'_, P> {
             return Ok(None);
         };
         let exact = format!("artist:\"{}\"", entity.name);
+        let name = entity.name.clone();
+        let mine = |artists: &[String]| artists.contains(&name);
         let (songs, albums, related, saved) = thread::scope(|scope| {
             let find = |text, kind, limit| move || client.search(text, kind, limit);
             let songs = scope.spawn(find(&exact, SearchKind::Songs, SEARCH_LIMIT));
-            let albums = scope.spawn(find(&exact, SearchKind::Albums, SEARCH_LIMIT));
-            let related = scope.spawn(find(&entity.name, SearchKind::Artists, SHELF_LIMIT));
+            let albums = scope.spawn(|| {
+                let mut albums = client
+                    .search(&exact, SearchKind::Albums, SEARCH_LIMIT)?
+                    .albums;
+                albums.retain(|album| mine(&album.artists));
+                date_releases(client, &mut albums);
+                Ok::<_, ClientError>(albums)
+            });
+            let related = scope.spawn(find(&name, SearchKind::Artists, SHELF_LIMIT));
             let saved = client.is_saved(uri);
             (join(songs), join(albums), join(related), saved)
         });
-        let mine = |artists: &[String]| artists.contains(&entity.name);
         let mut songs = songs?.tracks;
         songs.retain(|song| mine(&song.artists));
-        let mut albums = albums?.albums;
-        albums.retain(|album| mine(&album.artists));
         Ok(Some(Page {
             kind: ItemKind::Artist,
             saved: saved?,
             songs,
-            albums,
+            albums: albums?,
             playlists: related?.top_recommendations.playlists,
             entity,
         }))
@@ -911,4 +1053,20 @@ impl<P: Fn(News)> Catalog<'_, P> {
             )
         });
     }
+}
+
+fn date_releases(client: &Client, releases: &mut [Match]) {
+    let uris: Vec<&str> = releases
+        .iter()
+        .map(|release| release.uri.as_str())
+        .collect();
+    let Ok(entities) = client.lookup(&uris) else {
+        return;
+    };
+    for release in releases.iter_mut() {
+        if let Some(entity) = entities.iter().find(|entity| entity.uri == release.uri) {
+            release.describe(entity);
+        }
+    }
+    releases.sort_by_key(|release| Reverse(release.released()));
 }

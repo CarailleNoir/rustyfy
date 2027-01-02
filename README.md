@@ -25,6 +25,7 @@ C'est donc toujours Spotify qui joue la musique. Les pubs du compte gratuit rest
 - `Ctrl + K` pour trouver n'importe quoi
 - bloquer un titre ou un artiste
 - trier une playlist, y chercher un titre, repérer les doublons
+- un vrai égaliseur, avec le son corrigé pour ton casque (Windows)
 - une minuterie pour s'endormir en musique
 - tes statistiques d'écoute, qui restent sur ton PC
 - ce que tu écoutes affiché sur Discord
@@ -57,4 +58,4 @@ Sous Linux, installe d'abord `libfontconfig1-dev` et `libxkbcommon-dev`.
 
 [GPL-3.0](LICENSE). Les forks sont les bienvenus : garde le nom de l'auteur, CarailleNoir, et publie ton code sous la même licence.
 
-Rustyfy n'est pas affilié à Spotify. L'interface utilise [Slint](https://slint.dev) et les icônes [Phosphor](https://phosphoricons.com).
+Rustyfy n'est pas affilié à Spotify. L'interface utilise [Slint](https://slint.dev) et les icônes [Phosphor](https://phosphoricons.com). Les corrections de casque viennent d'[AutoEq](https://github.com/jaakkopasanen/AutoEq).

@@ -5,6 +5,7 @@ mod blocked;
 mod brushes;
 mod costume;
 mod desk;
+mod equalizer;
 mod history;
 mod listening;
 mod manual;
@@ -41,7 +42,9 @@ use slint::{Color, ComponentHandle, Global, ModelRc, SharedString, Timer, VecMod
 
 use self::absence::Absence;
 use self::artwork::Gallery;
+use self::equalizer::Mixing;
 use self::history::{History, Place};
+use self::listening::Favourites;
 use self::menus::{Editing, Retouch};
 use self::palette::Choice;
 use self::poses::Pose;
@@ -57,6 +60,7 @@ use crate::fonts;
 use crate::host::{Frame, MediaPanel, Poster, Store, Taskbar, WebPanel, memory_of};
 use crate::journal::{Journal, Stopwatch};
 use crate::lyrics;
+use crate::mixer::{Order, Scope};
 use crate::player::{Command, Context, Event, Playback, Program};
 use crate::settings::Settings;
 use crate::spotify::{
@@ -86,6 +90,8 @@ pub struct Links {
     pub covers: Sender<CoverKey>,
     pub lyrics: Sender<lyrics::Request>,
     pub discord: Sender<discord::Message>,
+    pub sound: Sender<Order>,
+    pub scope: Arc<Scope>,
 }
 
 pub struct View {
@@ -141,6 +147,8 @@ pub struct View {
     pose: Pose,
     choices: Vec<Choice>,
     twins: Vec<(usize, String)>,
+    mixing: Mixing,
+    favourites: [Favourites; 2],
 }
 
 enum Undo {
@@ -241,6 +249,8 @@ impl View {
             pose: Pose::default(),
             choices: Vec::new(),
             twins: Vec::new(),
+            mixing: Mixing::new(links.sound, links.scope),
+            favourites: Default::default(),
         };
         Library::get(&view.window).set_entries(view.library_rows.model());
         Library::get(&view.window).set_playlists(view.playlist_rows.model());
@@ -251,7 +261,9 @@ impl View {
         view.present_settings();
         view.apply_bans();
         view.recall_moment();
+        view.show_last();
         view.present_discord();
+        view.prepare_equalizer();
         view.prepare_workshop();
         let view = Rc::new(RefCell::new(view));
         view.borrow_mut().me = Rc::downgrade(&view);
@@ -302,6 +314,7 @@ impl View {
                 }
             }
             Event::Outlets { outlets, awaited } => self.show_outlets(outlets, awaited),
+            Event::Sound(report) => self.hear_report(report),
             Event::Ended => self.sleep_between_songs(),
             Event::Upcoming(cover) => {
                 self.gallery.piece(Some(&cover), CoverSize::Large);
@@ -364,7 +377,9 @@ impl View {
                 });
                 self.known.entities.extend(named);
                 self.show_library();
+                self.show_faces();
             }
+            News::Release(uri) => self.go(Place::Entity(uri)),
             News::Shelf(cards) => self.show_shelf(&cards),
             News::Page(page) => self.show_page(*page),
             News::Songs { page, details } => self.describe_songs(&page, &details),
@@ -427,6 +442,9 @@ impl View {
         ] {
             songs.set_cover(key, image);
         }
+        for favourites in &self.favourites {
+            favourites.set_cover(key, image);
+        }
         if key.size == CoverSize::Row && self.known.avatar.as_ref() == Some(&key.url) {
             Session::get(&self.window).set_avatar(image.clone());
         }
@@ -485,6 +503,9 @@ impl View {
     }
 
     fn order(&self, command: Command) {
+        if command.starts_something() && Session::get(&self.window).get_stage() == Stage::Starting {
+            self.notify("Ça démarre dans un instant…");
+        }
         let _ = self.commands.send(command);
     }
 
@@ -855,8 +876,19 @@ impl View {
     fn present(&mut self, mut page: Page, complete: bool) {
         let view = PageView::get(&self.window);
         let mut cards = Vec::new();
+        let (short, long): (Vec<Match>, Vec<Match>) =
+            page.albums.iter().cloned().partition(Match::is_short);
         for (title, matches) in [
-            ("Discographie".to_owned(), &page.albums),
+            (
+                if short.is_empty() {
+                    "Discographie"
+                } else {
+                    "Albums"
+                }
+                .to_owned(),
+                &long,
+            ),
+            ("Singles et EP".to_owned(), &short),
             (format!("Avec {}", page.entity.name), &page.playlists),
         ] {
             if !matches.is_empty() {
@@ -920,6 +952,7 @@ impl View {
         let header = Header {
             uri: page.entity.uri.as_str().into(),
             category: match page.kind {
+                ItemKind::Album if !page.entity.kind.is_empty() => page.entity.kind.as_str(),
                 ItemKind::Album => "Album",
                 ItemKind::Show => "Podcast",
                 ItemKind::Artist => "Artiste",
@@ -1010,9 +1043,25 @@ impl View {
         PageView::get(&self.window).set_loading(false);
     }
 
-    fn show_playback(&mut self, playback: Playback) {
-        let window = self.window.clone_strong();
-        let player = Player::get(&window);
+    fn show_last(&mut self) {
+        if let Some(last) = self.settings.last.clone() {
+            self.paint_playback(&last);
+            let cover = last.cover.clone();
+            self.playback = last;
+            self.paint_playing(cover.as_deref());
+        }
+    }
+
+    fn toggle(&mut self) {
+        if Session::get(&self.window).get_stage() == Stage::Starting {
+            let player = Player::get(&self.window);
+            player.set_playing(!player.get_playing());
+        }
+        self.order(Command::Toggle);
+    }
+
+    fn paint_playback(&self, playback: &Playback) {
+        let player = Player::get(&self.window);
         player.set_uri(playback.uri.as_str().into());
         player.set_title(playback.title.as_str().into());
         player.set_artists(playback.credits().into());
@@ -1031,6 +1080,12 @@ impl View {
             Repeat::Context => RepeatMode::Context,
             Repeat::Track => RepeatMode::Track,
         });
+    }
+
+    fn show_playback(&mut self, playback: Playback) {
+        self.paint_playback(&playback);
+        let window = self.window.clone_strong();
+        let player = Player::get(&window);
         let cover = playback.cover.as_deref();
         self.paint_playing(cover);
         if playback.artist_uri != self.playback.artist_uri {

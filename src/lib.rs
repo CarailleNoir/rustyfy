@@ -1,12 +1,15 @@
 mod catalog;
 mod covers;
 mod discord;
+mod equalizer;
 mod fonts;
 mod github;
 mod governor;
 mod host;
 mod journal;
+mod keepsake;
 mod lyrics;
+mod mixer;
 mod pictures;
 mod player;
 mod safe;
@@ -30,8 +33,10 @@ mod ui {
 
 use std::cell::RefCell;
 use std::error::Error;
+use std::path::PathBuf;
 use std::process;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -41,6 +46,7 @@ use slint::{ComponentHandle, Global};
 use crate::catalog::Query;
 use crate::covers::CoverKey;
 use crate::host::{Instance, Store};
+use crate::mixer::Deck;
 use crate::player::Command;
 use crate::settings::Settings;
 use crate::spotify::Client;
@@ -71,12 +77,15 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let (covers, cover_queue) = mpsc::channel();
     let (lyrics, lyrics_queue) = mpsc::channel();
     let (discord, discord_queue) = mpsc::channel();
+    let deck = Deck::default();
     let links = Links {
         commands: commands.clone(),
         queries,
         covers,
         lyrics,
         discord,
+        sound: deck.orders.clone(),
+        scope: Arc::clone(&deck.scope),
     };
     let store = Store::locate();
     let settings = Settings::load(store.as_ref().map(Store::settings));
@@ -84,15 +93,15 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let restarting = view.borrow().restarting();
     VIEW.set(Some(view));
     let presence = spawn_discord(discord_queue);
-    spawn_covers(cover_queue);
+    spawn_covers(store.as_ref().map(Store::covers), cover_queue);
     spawn_lyrics(lyrics_queue);
     let player = store.map(|store| {
         if store.is_ready() {
             fonts::dress(&window, &store.engine());
         }
         let client = Client::new(store.client());
-        spawn_catalog(client.clone(), query_queue);
-        spawn_player(store, client, command_queue)
+        spawn_catalog(client.clone(), store.keepsake(), query_queue);
+        spawn_player(store, client, command_queue, deck)
     });
     if player.is_none() {
         Session::get(&window).set_stage(Stage::Failed);
@@ -126,25 +135,30 @@ fn see_off(player: Option<JoinHandle<()>>, presence: &JoinHandle<()>, restarting
     process::exit(0)
 }
 
-fn spawn_player(store: Store, client: Client, commands: Receiver<Command>) -> JoinHandle<()> {
+fn spawn_player(
+    store: Store,
+    client: Client,
+    commands: Receiver<Command>,
+    deck: Deck,
+) -> JoinHandle<()> {
     thread::spawn(move || {
-        player::run(&store, &client, &commands, |event| {
+        player::run(&store, &client, &commands, deck, |event| {
             let _ = slint::invoke_from_event_loop(move || with_view(|view| view.apply(event)));
         });
     })
 }
 
-fn spawn_catalog(client: Client, queries: Receiver<Query>) {
+fn spawn_catalog(client: Client, file: PathBuf, queries: Receiver<Query>) {
     thread::spawn(move || {
-        catalog::run(&client, &queries, |news| {
+        catalog::run(&client, Some(file), &queries, |news| {
             let _ = slint::invoke_from_event_loop(move || with_view(|view| view.learn(news)));
         });
     });
 }
 
-fn spawn_covers(requests: Receiver<CoverKey>) {
+fn spawn_covers(folder: Option<PathBuf>, requests: Receiver<CoverKey>) {
     thread::spawn(move || {
-        covers::run(requests, |key, artwork| {
+        covers::run(folder, requests, |key, artwork| {
             let _ =
                 slint::invoke_from_event_loop(move || with_view(|view| view.hang(&key, artwork)));
         });

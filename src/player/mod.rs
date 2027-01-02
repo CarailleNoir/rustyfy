@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::mixer::Report;
 use crate::spotify::{Outlet, Repeat, Song};
 
 pub use bans::{Ban, Bans};
@@ -73,7 +74,7 @@ pub enum Command {
     Quit,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Context {
     pub uri: String,
     pub name: String,
@@ -96,20 +97,21 @@ pub enum Event {
         awaited: Option<String>,
     },
     Upcoming(String),
+    Sound(Report),
     Ended,
     Memory(usize),
     Failure(String),
     Unavailable(String),
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Program {
     #[default]
     Music,
     Advertisement,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Playback {
     pub uri: String,
     pub title: String,
@@ -126,6 +128,27 @@ pub struct Playback {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub volume: Option<f32>,
+}
+
+impl Command {
+    pub(crate) fn starts_something(&self) -> bool {
+        matches!(
+            self,
+            Self::PlayContext { .. } | Self::PlaySong { .. } | Self::PlayQueued { .. }
+        )
+    }
+
+    fn can_wait(&self) -> bool {
+        self.starts_something()
+            || matches!(
+                self,
+                Self::Toggle
+                    | Self::SetPlaying(_)
+                    | Self::SetVolume(_)
+                    | Self::Enqueue(_)
+                    | Self::PlayNext(_)
+            )
+    }
 }
 
 impl Playback {

@@ -12,7 +12,7 @@ use crate::ui::{AppWindow, Session};
 const GLOW: &str = r#"{"name":"Lueur","author":"Rustyfy","backdrop":{"source":"cover","blur":90,"saturation":130,"dim":48}}"#;
 const MINI: LogicalSize = LogicalSize {
     width: 400.0,
-    height: 112.0,
+    height: 116.0,
 };
 const COARSE: u32 = 4;
 const COARSENESS: f32 = 4.0;

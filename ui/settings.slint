@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Session, Preferences, Actions, Library, Queue, SidePanel, Updates, UpdateMode, UpdateState, Bin } from "models.slint";
+import { Session, Preferences, Actions, Library, Queue, SidePanel, Updates, UpdateMode, UpdateState, Equalizer, Bin } from "models.slint";
 import { PillButton } from "widgets.slint";
 import { Section, Line, Choice, Options, Door, Sheet } from "sheet.slint";
 
@@ -66,6 +66,7 @@ export component SettingsPage inherits Sheet {
     title: "Paramètres";
     Section {
         title: "Lecture";
+        if Equalizer.available: Door { label: "Égaliseur"; detail: Equalizer.on ? Equalizer.title : "Basses, aigus, préréglages, correction du casque"; clicked => { Actions.open-equalizer(); } }
         Choice {
             label: "Passer les titres sans son";
             detail: "Certains clips vidéo n'ont pas de son ici : le titre suivant démarre tout seul.";

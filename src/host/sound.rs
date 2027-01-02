@@ -1,30 +1,16 @@
+use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
 use windows::Win32::Media::Audio::{
     AudioSessionStateActive, DEVICE_STATE_ACTIVE, IAudioSessionControl2, IAudioSessionManager2,
     IMMDeviceEnumerator, MMDeviceEnumerator, eRender,
 };
-use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
-};
+use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::core::{Interface, Result};
+
+use super::com::Apartment;
 
 pub struct Ear {
     devices: IMMDeviceEnumerator,
     _apartment: Apartment,
-}
-
-struct Apartment;
-
-impl Apartment {
-    fn enter() -> Result<Self> {
-        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok()?;
-        Ok(Self)
-    }
-}
-
-impl Drop for Apartment {
-    fn drop(&mut self) {
-        unsafe { CoUninitialize() };
-    }
 }
 
 impl Ear {
@@ -38,10 +24,22 @@ impl Ear {
     }
 
     pub fn hears(&self, processes: &[u32]) -> bool {
-        self.listen(processes).unwrap_or(true)
+        self.listen(processes, |_| Ok(true)).unwrap_or(true)
     }
 
-    fn listen(&self, processes: &[u32]) -> Result<bool> {
+    pub fn is_sounding(&self, processes: &[u32]) -> bool {
+        self.listen(processes, |session| {
+            let meter: IAudioMeterInformation = session.cast()?;
+            Ok(unsafe { meter.GetPeakValue() }? > 0.0)
+        })
+        .unwrap_or(true)
+    }
+
+    fn listen(
+        &self,
+        processes: &[u32],
+        judge: impl Fn(&IAudioSessionControl2) -> Result<bool>,
+    ) -> Result<bool> {
         let outputs = unsafe {
             self.devices
                 .EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)
@@ -60,6 +58,7 @@ impl Ear {
                 let owner = unsafe { session.GetProcessId() }.unwrap_or_default();
                 if processes.contains(&owner)
                     && unsafe { session.GetState() }? == AudioSessionStateActive
+                    && judge(&session)?
                 {
                     return Ok(true);
                 }

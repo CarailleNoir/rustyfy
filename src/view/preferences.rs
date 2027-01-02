@@ -5,10 +5,10 @@ use slint::{Global, ModelRc, SharedString, VecModel};
 use super::history::Place;
 use super::{Known, View};
 use crate::background;
-use crate::catalog::ShelfSlot;
+use crate::catalog::{Query, ShelfSlot};
 use crate::covers::CoverSize;
 use crate::host;
-use crate::player::{Command, Moment, Program};
+use crate::player::{Command, Moment, Playback, Program};
 use crate::settings::UpdatePolicy;
 use crate::spotify::{ItemKind, User};
 use crate::ui::{
@@ -99,6 +99,17 @@ impl View {
             uri: self.playback.uri.clone(),
             position_ms: u64::try_from(position.as_millis()).unwrap_or_default(),
         });
+        let heard = self.playback.program == Program::Music && !self.playback.uri.is_empty();
+        self.settings.last = heard.then(|| Playback {
+            artist_uri: None,
+            playing: false,
+            position_ms: self
+                .settings
+                .moment
+                .as_ref()
+                .map(|moment| moment.position_ms),
+            ..self.playback.clone()
+        });
         self.settings.save();
     }
 
@@ -134,8 +145,15 @@ impl View {
 
     pub(super) fn clear_cache(&mut self) {
         self.order(Command::EmptyCache);
+        self.drop_covers();
         Preferences::get(&self.window).set_cache("Nettoyage…".into());
         self.notify("Nettoyage, la lecture revient dans quelques secondes");
+    }
+
+    fn drop_covers(&self) {
+        if let Some(store) = &self.store {
+            let _ = std::fs::remove_dir_all(store.covers());
+        }
     }
 
     pub(super) fn show_account(&mut self) {
@@ -191,6 +209,11 @@ impl View {
         self.show_account();
         Session::get(&self.window).set_avatar(slint::Image::default());
         self.close_site();
+        self.ask(Query::Forget);
+        self.drop_covers();
+        self.settings.last = None;
+        self.settings.moment = None;
+        self.settings.save();
         if let Some(store) = &self.store {
             let _ = std::fs::remove_dir_all(store.web());
         }

@@ -1,6 +1,6 @@
 import { Theme, Tones } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Session, Page, PageKind, Player, Queue, SidePanel, RepeatMode, Menu, MenuKind, Actions } from "models.slint";
+import { Session, Page, PageKind, Player, Queue, SidePanel, RepeatMode, Menu, MenuKind, Equalizer, Actions } from "models.slint";
 import { IconButton, Label, Link, PlayButton, Cover, Progress, Slider } from "widgets.slint";
 
 export component PlayerBar inherits Rectangle {
@@ -15,12 +15,13 @@ export component PlayerBar inherits Rectangle {
     private property <length> controls-y: (root.height - (edged ? 32px : 56px)) / 2;
     private property <bool> spacious: root.width >= 940px;
     private property <length> tools-x: mirrored ? (spacious ? 16px : -16px) : root.width - 297px;
+    private property <bool> tuned: Equalizer.available && root.width >= 1100px;
     private property <length> told: max(name.width, author.width);
     private property <length> span: picture + 16px + told + (Player.controllable ? 44px : 0px);
     private property <length> after: centre + (edged ? (root.width >= 900px ? 220px : 132px) : bar / 2 + 80px);
     private property <length> info-x: mirrored ? root.width - 16px - span : leading ? after : 16px;
     private property <length> text-x: info-x + picture + 16px;
-    private property <length> text-room: leading ? tools-x + (spacious ? 0px : 32px) - after - picture - 72px : (root.width - middle) / 2 - picture - 84px;
+    private property <length> text-room: leading ? tools-x + (spacious ? (tuned ? -32px : 0px) : 32px) - after - picture - 72px : (root.width - middle) / 2 - picture - 84px;
     private property <float> remembered: 0.5;
 
     height: Theme.player-height;
@@ -93,6 +94,15 @@ export component PlayerBar inherits Rectangle {
         width: edged ? root.width - 2 * inset : bar;
     }
 
+    if tuned: IconButton {
+        tones: root.tones;
+        x: mirrored ? tools-x + 281px : tools-x - 32px;
+        glyph: Icons.equalizer;
+        name: Equalizer.on ? "Égaliseur : " + Equalizer.title : "Égaliseur";
+        active: Equalizer.on;
+        dotted: true;
+        clicked => { Actions.open-equalizer(); }
+    }
     if spacious: sleeper := IconButton {
         tones: root.tones;
         x: tools-x;
@@ -148,8 +158,8 @@ export component PlayerBar inherits Rectangle {
         tones: root.tones;
         x: tools-x + 128px;
         glyph: Player.volume <= 0 ? Icons.volume-off : Player.volume < 0.34 ? Icons.volume-low : Player.volume < 0.67 ? Icons.volume-medium : Icons.volume-high;
-        name: "Couper le son";
-        enabled: Session.ready;
+        name: Player.volume-locked ? "Le volume se règle sur « " + Player.elsewhere + " »" : "Couper le son";
+        enabled: Session.ready && !Player.volume-locked;
         clicked => {
             if (Player.volume > 0) {
                 root.remembered = Player.volume;
@@ -166,7 +176,7 @@ export component PlayerBar inherits Rectangle {
         name: "Volume";
         live: true;
         wheels: true;
-        enabled: Session.ready;
+        enabled: Session.ready && !Player.volume-locked;
         value: Player.volume;
         released(level) => { Actions.set-volume(level); }
         nudged(step) => { Actions.set-volume(clamp(Player.volume + step, 0, 1)); }

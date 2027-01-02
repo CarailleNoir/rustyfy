@@ -2,11 +2,15 @@ use std::time::{Duration, Instant};
 
 use super::{ClientResult, Worker, milliseconds};
 use crate::player::{Command, Event, Program};
-use crate::spotify::Song;
+use crate::spotify::{Outlet, Song};
 
 const START_PATIENCE: Duration = Duration::from_millis(2500);
 const ARRIVAL_PATIENCE: Duration = Duration::from_secs(4);
 const MOVE_PATIENCE: Duration = Duration::from_secs(12);
+const RETURN_PATIENCE: Duration = Duration::from_secs(4);
+const RETURN_WATCH: Duration = Duration::from_secs(12);
+const FAINT: f32 = 0.005;
+const USUAL_LOUDNESS: f32 = 0.5;
 
 pub(super) struct Move {
     outlet: String,
@@ -20,6 +24,20 @@ pub(super) struct Start {
     last: bool,
 }
 
+pub(super) struct Loudness {
+    level: f32,
+    muted: bool,
+}
+
+impl Default for Loudness {
+    fn default() -> Self {
+        Self {
+            level: USUAL_LOUDNESS,
+            muted: false,
+        }
+    }
+}
+
 pub(super) enum Waking {
     Waiting,
     Stuck(Duration),
@@ -30,19 +48,118 @@ impl<N: Fn(Event)> Worker<'_, N> {
     pub(super) fn look_around(&mut self) -> bool {
         self.stage_checked = Instant::now();
         if let Ok(stage) = self.client.stage() {
+            let was_away = self.is_away();
             self.playback.volume = stage.volume.or(self.playback.volume);
             if stage.outlets != self.outlets {
                 self.outlets = stage.outlets;
                 self.show_outlets();
+            }
+            if let Some(volume) = self.own_volume() {
+                if volume > FAINT && !was_away {
+                    self.loudness.level = volume;
+                }
+                if was_away {
+                    self.returned = Some(Instant::now());
+                }
             }
         }
         self.is_away()
     }
 
     pub(super) fn is_away(&self) -> bool {
+        self.elsewhere().is_some()
+    }
+
+    pub(super) fn elsewhere(&self) -> Option<&Outlet> {
         self.outlets
             .iter()
-            .any(|outlet| outlet.active && !outlet.own)
+            .find(|outlet| outlet.active && !outlet.own)
+    }
+
+    fn own_volume(&self) -> Option<f32> {
+        self.outlets
+            .iter()
+            .find(|outlet| outlet.active && outlet.own)
+            .map(|outlet| outlet.volume)
+    }
+
+    pub(super) fn set_volume(&mut self, level: f32) -> ClientResult {
+        if let Some(outlet) = self.elsewhere() {
+            let (id, name, adjustable) =
+                (outlet.id.clone(), outlet.name.clone(), outlet.adjustable);
+            if !adjustable {
+                self.publish();
+                let message = format!("Le volume se règle sur « {name} »");
+                (self.notify)(Event::Failure(message));
+                return Ok(());
+            }
+            self.show_volume(level);
+            return self.client.set_volume_of(&id, level);
+        }
+        self.loudness.muted = level <= FAINT;
+        if !self.loudness.muted {
+            self.loudness.level = level;
+        }
+        self.show_volume(level);
+        self.client.set_volume(level)
+    }
+
+    fn is_hushed(&self) -> bool {
+        self.own_volume().is_some_and(|volume| volume <= FAINT)
+    }
+
+    fn speak_again(&mut self) -> ClientResult {
+        let level = self.loudness.level;
+        for outlet in self.outlets.iter_mut().filter(|outlet| outlet.own) {
+            outlet.volume = level;
+        }
+        self.show_volume(level);
+        self.client.set_volume(level)
+    }
+
+    fn show_volume(&mut self, level: f32) {
+        self.playback.volume = Some(level);
+        self.stage_checked = Instant::now();
+        self.publish();
+    }
+
+    pub(super) fn check_return(&mut self) -> ClientResult {
+        let Some(since) = self.returned else {
+            return Ok(());
+        };
+        let over = since.elapsed() > RETURN_WATCH;
+        if over || self.loudness.muted || self.playback.program != Program::Music {
+            self.returned = None;
+            return Ok(());
+        }
+        if self.is_hushed() {
+            return self.speak_again();
+        }
+        if !self.playback.playing || self.is_settling() {
+            return Ok(());
+        }
+        let heard = self
+            .ear
+            .as_ref()
+            .is_none_or(|ear| ear.is_sounding(&self.engine.processes()));
+        if heard {
+            self.returned = None;
+            return Ok(());
+        }
+        self.look_around();
+        match self.own_volume() {
+            Some(_) if self.is_hushed() => self.speak_again(),
+            Some(_) if since.elapsed() > RETURN_PATIENCE => {
+                self.returned = None;
+                let position = self.clock.position(Instant::now()).unwrap_or_default();
+                self.wake(position)
+            }
+            Some(_) => Ok(()),
+            None => {
+                self.returned = None;
+                Ok(())
+            }
+        }
     }
 
     fn show_outlets(&self) {
@@ -78,6 +195,9 @@ impl<N: Fn(Event)> Worker<'_, N> {
             .iter()
             .find(|outlet| outlet.active && outlet.id == wanted);
         if let Some(outlet) = arrived {
+            if outlet.own {
+                self.returned = Some(Instant::now());
+            }
             if outlet.own && playing {
                 self.starting = Some(self.start_within(ARRIVAL_PATIENCE));
             }

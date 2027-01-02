@@ -8,6 +8,7 @@ use std::thread::{self, ScopedJoinHandle};
 use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use super::model::{
     ContainsPage, Current, DevicesPage, Entity, LibraryItem, LibraryPage, LookupPage, NowPlaying,
@@ -49,7 +50,7 @@ impl std::error::Error for ClientError {}
 
 pub type Result<T> = std::result::Result<T, ClientError>;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Repeat {
     #[default]
     Off,
@@ -399,6 +400,11 @@ impl Client {
 
     pub fn set_volume(&self, level: f32) -> Result<()> {
         self.send(&["volume", &format!("{:.2}", level.clamp(0.0, 1.0))])
+    }
+
+    pub fn set_volume_of(&self, outlet: &str, level: f32) -> Result<()> {
+        let level = format!("{:.2}", level.clamp(0.0, 1.0));
+        self.send(&["devices", "volume", &level, outlet])
     }
 
     pub fn set_shuffle(&self, enabled: bool) -> Result<()> {

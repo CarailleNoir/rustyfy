@@ -444,6 +444,12 @@ pub fn entry_row(found: &Match) -> EntryRow {
         ItemKind::Artist => "Artiste".to_owned(),
         ItemKind::Playlist if found.author == "Spotify" => "Par Spotify".to_owned(),
         ItemKind::Playlist | ItemKind::Show => found.author.clone(),
+        ItemKind::Album if !found.kind.is_empty() => found
+            .year()
+            .into_iter()
+            .chain([found.kind.as_str()])
+            .collect::<Vec<_>>()
+            .join(" • "),
         _ => found.artists.join(", "),
     };
     EntryRow {
