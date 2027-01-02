@@ -324,6 +324,7 @@ impl View {
                 let bytes = bytes + memory_of(&pages.unwrap_or_default());
                 session.set_memory(format!("{} Mo de RAM utilisés", bytes / MEBIBYTE).into());
             }
+            Event::Rival => session.set_stage(Stage::Rival),
             Event::Unavailable(message) => {
                 session.set_stage(Stage::Failed);
                 session.set_problem(message.into());

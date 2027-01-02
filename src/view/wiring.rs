@@ -10,7 +10,7 @@ use super::staging::frost;
 use crate::catalog::Query;
 use crate::host::{MediaKey, MediaPanel, Taskbar};
 use crate::player::Command;
-use crate::ui::{Actions, AppWindow, Hand};
+use crate::ui::{Actions, AppWindow, Hand, Session, Stage};
 use crate::window;
 
 const SECOND_LOOK: Duration = Duration::from_secs(30);
@@ -92,6 +92,10 @@ fn connect_navigation(view: &SharedView, actions: &Actions) {
     actions.on_log_in(on(view, |view| view.order(Command::LogIn)));
     actions.on_log_out(on(view, |view| view.order(Command::LogOut)));
     actions.on_restart(on(view, |view| view.order(Command::Retry)));
+    actions.on_remove_rival(on(view, |view| {
+        Session::get(&view.window).set_stage(Stage::Starting);
+        view.order(Command::RemoveRival);
+    }));
 }
 
 fn connect_player(view: &SharedView, actions: &Actions) {

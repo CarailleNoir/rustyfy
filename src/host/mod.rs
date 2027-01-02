@@ -21,6 +21,8 @@ mod media;
 mod plain;
 #[cfg(windows)]
 mod registry;
+#[cfg(windows)]
+mod rival;
 #[cfg(not(windows))]
 mod session;
 #[cfg(windows)]
@@ -58,10 +60,12 @@ pub use desk::{clock_offset, copy, open, pasted, pick_picture, take_focus};
 pub use media::MediaPanel;
 #[cfg(not(windows))]
 pub use plain::{
-    EQUALIZER, Ear, Frame, Instance, MediaPanel, Taskbar, WebPanel, clock_offset, copy, memory_of,
-    mix, open, pasted, pick_picture, take_focus,
+    EQUALIZER, Ear, Frame, Instance, MediaPanel, Taskbar, WebPanel, clock_offset, copy, has_rival,
+    memory_of, mix, open, pasted, pick_picture, remove_rival, take_focus,
 };
 pub use platform::{Engine, client, forget_login};
+#[cfg(windows)]
+pub use rival::{is_installed as has_rival, remove as remove_rival};
 #[cfg(not(windows))]
 pub use session::{set_startup, starts_with_session};
 #[cfg(windows)]
@@ -115,6 +119,8 @@ pub enum HostError {
     #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
     Untrusted,
     Unsupported,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    Rival,
     Download(String),
     System(&'static str, io::Error),
 }
@@ -136,6 +142,9 @@ impl fmt::Display for HostError {
             Self::Unsupported => {
                 formatter.write_str("La lecture n’est pas encore disponible sur ce système")
             }
+            Self::Rival => formatter.write_str(
+                "Windows n’a pas voulu désinstaller Spotify. Retire-le dans Paramètres, Applications, puis réessaie",
+            ),
             Self::Download(reason) => write!(formatter, "Téléchargement impossible : {reason}"),
             Self::System(action, error) => write!(formatter, "{action} : {error}"),
         }

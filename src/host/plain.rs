@@ -61,6 +61,14 @@ impl Instance {
 
 pub const EQUALIZER: bool = false;
 
+pub fn has_rival() -> bool {
+    false
+}
+
+pub fn remove_rival() -> Result<(), HostError> {
+    Ok(())
+}
+
 pub fn mix(_: impl Fn() -> Vec<u32>, orders: &Receiver<Order>, _: Mixer<'_>, _: impl Fn(Report)) {
     while orders
         .recv()

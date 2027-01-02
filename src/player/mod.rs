@@ -71,6 +71,7 @@ pub enum Command {
     LogIn,
     LogOut,
     Retry,
+    RemoveRival,
     Quit,
 }
 
@@ -101,6 +102,7 @@ pub enum Event {
     Ended,
     Memory(usize),
     Failure(String),
+    Rival,
     Unavailable(String),
 }
 

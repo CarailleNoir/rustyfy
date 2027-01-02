@@ -116,6 +116,16 @@ fn start(
         return None;
     }
     loop {
+        if host::has_rival() {
+            notify(Event::Rival);
+            if matches!(decision(commands, &mut early)?, Command::RemoveRival)
+                && let Err(error) = host::remove_rival()
+            {
+                notify(Event::Unavailable(error.to_string()));
+                decision(commands, &mut early)?;
+            }
+            continue;
+        }
         let cache_limit = early
             .iter()
             .rev()
@@ -137,12 +147,16 @@ fn start(
             Ok(engine) => return Some((engine, early)),
             Err(error) => notify(Event::Unavailable(error.to_string())),
         }
-        loop {
-            match commands.recv() {
-                Ok(Command::Retry) => break,
-                Ok(Command::Quit) | Err(_) => return None,
-                Ok(command) => early.push(command),
-            }
+        decision(commands, &mut early)?;
+    }
+}
+
+fn decision(commands: &Receiver<Command>, early: &mut Vec<Command>) -> Option<Command> {
+    loop {
+        match commands.recv() {
+            Ok(Command::Quit) | Err(_) => return None,
+            Ok(command @ (Command::Retry | Command::RemoveRival)) => return Some(command),
+            Ok(command) => early.push(command),
         }
     }
 }
@@ -281,7 +295,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::RefreshEngine(allowed) => self.refreshing.store(allowed, Ordering::Relaxed),
             Command::LogIn => self.log_in(),
             Command::LogOut => self.log_out(),
-            Command::Quit | Command::Retry => {}
+            Command::Quit | Command::Retry | Command::RemoveRival => {}
             command if self.connection == Connection::Ready => self.obey(command),
             command => self.hold(command),
         }

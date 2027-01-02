@@ -1,4 +1,4 @@
-export enum Stage { starting, installing, ready, login, opened, failed }
+export enum Stage { starting, installing, ready, login, opened, rival, failed }
 export enum PageKind { home, collection, artist, search, lyrics, account, profile, settings, site, themes, editor, guide, discord, listening, blocked, shortcuts, equalizer }
 export enum LyricsState { missing, loading, plain, synced }
 export enum SidePanel { hidden, playing, queue }
@@ -737,6 +737,7 @@ export global Actions {
     callback log-in();
     callback log-out();
     callback restart();
+    callback remove-rival();
     callback retry();
     callback toggle();
     callback next();
