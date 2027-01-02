@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use super::model::{
     ContainsPage, Current, DevicesPage, Entity, LibraryItem, LibraryPage, LookupPage, NowPlaying,
     Playlist, PlaylistChange, PlaylistPage, PlaylistSheet, Provider, QueuePage, SearchPage, Song,
-    User,
+    Stage, User,
 };
 use crate::host;
 
@@ -23,7 +23,6 @@ const ENTITY_FIELDS: &str =
     "duration,content_ratings,release_date,copyright,monthly_listeners,is_verified";
 const PARALLEL_CALLS: usize = 5;
 const CALL_TIMEOUT: Duration = Duration::from_secs(20);
-const VOLUME_SCALE: f32 = 100.0;
 
 #[derive(Debug)]
 pub enum ClientError {
@@ -314,12 +313,15 @@ impl Client {
             .map(|saved| saved.first().copied().unwrap_or_default())
     }
 
-    pub fn volume(&self) -> Result<Option<f32>> {
-        self.query::<DevicesPage>(&["devices", "list"]).map(|page| {
-            page.devices
-                .into_iter()
-                .find(|device| device.is_self)
-                .map(|device| device.volume / VOLUME_SCALE)
+    pub fn stage(&self) -> Result<Stage> {
+        self.query::<DevicesPage>(&["devices", "list"])
+            .map(|page| page.stage())
+    }
+
+    pub fn play_here(&self) -> Result<()> {
+        let page: DevicesPage = self.query(&["devices", "list"])?;
+        page.own().map_or(Ok(()), |device| {
+            self.send(&["devices", "transfer", &device.name])
         })
     }
 

@@ -6,6 +6,8 @@ use serde::{Deserialize, Deserializer};
 const IMAGE_HOST: &str = "https://i.scdn.co/image/";
 const WEB_PLAYER: &str = "https://open.spotify.com/";
 const MOSAIC_HOST: &str = "https://mosaic.scdn.co/300/";
+const VOLUME_SCALE: f32 = 100.0;
+const UNNAMED: &str = "un autre appareil";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ItemKind {
@@ -371,11 +373,46 @@ pub(super) struct ContainsPage {
 #[derive(Deserialize)]
 pub(super) struct DevicesPage {
     #[serde(default)]
+    pub active_device_id: String,
+    #[serde(default)]
     pub devices: Vec<Device>,
+}
+
+impl DevicesPage {
+    pub fn own(&self) -> Option<&Device> {
+        self.devices.iter().find(|device| device.is_self)
+    }
+
+    pub fn stage(&self) -> Stage {
+        let active = self
+            .devices
+            .iter()
+            .find(|device| device.id == self.active_device_id);
+        let elsewhere = !self.active_device_id.is_empty() && !active.is_some_and(|it| it.is_self);
+        Stage {
+            volume: self.own().map(|device| device.volume / VOLUME_SCALE),
+            elsewhere: elsewhere.then(|| {
+                active
+                    .map(|device| device.name.clone())
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or_else(|| UNNAMED.to_owned())
+            }),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Stage {
+    pub volume: Option<f32>,
+    pub elsewhere: Option<String>,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Device {
+    #[serde(default, rename = "device_id")]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
     #[serde(default)]
     pub is_self: bool,
     #[serde(default)]
@@ -385,6 +422,22 @@ pub(super) struct Device {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_active_device_plays_elsewhere() {
+        let elsewhere = |active: &str| {
+            let page = format!(
+                r#"{{"active_device_id":"{active}","devices":[{{"device_id":"pc","name":"Bureau","is_self":true,"volume":40}},{{"device_id":"phone","name":"Téléphone"}}]}}"#
+            );
+            serde_json::from_str::<DevicesPage>(&page)
+                .ok()
+                .and_then(|page| page.stage().elsewhere)
+        };
+        assert_eq!(elsewhere("phone").as_deref(), Some("Téléphone"));
+        assert_eq!(elsewhere("hidden").as_deref(), Some(UNNAMED));
+        assert_eq!(elsewhere("pc"), None);
+        assert_eq!(elsewhere(""), None);
+    }
 
     #[test]
     fn images_become_web_addresses() {

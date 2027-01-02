@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use slint::Global;
 
 use super::View;
@@ -7,16 +9,29 @@ use crate::ui::{UpdateState, Updates};
 use crate::update::{self, Release, UpdateError};
 use crate::with_view;
 
+const CHECK_INTERVAL: Duration = Duration::from_hours(6);
+
 impl View {
     pub(super) fn follow_update_policy(&mut self) {
-        let due = self.settings.introduced && self.settings.updates != UpdatePolicy::Never;
-        if due && !self.update_checked {
+        let wanted = self.settings.introduced && self.settings.updates != UpdatePolicy::Never;
+        if wanted && self.update_checked.is_none() {
+            self.check_updates(false);
+        }
+    }
+
+    pub(super) fn check_updates_again(&mut self) {
+        let state = Updates::get(&self.window).get_state();
+        let resting = matches!(state, UpdateState::Current | UpdateState::Failed);
+        let old = self
+            .update_checked
+            .is_some_and(|checked| checked.elapsed() > CHECK_INTERVAL);
+        if resting && old && self.settings.updates != UpdatePolicy::Never {
             self.check_updates(false);
         }
     }
 
     pub(super) fn check_updates(&mut self, asked: bool) {
-        self.update_checked = true;
+        self.update_checked = Some(Instant::now());
         Updates::get(&self.window).set_state(UpdateState::Checking);
         background(update::latest, move |view, found| {
             view.receive_release(found, asked);

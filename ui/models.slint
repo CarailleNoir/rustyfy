@@ -285,6 +285,7 @@ export global Player {
     in property <bool> shuffle;
     in property <RepeatMode> repeat;
     in property <float> volume: 1;
+    in property <string> elsewhere;
     in property <string> artist-uri;
     in property <string> artist-name;
     in property <string> artist-listeners;
@@ -648,6 +649,7 @@ export global Actions {
     callback previous();
     callback seek(int);
     callback set-volume(float);
+    callback play-here();
     callback toggle-shuffle();
     callback cycle-repeat();
     callback drag-window();

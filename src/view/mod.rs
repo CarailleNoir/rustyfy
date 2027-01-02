@@ -126,7 +126,7 @@ pub struct View {
     web: Option<WebPanel>,
     web_frame: Frame,
     release: Option<Release>,
-    update_checked: bool,
+    update_checked: Option<Instant>,
     restarting: Rc<Cell<bool>>,
     me: Weak<RefCell<View>>,
     undo: Option<Undo>,
@@ -226,7 +226,7 @@ impl View {
             web: None,
             web_frame: Frame::default(),
             release: None,
-            update_checked: false,
+            update_checked: None,
             restarting: Rc::default(),
             me: Weak::new(),
             undo: None,
@@ -449,6 +449,7 @@ impl View {
         for (key, _) in self.missing.iter().filter(|(_, absence)| absence.is_due()) {
             self.gallery.piece(Some(&key.url), key.size);
         }
+        self.check_updates_again();
     }
 
     fn paint_playing(&mut self, cover: Option<&str>) {
@@ -1019,6 +1020,7 @@ impl View {
         player.set_saved(playback.saved);
         player.set_shuffle(playback.shuffle);
         player.set_volume(playback.volume.unwrap_or_default());
+        player.set_elsewhere(playback.elsewhere.as_deref().unwrap_or_default().into());
         player.set_repeat(match playback.repeat {
             Repeat::Off => RepeatMode::Off,
             Repeat::Context => RepeatMode::Context,

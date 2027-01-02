@@ -151,7 +151,20 @@ export component PlayerBar inherits Rectangle {
         changed value => { shown-volume.running = false; shown-volume.running = true; }
     }
     shown-volume := Timer { interval: 1200ms; running: false; triggered => { self.running = false; } }
-    if (shown-volume.running && settled) || loudness.dragging: Label { x: tools-x + 132px; y: root.height / 2 - 28px; width: 93px; height: 16px; horizontal-alignment: center; font-size: Theme.em(12px); color: tones.subdued; text: round(loudness.shown * 100) + " %"; }
+    private property <bool> tuning: (shown-volume.running && settled) || loudness.dragging;
+    if Player.elsewhere != "" && !tuning: Link {
+        x: tools-x + (spacious ? 0px : 32px);
+        y: root.height / 2 - 36px;
+        width: (spacious ? 281px : 249px) - (Theme.player-margin > 0px ? 16px : 0px);
+        height: 18px;
+        horizontal-alignment: right;
+        text: "Sur " + Player.elsewhere + " · Écouter ici";
+        tones: root.tones;
+        color: tones.accent;
+        font-size: Theme.em(12px);
+        clicked => { Actions.play-here(); }
+    }
+    if tuning: Label { x: tools-x + 132px; y: root.height / 2 - 28px; width: 93px; height: 16px; horizontal-alignment: center; font-size: Theme.em(12px); color: tones.subdued; text: round(loudness.shown * 100) + " %"; }
     private property <bool> settled;
     Timer { interval: 4s; running: !settled; triggered => { root.settled = true; } }
     IconButton { tones: root.tones; x: tools-x + 249px; glyph: Session.fullscreen ? Icons.collapse : Icons.expand; name: "Plein écran"; clicked => { Actions.toggle-immersive(); } }

@@ -30,7 +30,7 @@ const AWAITING_POLL: Duration = Duration::from_millis(250);
 const CHANGE_TIMEOUT: Duration = Duration::from_secs(4);
 const TRACK_END_MARGIN: Duration = Duration::from_millis(300);
 const REPEAT_MARGIN: Duration = Duration::from_secs(1);
-const VOLUME_POLL: Duration = Duration::from_secs(20);
+const STAGE_POLL: Duration = Duration::from_secs(20);
 const RESTART_AFTER: Duration = Duration::from_secs(3);
 const LISTENING_POLL: Duration = Duration::from_millis(500);
 const REPLACED_PATIENCE: Duration = Duration::from_millis(2500);
@@ -137,7 +137,7 @@ struct Worker<'a, N> {
     saved: HashMap<String, bool>,
     queued: Option<Song>,
     upcoming: Upcoming,
-    volume_checked: Instant,
+    stage_checked: Instant,
     ear: Option<Ear>,
     listening: Option<Instant>,
     silent: HashSet<String>,
@@ -187,7 +187,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             saved: HashMap::new(),
             queued: None,
             upcoming: Upcoming::Unknown,
-            volume_checked: Instant::now(),
+            stage_checked: Instant::now(),
             ear: Ear::open(),
             listening: None,
             silent: HashSet::new(),
@@ -441,9 +441,14 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             }
             Command::SetVolume(level) => {
                 self.playback.volume = Some(level);
-                self.volume_checked = Instant::now();
+                self.stage_checked = Instant::now();
                 self.publish();
                 self.client.set_volume(level)
+            }
+            Command::PlayHere => {
+                self.playback.elsewhere = None;
+                self.publish();
+                self.client.play_here()
             }
             Command::ToggleShuffle => {
                 let shuffle = !self.playback.shuffle;
@@ -595,6 +600,9 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     fn dodge_banned(&mut self) -> ClientResult {
         if self.sequence.is_some() || !self.bans.covers_playing(&self.playback) {
             self.dodges = 0;
+            return Ok(());
+        }
+        if self.playback.elsewhere.is_some() {
             return Ok(());
         }
         if self.dodges >= MOST_DODGES {
@@ -844,6 +852,10 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         }
         let after_advertisement = before.program == Program::Advertisement;
         self.listening = Some(Instant::now());
+        if !expecting && self.look_around() && self.is_stranger(&current) {
+            self.guests.clear();
+            let _ = self.forget_sequence();
+        }
         if self.is_guest(&current, expecting) {
             let guest = self.guests.pop_front();
             self.settled = true;
@@ -905,6 +917,22 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             self.announce(&song);
         }
         self.match_queue()
+    }
+
+    fn is_stranger(&self, current: &Current) -> bool {
+        let heard = |song: &Song| is_heard(song, &current.uri, &current.description);
+        self.sequence.as_ref().is_some_and(|sequence| {
+            !heard(sequence.current()) && !sequence.upcoming().is_some_and(heard)
+        }) && !self.guests.front().is_some_and(heard)
+    }
+
+    fn look_around(&mut self) -> bool {
+        self.stage_checked = Instant::now();
+        if let Ok(stage) = self.client.stage() {
+            self.playback.volume = stage.volume.or(self.playback.volume);
+            self.playback.elsewhere = stage.elsewhere;
+        }
+        self.playback.elsewhere.is_some()
     }
 
     fn is_guest(&self, current: &Current, expecting: bool) -> bool {
@@ -980,6 +1008,10 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
         }
         if ear.hears(&self.engine.processes()) {
             self.listening = None;
+            if self.playback.elsewhere.is_some() {
+                self.look_around();
+                self.publish();
+            }
             self.silent_in_a_row.clear();
             if self.silent.remove(&self.playback.uri)
                 && let Some(sequence) = &mut self.sequence
@@ -997,6 +1029,11 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             return Ok(());
         }
         self.listening = None;
+        if self.look_around() {
+            self.silent_in_a_row.clear();
+            self.publish();
+            return Ok(());
+        }
         let uri = self.playback.uri.clone();
         self.silent_in_a_row.push(uri.clone());
         if self.silent_in_a_row.len() > MAX_SILENT_SONGS {
@@ -1130,12 +1167,10 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
     }
 
     fn rest(&mut self) {
-        if self.playback.volume.is_none() || self.volume_checked.elapsed() > VOLUME_POLL {
-            self.volume_checked = Instant::now();
-            if let Ok(volume) = self.client.volume()
-                && volume != self.playback.volume
-            {
-                self.playback.volume = volume;
+        if self.playback.volume.is_none() || self.stage_checked.elapsed() > STAGE_POLL {
+            let before = (self.playback.volume, self.playback.elsewhere.clone());
+            self.look_around();
+            if before != (self.playback.volume, self.playback.elsewhere.clone()) {
                 self.publish();
             }
         }

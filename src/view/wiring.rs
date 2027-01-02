@@ -88,6 +88,7 @@ fn connect_player(view: &SharedView, actions: &Actions) {
     actions.on_refresh_queue(on(view, |view| view.order(Command::ShowQueue)));
     actions.on_toggle(on(view, |view| view.order(Command::Toggle)));
     actions.on_next(on(view, |view| view.order(Command::Next)));
+    actions.on_play_here(on(view, |view| view.order(Command::PlayHere)));
     actions.on_previous(on(view, |view| view.order(Command::Previous)));
     actions.on_toggle_shuffle(on(view, |view| view.order(Command::ToggleShuffle)));
     actions.on_cycle_repeat(on(view, |view| view.order(Command::CycleRepeat)));

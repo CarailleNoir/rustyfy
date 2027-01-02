@@ -53,6 +53,7 @@ pub enum Command {
     Previous,
     Seek(u64),
     SetVolume(f32),
+    PlayHere,
     ToggleShuffle,
     CycleRepeat,
     SavedChanged {
@@ -117,6 +118,7 @@ pub struct Playback {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub volume: Option<f32>,
+    pub elsewhere: Option<String>,
 }
 
 impl Playback {
