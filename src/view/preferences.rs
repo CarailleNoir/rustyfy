@@ -89,6 +89,9 @@ impl View {
         self.order(Command::LimitMemory(self.settings.memory_limit));
         self.order(Command::LimitCache(self.settings.cache_limit));
         self.order(Command::RefreshEngine(self.settings.refresh_engine));
+        if self.settings.beside_store {
+            self.order(Command::KeepRival);
+        }
     }
 
     pub(super) fn remember_moment(&mut self) {

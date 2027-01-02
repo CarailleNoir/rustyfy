@@ -7,6 +7,8 @@ mod claims;
 mod com;
 #[cfg(windows)]
 mod desk;
+#[cfg(windows)]
+mod launch;
 #[cfg(not(any(windows, target_os = "macos")))]
 #[allow(clippy::unused_self)]
 mod linux;
@@ -34,7 +36,7 @@ mod startup;
 mod store;
 #[cfg(windows)]
 mod taskbar;
-#[cfg(all(test, not(windows)))]
+#[cfg(test)]
 mod trial;
 #[cfg(windows)]
 mod web;
@@ -65,7 +67,7 @@ pub use plain::{
 };
 pub use platform::{Engine, client, forget_login};
 #[cfg(windows)]
-pub use rival::{is_installed as has_rival, remove as remove_rival};
+pub use rival::{is_installed as has_rival, keeps_door, remove as remove_rival};
 #[cfg(not(windows))]
 pub use session::{set_startup, starts_with_session};
 #[cfg(windows)]
@@ -121,6 +123,8 @@ pub enum HostError {
     Unsupported,
     #[cfg_attr(not(windows), allow(dead_code))]
     Rival,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    Crowded,
     Download(String),
     System(&'static str, io::Error),
 }
@@ -144,6 +148,9 @@ impl fmt::Display for HostError {
             }
             Self::Rival => formatter.write_str(
                 "Windows n’a pas voulu désinstaller Spotify. Retire-le dans Paramètres, Applications, puis réessaie",
+            ),
+            Self::Crowded => formatter.write_str(
+                "Le lecteur n’a pas réussi à démarrer à côté du Spotify du Microsoft Store",
             ),
             Self::Download(reason) => write!(formatter, "Téléchargement impossible : {reason}"),
             Self::System(action, error) => write!(formatter, "{action} : {error}"),

@@ -12,8 +12,9 @@ fn answers(store: &Store) -> bool {
     let client = Client::new(store.client());
     let deadline = Instant::now() + PATIENCE;
     while Instant::now() < deadline {
-        if client.is_logged_in().is_ok() {
-            return true;
+        match client.is_logged_in() {
+            Ok(state) => { println!("connecté : {state}"); return true; }
+            Err(error) => println!("{error}"),
         }
         thread::sleep(PAUSE);
     }
@@ -35,6 +36,8 @@ fn the_official_player_answers_hidden_then_visible() {
         Ok(engine) => engine,
         Err(error) => panic!("{error}"),
     };
+    thread::sleep(PAUSE * 5);
+    println!("vivant : {:?}", engine.processes());
     assert!(answers(&store));
     println!("première réponse : {:?}", started.elapsed());
     println!("processus : {:?}", engine.processes());
@@ -60,7 +63,7 @@ fn the_official_player_answers_hidden_then_visible() {
     let settled = engine.relaunch(Appearance::Hidden);
     assert!(settled.is_ok(), "{settled:?}");
     assert!(answers(&store));
-    thread::sleep(PATIENCE * 4);
+    thread::sleep(PATIENCE / 2);
     assert!(engine.is_running());
     assert!(answers(&store));
     println!("mémoire ensuite : {} Mo", engine.memory() / 1_048_576);

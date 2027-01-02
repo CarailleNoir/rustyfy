@@ -92,6 +92,12 @@ fn connect_navigation(view: &SharedView, actions: &Actions) {
     actions.on_log_in(on(view, |view| view.order(Command::LogIn)));
     actions.on_log_out(on(view, |view| view.order(Command::LogOut)));
     actions.on_restart(on(view, |view| view.order(Command::Retry)));
+    actions.on_keep_rival(on(view, |view| {
+        Session::get(&view.window).set_stage(Stage::Starting);
+        view.settings.beside_store = true;
+        view.settings.save();
+        view.order(Command::KeepRival);
+    }));
     actions.on_remove_rival(on(view, |view| {
         Session::get(&view.window).set_stage(Stage::Starting);
         view.order(Command::RemoveRival);

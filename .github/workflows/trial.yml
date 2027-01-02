@@ -1,0 +1,43 @@
+name: Trial
+on:
+  push:
+    branches: [trial]
+jobs:
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pretend the Store edition is installed
+        shell: powershell
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          $d = "$env:RUNNER_TEMP\store"; New-Item -ItemType Directory $d | Out-Null
+          Copy-Item C:\Windows\System32\where.exe "$d\Spotify.exe"
+          Copy-Item ui\icon.png "$d\icon.png"
+          @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+            <Identity Name="SpotifyAB.SpotifyMusic" Publisher="CN=453637B3-4E12-4CDF-B0D3-2A3C863BF6EF" Version="1.0.0.0" ProcessorArchitecture="x64"/>
+            <Properties><DisplayName>Stand-in</DisplayName><PublisherDisplayName>Stand-in</PublisherDisplayName><Logo>icon.png</Logo></Properties>
+            <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+            <Resources><Resource Language="en-us"/></Resources>
+            <Applications><Application Id="Spotify" Executable="Spotify.exe" EntryPoint="Windows.FullTrustApplication"><uap:VisualElements DisplayName="Stand-in" Description="Stand-in" BackgroundColor="transparent" Square150x150Logo="icon.png" Square44x44Logo="icon.png"/></Application></Applications>
+            <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+          </Package>
+          '@.Trim() | Out-File "$d\AppxManifest.xml" -Encoding utf8
+          Add-AppxPackage -Register "$d\AppxManifest.xml"
+          Get-AppxPackage *Spotify* | Format-List Name, PackageFamilyName, Status
+      - run: cargo test --locked --profile quick --lib --no-run; cargo build --locked --profile quick
+      - name: Play
+        shell: pwsh
+        run: |
+          $f = "$env:LOCALAPPDATA\Packages\SpotifyAB.SpotifyMusic_zpdnekdrzrea0"
+          $watch = Start-Job { while ($true) { Get-Process Spotify*, rustyfy* -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -or $_.ProcessName -like "rustyfy*" } | ForEach-Object { "$(Get-Date -Format mm:ss) $($_.ProcessName) $($_.Id) [$($_.MainWindowTitle)]" }; Start-Sleep 1 } }
+          $env:DOORMAN = "$PWD\target\quick\rustyfy.exe"
+          cargo test --locked --profile quick --lib the_official_player_answers -- --ignored --nocapture
+          $code = $LASTEXITCODE
+          Receive-Job $watch | Group-Object { $_.Substring(6) } | ForEach-Object { "window: $($_.Name) x$($_.Count) from $($_.Group[0].Substring(0,5))" }
+          Get-ChildItem $f, $f\LocalState, $f\LocalState\Spotify, $f\LocalCache, $f\LocalCache\Local, $f\LocalCache\Roaming, $env:LOCALAPPDATA\Rustyfy, $env:APPDATA\Spotify -ErrorAction SilentlyContinue | ForEach-Object { "left: $($_.FullName)" }
+          "store: $((Get-AppxPackage *Spotify*).Count), alive: $((Get-Process Spotify*, rustyfy* -ErrorAction SilentlyContinue).Count)"
+          exit $code

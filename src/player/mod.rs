@@ -71,6 +71,7 @@ pub enum Command {
     LogIn,
     LogOut,
     Retry,
+    KeepRival,
     RemoveRival,
     Quit,
 }

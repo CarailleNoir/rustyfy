@@ -16,7 +16,7 @@ export component Welcome inherits Rectangle {
             heading: true;
             font-size: Theme.em(24px);
             text: Session.stage == Stage.installing ? "Préparation de Rustyfy"
-                : Session.stage == Stage.rival ? "Tu as le Spotify du Microsoft Store"
+                : Session.stage == Stage.rival ? "Tu as déjà Spotify sur ce PC"
                 : Session.stage == Stage.failed ? "Rustyfy n'a pas pu démarrer"
                 : Session.stage == Stage.opened ? "Connecte-toi dans la fenêtre qui vient de s'ouvrir"
                 : "Connecte-toi à Spotify";
@@ -26,7 +26,7 @@ export component Welcome inherits Rectangle {
             Text {
                 width: column;
                 text: Session.stage == Stage.installing ? "Rustyfy récupère le lecteur chez Spotify. C'est fait une seule fois."
-                    : Session.stage == Stage.rival ? "Cette version empêche Rustyfy de jouer la musique. Désinstalle-la pour continuer : ton compte et tes playlists ne changent pas. Seuls les titres téléchargés sur ce PC seront perdus."
+                    : Session.stage == Stage.rival ? "C'est la version du Microsoft Store. Tu peux garder les deux, ou la désinstaller : ton compte et tes playlists ne changent pas, seuls les titres téléchargés sur ce PC seront perdus."
                     : Session.stage == Stage.failed ? Session.problem
                     : Session.stage == Stage.opened ? "Elle se fermera toute seule ensuite."
                     : "Ton compte gratuit ou Premium suffit.";
@@ -64,7 +64,9 @@ export component Welcome inherits Rectangle {
         }
         if Session.stage == Stage.rival: HorizontalLayout {
             alignment: center;
-            PillButton { filled: true; label: "Désinstaller et continuer"; clicked => { Actions.remove-rival(); } }
+            spacing: 12px;
+            PillButton { filled: true; label: "Garder les deux"; clicked => { Actions.keep-rival(); } }
+            PillButton { label: "Désinstaller Spotify"; clicked => { Actions.remove-rival(); } }
         }
         if Session.stage == Stage.failed: HorizontalLayout {
             alignment: center;

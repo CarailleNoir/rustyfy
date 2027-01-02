@@ -26,6 +26,7 @@ pub enum UpdatePolicy {
 #[serde(default)]
 pub struct Settings {
     pub introduced: bool,
+    pub beside_store: bool,
     pub lyrics: bool,
     pub skip_silent: bool,
     pub playing_panel: bool,
@@ -63,6 +64,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             introduced: false,
+            beside_store: false,
             lyrics: true,
             skip_silent: true,
             playing_panel: true,

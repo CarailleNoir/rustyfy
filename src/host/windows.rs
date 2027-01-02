@@ -1,5 +1,4 @@
 use std::ffi::OsStr;
-use std::iter;
 use std::mem;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
@@ -17,10 +16,9 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-    JobObjectBasicProcessIdList, JobObjectExtendedLimitInformation, QueryInformationJobObject,
-    SetInformationJobObject,
+    CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_BASIC_PROCESS_ID_LIST,
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectBasicProcessIdList,
+    JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
 };
 use windows_sys::Win32::System::ProcessStatus::{
     K32EmptyWorkingSet, K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX2,
@@ -29,11 +27,10 @@ use windows_sys::Win32::System::StationsAndDesktops::{
     CloseDesktop, CreateDesktopW, EnumDesktopWindows, HDESK, SetThreadDesktop,
 };
 use windows_sys::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CREATE_SUSPENDED, CreateMutexW, CreateProcessW, GetCurrentProcess,
-    MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_VERY_LOW, OpenProcess, PROCESS_INFORMATION,
-    PROCESS_QUERY_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
-    PROCESS_SET_QUOTA, PROCESS_TERMINATE, ProcessMemoryPriority, ResumeThread, STARTUPINFOW,
-    SetProcessInformation, TerminateProcess,
+    CREATE_NO_WINDOW, CreateMutexW, GetCurrentProcess, MEMORY_PRIORITY_INFORMATION,
+    MEMORY_PRIORITY_VERY_LOW, OpenProcess, PROCESS_QUERY_INFORMATION,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SET_QUOTA,
+    PROCESS_TERMINATE, ProcessMemoryPriority, SetProcessInformation, TerminateProcess,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_RESTORE,
@@ -42,6 +39,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::cache::Cache;
 use super::claims::Claims;
+use super::launch::{Launch, size_of_u32, wide};
+use super::rival::{self, Pass};
 use super::store::Companion;
 use super::{Appearance, HostError, login, signature};
 
@@ -62,6 +61,7 @@ const LIGHT_ARGUMENTS: &str = "--disable-gpu --disable-gpu-compositing --rendere
 const HIDDEN_ARGUMENTS: &str = "--minimized --blink-settings=scriptEnabled=false";
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(8);
 const CLOSE_POLL: Duration = Duration::from_millis(100);
+const SETTLING: Duration = Duration::from_secs(3);
 const MAX_JOB_PROCESSES: usize = 64;
 
 struct Desktop(HDESK);
@@ -128,6 +128,9 @@ impl Engine {
             cache: Cache::new(cache_limit),
         };
         engine.relaunch(Appearance::Hidden)?;
+        if rival::is_installed() && !engine.settles() {
+            return Err(HostError::Crowded);
+        }
         Ok(engine)
     }
 
@@ -171,51 +174,30 @@ impl Engine {
 
     pub fn relaunch(&self, appearance: Appearance) -> Result<(), HostError> {
         self.cache.tidy();
-        let application = wide(&self.executable);
         let (arguments, desktop) = match appearance {
             Appearance::Hidden => (HIDDEN_ARGUMENTS, DESKTOP),
             Appearance::Visible => ("", "Default"),
         };
-        let mut command_line = wide(format!(
-            "\"{}\" {LIGHT_ARGUMENTS} {arguments}",
-            self.executable.display()
-        ));
-        let current_directory = wide(self.executable.parent().unwrap_or(Path::new("")));
-        let mut desktop = wide(format!("WinSta0\\{desktop}"));
-        let startup = STARTUPINFOW {
-            cb: size_of_u32::<STARTUPINFOW>(),
-            lpDesktop: desktop.as_mut_ptr(),
-            ..Default::default()
-        };
-        let mut created = PROCESS_INFORMATION::default();
-        let success = unsafe {
-            CreateProcessW(
-                application.as_ptr(),
-                command_line.as_mut_ptr(),
-                ptr::null(),
-                ptr::null(),
-                0,
-                CREATE_SUSPENDED,
-                ptr::null(),
-                current_directory.as_ptr(),
-                &raw const startup,
-                &raw mut created,
-            )
-        };
-        if success == 0 {
-            return Err(HostError::last("lancement de Spotify"));
+        let pass = rival::pass()?;
+        Launch {
+            program: &self.executable,
+            arguments: &format!("{LIGHT_ARGUMENTS} {arguments}"),
+            desktop,
+            parent: pass.as_ref().map(Pass::process),
         }
-        let process = unsafe { OwnedHandle::from_raw_handle(created.hProcess) };
-        let main_thread = unsafe { OwnedHandle::from_raw_handle(created.hThread) };
-        if unsafe { AssignProcessToJobObject(self.job.as_raw_handle(), process.as_raw_handle()) }
-            == 0
-        {
-            let error = HostError::last("rattachement de Spotify");
-            unsafe { TerminateProcess(process.as_raw_handle(), 1) };
-            return Err(error);
+        .suspended()?
+        .join(&self.job)
+    }
+
+    fn settles(&self) -> bool {
+        let deadline = Instant::now() + SETTLING;
+        while Instant::now() < deadline {
+            if !self.is_running() {
+                return false;
+            }
+            thread::sleep(CLOSE_POLL);
         }
-        unsafe { ResumeThread(main_thread.as_raw_handle()) };
-        Ok(())
+        true
     }
 
     pub fn processes(&self) -> Vec<u32> {
@@ -284,22 +266,35 @@ pub fn data_directory() -> Option<PathBuf> {
 }
 
 pub fn cache_directory() -> Option<PathBuf> {
-    data_directory().map(|local| local.join(CACHE))
+    rival::caches()
+        .or_else(data_directory)
+        .map(|caches| caches.join(CACHE))
 }
 
 pub fn preferences() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|roaming| PathBuf::from(roaming).join(PREFERENCES))
+    rival::settings()
+        .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
+        .map(|settings| settings.join(PREFERENCES))
 }
 
 pub fn unpack(package: &Path, destination: &Path) -> Result<(), HostError> {
     signature::verify(package)?;
-    let status = Command::new(package)
-        .arg("/extract")
-        .arg(destination)
-        .status()
-        .map_err(|error| HostError::System("préparation du moteur", error))?;
-    if status.success() && destination.join(EXECUTABLE).is_file() {
+    let pass = rival::pass()?;
+    let unpacked = Launch {
+        program: package,
+        arguments: &format!("/extract \"{}\"", destination.display()),
+        desktop: "Default",
+        parent: pass.as_ref().map(Pass::process),
+    }
+    .suspended()?
+    .succeeds();
+    if pass.is_some() {
+        rival::bring_back(destination);
+    }
+    if unpacked && destination.join(EXECUTABLE).is_file() {
         Ok(())
+    } else if pass.is_some() {
+        Err(HostError::Crowded)
     } else {
         Err(HostError::MissingEngine)
     }
@@ -443,14 +438,4 @@ fn release(process: HANDLE) {
         );
         K32EmptyWorkingSet(process);
     }
-}
-
-fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
-    text.as_ref().encode_wide().chain(iter::once(0)).collect()
-}
-
-const fn size_of_u32<T>() -> u32 {
-    #[allow(clippy::cast_possible_truncation)]
-    let size = size_of::<T>() as u32;
-    size
 }

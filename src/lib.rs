@@ -62,6 +62,10 @@ thread_local! {
 }
 
 pub fn run() -> Result<(), Box<dyn Error>> {
+    #[cfg(windows)]
+    if host::keeps_door() {
+        return Ok(());
+    }
     let patience = if std::env::args().any(|argument| argument == update::WAIT) {
         HANDOVER
     } else {

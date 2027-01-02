@@ -16,7 +16,7 @@ use super::clock::Clock;
 use super::sequence::{Sequence, Step, is_heard};
 use super::{Bans, Command, Context, Event, Moment, Playback, Program};
 use crate::governor;
-use crate::host::{self, Appearance, Ear, Engine, Store};
+use crate::host::{self, Appearance, Ear, Engine, HostError, Store};
 use crate::mixer::{Deck, Mixer, Order};
 use crate::spotify::{Client, ClientError, Current, Outlet, Repeat, Song, join};
 
@@ -115,14 +115,21 @@ fn start(
     if early.iter().any(|command| matches!(command, Command::Quit)) {
         return None;
     }
+    let mut beside = early
+        .iter()
+        .any(|command| matches!(command, Command::KeepRival));
     loop {
-        if host::has_rival() {
+        if !beside && host::has_rival() {
             notify(Event::Rival);
-            if matches!(decision(commands, &mut early)?, Command::RemoveRival)
-                && let Err(error) = host::remove_rival()
-            {
-                notify(Event::Unavailable(error.to_string()));
-                decision(commands, &mut early)?;
+            match decision(commands, &mut early)? {
+                Command::KeepRival => beside = true,
+                Command::RemoveRival => {
+                    if let Err(error) = host::remove_rival() {
+                        notify(Event::Unavailable(error.to_string()));
+                        decision(commands, &mut early)?;
+                    }
+                }
+                _ => {}
             }
             continue;
         }
@@ -145,6 +152,10 @@ fn start(
             });
         match engine {
             Ok(engine) => return Some((engine, early)),
+            Err(error @ HostError::Crowded) => {
+                beside = false;
+                notify(Event::Unavailable(error.to_string()));
+            }
             Err(error) => notify(Event::Unavailable(error.to_string())),
         }
         decision(commands, &mut early)?;
@@ -155,7 +166,9 @@ fn decision(commands: &Receiver<Command>, early: &mut Vec<Command>) -> Option<Co
     loop {
         match commands.recv() {
             Ok(Command::Quit) | Err(_) => return None,
-            Ok(command @ (Command::Retry | Command::RemoveRival)) => return Some(command),
+            Ok(command @ (Command::Retry | Command::KeepRival | Command::RemoveRival)) => {
+                return Some(command);
+            }
             Ok(command) => early.push(command),
         }
     }
@@ -295,7 +308,7 @@ impl<'a, N: Fn(Event)> Worker<'a, N> {
             Command::RefreshEngine(allowed) => self.refreshing.store(allowed, Ordering::Relaxed),
             Command::LogIn => self.log_in(),
             Command::LogOut => self.log_out(),
-            Command::Quit | Command::Retry | Command::RemoveRival => {}
+            Command::Quit | Command::Retry | Command::KeepRival | Command::RemoveRival => {}
             command if self.connection == Connection::Ready => self.obey(command),
             command => self.hold(command),
         }
